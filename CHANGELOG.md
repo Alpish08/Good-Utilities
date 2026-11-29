@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.3 — 2026-11-28
+- Counter: opening a counter slides its page in like the app's other pages. − and + always count by one (no step chips), and the new / edit popup drops Step, with Value and Unit side by side at equal width.
+- Random: No repeats is a check instead of a switch; a divider separates the number of dice from the dice types.
+
 ## 3.0.2 — 2026-11-28
 - New: **Counter** (Misc). Count anything with big − and + buttons: an optional name, a unit you type yourself, a step (with ×5 and ×10 chips) and an optional goal. Long-press to select and delete, with Undo. In English, French and Turkish.
 - App lock: the share sheet, photo and file pickers, permission prompts, Google sign-in, Samsung Pass, a link in a Chrome tab, the camera and the screenshot toolbar no longer count as leaving the app you're in, so "Immediately after leaving" stops re-locking apps like Instagram or WhatsApp mid-use (unless you've locked that helper itself).

@@ -1,6 +1,7 @@
 package com.tools.app.counter
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tools.app.R
-import com.tools.app.ui.Chip
 import com.tools.app.ui.ListRow
 import com.tools.app.ui.OneUiDialog
 import com.tools.app.ui.OneUiIcons
@@ -83,17 +83,43 @@ fun CounterScreen(onBack: () -> Unit) {
     var editing by remember { mutableStateOf<Counter?>(null) }
     val current = items.firstOrNull { it.id == open }
 
-    if (current != null) {
-        BackHandler { open = null }
-        CounterPage(current, onBack = { open = null }, onEdit = { editing = current }, onDelete = {
-            CounterStore.delete(context, setOf(current.id)); open = null
-        })
-    } else CounterList(items, onBack, onOpen = { open = it.id }, onNew = { creating = true })
+    BackHandler(enabled = current != null) { open = null }
+    // Opening a counter slides its page in over the list, like moving to a new page in the app (and back the reverse way).
+    androidx.compose.animation.AnimatedContent(
+        targetState = current?.id,
+        transitionSpec = {
+            val forward = targetState != null
+            val dur = 570
+            val move = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(dur, easing = com.tools.app.ui.theme.OneUiEasing)
+            val fade = androidx.compose.animation.core.tween<Float>(dur, easing = com.tools.app.ui.theme.OneUiEasing)
+            if (forward) {
+                androidx.compose.animation.slideInHorizontally(move) { it }
+                    .togetherWith(androidx.compose.animation.slideOutHorizontally(move) { -it / 4 } + androidx.compose.animation.fadeOut(fade, targetAlpha = 0.4f))
+                    .apply { targetContentZIndex = 1f }
+            } else {
+                (androidx.compose.animation.slideInHorizontally(move) { -it / 4 } + androidx.compose.animation.fadeIn(fade, initialAlpha = 0.4f))
+                    .togetherWith(
+                        androidx.compose.animation.slideOutHorizontally(move) { it } +
+                            androidx.compose.animation.scaleOut(fade, targetScale = 0.94f) +
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(dur / 2, delayMillis = dur / 2)),
+                    )
+                    .apply { targetContentZIndex = -1f }
+            }
+        },
+        label = "counterPage",
+    ) { id ->
+        val k = items.firstOrNull { it.id == id }
+        if (id != null && k != null) {
+            CounterPage(k, onBack = { open = null }, onEdit = { editing = k }, onDelete = {
+                open = null; CounterStore.delete(context, setOf(k.id))
+            })
+        } else CounterList(items, onBack, onOpen = { open = it.id }, onNew = { creating = true })
+    }
 
-    if (creating || editing != null) CounterDialog(editing, onDismiss = { creating = false; editing = null }) { name, unit, value, step, goal ->
+    if (creating || editing != null) CounterDialog(editing, onDismiss = { creating = false; editing = null }) { name, unit, value, goal ->
         val e = editing
-        if (e != null) CounterStore.edit(context, e.id, name, unit, value, step, goal)
-        else open = CounterStore.add(context, name, unit, value, step, goal).id
+        if (e != null) CounterStore.edit(context, e.id, name, unit, value, e.step, goal)
+        else open = CounterStore.add(context, name, unit, value, 1.0, goal).id
         creating = false; editing = null
     }
 }
@@ -153,7 +179,7 @@ private fun CounterList(items: List<Counter>, onBack: () -> Unit, onOpen: (Count
         cardList(items, key = { it.id }) { k ->
             ListRow(
                 k.name.ifBlank { t(R.string.counter_untitled) },
-                summary = t(R.string.counter_step_summary, formatCount(k.step), whenText(k.updated)),
+                summary = whenText(k.updated).takeIf { it.isNotEmpty() },
                 leading = { SelectionCheck(selecting, k.id in selected) },
                 leadingGap = false,
                 trailing = {
@@ -174,10 +200,9 @@ private fun CounterPage(k: Counter, onBack: () -> Unit, onEdit: () -> Unit, onDe
     val context = LocalContext.current
     val view = LocalView.current
     val c = OneUi.colors
-    var multiple by remember(k.id) { mutableStateOf(1) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val inc = k.step * multiple
+    val inc = k.step
     fun press(sign: Int) {
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         CounterStore.change(context, k.id, sign * inc)
@@ -211,10 +236,6 @@ private fun CounterPage(k: Counter, onBack: () -> Unit, onEdit: () -> Unit, onDe
                     RoundKey(false, c.tonal, c.text) { press(-1) }
                     RoundKey(true, c.accent, Color.White) { press(1) }
                 }
-                // How much a press counts: the counter's step, or 5 or 10 of them at once.
-                Row(Modifier.padding(top = 26.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (x in listOf(1, 5, 10)) Chip(formatCount(k.step * x), multiple == x, { multiple = x })
-                }
             }
         })
     }
@@ -242,30 +263,28 @@ private fun RoundKey(plus: Boolean, bg: Color, fg: Color, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CounterDialog(edit: Counter?, onDismiss: () -> Unit, onSave: (String, String, Double, Double, Double?) -> Unit) {
+private fun CounterDialog(edit: Counter?, onDismiss: () -> Unit, onSave: (String, String, Double, Double?) -> Unit) {
     val c = OneUi.colors
     var name by remember { mutableStateOf(edit?.name.orEmpty()) }
     var unit by remember { mutableStateOf(edit?.unit.orEmpty()) }
     var value by remember { mutableStateOf(edit?.let { formatCount(it.value) } ?: "0") }
-    var step by remember { mutableStateOf(edit?.let { formatCount(it.step) } ?: "1") }
     var goal by remember { mutableStateOf(edit?.goal?.let { formatCount(it) }.orEmpty()) }
-    val v = parseCount(value); val s = parseCount(step)?.takeIf { it > 0 }
+    val v = parseCount(value)
     val g = if (goal.isBlank()) null else parseCount(goal)
-    val ok = v != null && s != null && (goal.isBlank() || g != null)
+    val ok = v != null && (goal.isBlank() || g != null)
     OneUiDialog(
         if (edit == null) t(R.string.counter_new) else t(R.string.counter_edit), onDismiss,
         listOf(t(R.string.ui_cancel) to onDismiss, (if (edit == null) t(R.string.card_create) else t(R.string.dns_save)) to {
-            if (ok) onSave(name, unit, v!!, s!!, g)
+            if (ok) onSave(name, unit, v!!, g)
         }),
     ) {
         Field(name, { name = it.take(40) }, t(R.string.counter_name_optional), number = false, modifier = Modifier.fillMaxWidth())
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Labelled(t(R.string.counter_value), Modifier.weight(1f)) { Field(value, { value = it.take(12) }, "0", number = true, modifier = Modifier.fillMaxWidth()) }
-            Labelled(t(R.string.counter_unit), Modifier.weight(1.3f)) { Field(unit, { unit = it.take(20) }, t(R.string.counter_unit_hint), number = false, modifier = Modifier.fillMaxWidth()) }
+            Labelled(t(R.string.counter_unit), Modifier.weight(1f)) { Field(unit, { unit = it.take(20) }, t(R.string.counter_unit_hint), number = false, modifier = Modifier.fillMaxWidth()) }
         }
-        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Labelled(t(R.string.counter_step), Modifier.weight(1f)) { Field(step, { step = it.take(8) }, "1", number = true, modifier = Modifier.fillMaxWidth()) }
-            Labelled(t(R.string.counter_goal), Modifier.weight(1.3f)) { Field(goal, { goal = it.take(12) }, t(R.string.id_optional), number = true, modifier = Modifier.fillMaxWidth()) }
+        Labelled(t(R.string.counter_goal), Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            Field(goal, { goal = it.take(12) }, t(R.string.id_optional), number = true, modifier = Modifier.fillMaxWidth())
         }
         if (!ok) Text(t(R.string.counter_check_numbers), fontSize = 13.sp, color = c.error, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
     }

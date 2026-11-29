@@ -1251,9 +1251,9 @@
     <string name="counter_unit_hint">ör. tekrar</string>
     <string name="counter_step">Adım</string>
     <string name="counter_goal">Hedef</string>
-    <string name="counter_check_numbers">Sayıları kontrol edin: adım 0\'dan büyük olmalı.</string>
+    <string name="counter_check_numbers">Sayıları kontrol edin.</string>
     <string name="counter_tip_count_title">Sayma</string>
-    <string name="counter_tip_count">Bir sayaca, ardından − ve +\'ya dokunun. Düğmelerin altındaki seçenekler bir basışın ne kadar saydığını değiştirir: adımın kendisi ya da 5 veya 10 katı.</string>
+    <string name="counter_tip_count">Bir sayaca, ardından bir azaltmak veya artırmak için − ve +\'ya dokunun.</string>
     <string name="counter_tip_select_title">Seçme ve silme</string>
     <string name="counter_tip_select">Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü\'ne dokunun. Silme işlemi geri alınabilir.</string>
     <plurals name="home_apps_locked">

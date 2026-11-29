@@ -129,9 +129,9 @@
     <string name="counter_unit_hint">e.g. reps</string>
     <string name="counter_step">Step</string>
     <string name="counter_goal">Goal</string>
-    <string name="counter_check_numbers">Check the numbers: the step must be above 0.</string>
+    <string name="counter_check_numbers">Check the numbers.</string>
     <string name="counter_tip_count_title">Counting</string>
-    <string name="counter_tip_count">Tap a counter, then − and +. The chips under the buttons change how much a press counts: the step, or 5 or 10 of it at once.</string>
+    <string name="counter_tip_count">Tap a counter, then − and + to count down or up by one.</string>
     <string name="counter_tip_select_title">Select and delete</string>
     <string name="counter_tip_select">Long-press a counter to start selecting, then tap others or All. Deleting can be undone.</string>
 </resources>

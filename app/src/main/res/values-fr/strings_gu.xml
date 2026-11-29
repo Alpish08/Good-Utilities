@@ -1251,9 +1251,9 @@
     <string name="counter_unit_hint">par ex. répétitions</string>
     <string name="counter_step">Pas</string>
     <string name="counter_goal">Objectif</string>
-    <string name="counter_check_numbers">Vérifiez les nombres : le pas doit être supérieur à 0.</string>
+    <string name="counter_check_numbers">Vérifiez les nombres.</string>
     <string name="counter_tip_count_title">Compter</string>
-    <string name="counter_tip_count">Touchez un compteur, puis − et +. Les pastilles sous les boutons changent la valeur d\'un appui : le pas, ou 5 ou 10 fois le pas.</string>
+    <string name="counter_tip_count">Touchez un compteur, puis − et + pour compter un de moins ou un de plus.</string>
     <string name="counter_tip_select_title">Sélectionner et supprimer</string>
     <string name="counter_tip_select">Appuyez longuement sur un compteur pour commencer la sélection, puis touchez-en d\'autres ou Tout. La suppression peut être annulée.</string>
     <plurals name="home_apps_locked">

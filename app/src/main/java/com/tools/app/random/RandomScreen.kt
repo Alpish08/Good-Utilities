@@ -251,14 +251,19 @@ fun RandomScreen(onBack: () -> Unit) {
                     }
                     SettingRow(t(R.string.random_how_many)) { Stepper(st.count, 1, 10) { st.count = it } }
                     androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
-                    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // A check rather than a switch: it's an option of this draw, not a setting that turns something on.
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).clickable(interactionSource = null, indication = null) { st.noRepeats = !st.noRepeats },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(t(R.string.random_no_repeats), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.weight(1f))
-                        OneUiSwitch(st.noRepeats) { st.noRepeats = it }
+                        com.tools.app.ui.RoundCheck(st.noRepeats, Modifier.padding(end = 4.dp))
                     }
                     if (error != null) Text(error, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(top = 2.dp))
                 } else {
                     SettingRow(t(R.string.random_dice)) { Stepper(st.diceCount, 1, 6) { st.diceCount = it } }
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SideOptions.forEach { s ->
                             Chip("d$s", st.sides == s, { st.sides = s }, Modifier.weight(1f), horizontalPadding = 2.dp)
                         }
