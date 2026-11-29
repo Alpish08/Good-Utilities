@@ -1,5 +1,6 @@
 package com.tools.app.applock
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.tools.app.R
 import com.tools.app.ui.t
 import com.tools.app.ui.OneUiIcons
@@ -158,7 +159,7 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
         })
         val list = apps
         if (list == null) item("loading") {
-            Box(Modifier.padding(32.dp).size(32.dp)) { com.tools.app.ui.OneUiSpinner(color = c.accent) }
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(32.dp)) { com.tools.app.ui.OneUiSpinner(color = c.accent) } }
         } else {
             val shown = list
                 .filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }

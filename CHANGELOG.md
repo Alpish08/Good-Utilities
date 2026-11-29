@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2 — 2026-11-29
+- App lock: swiping back with One Hand Operation+ (and Edge lighting, People edge or clipboard edge popping up) no longer counts as leaving the app, so Instagram and WhatsApp stop re-locking when you back out of a chat.
+- App lock: leaving WhatsApp for the Home screen no longer brings its lock page up over Home (its closing animation looked like it opening again).
+- Switches play One UI Settings' switch vibration when they flip.
+- App lock: the loading spinner sits in the middle of the page.
+
 ## 3.1 — 2026-11-28
 Release of 3.0.1 – 3.0.3 (Counter, App lock fix, Charge limit "Now" hold, viewer and Random tidy-ups), plus:
 - Document viewer: the copy popup is only as wide as its two buttons (each fits its label, with even gaps around the divider) and a little smaller.

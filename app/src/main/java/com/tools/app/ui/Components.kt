@@ -874,6 +874,15 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
     // Samsung: 32 x 20 dp track, 16 dp white thumb inset 2 dp.
     val pos = animateFloatAsState(if (checked) 1f else 0f, tween(240, easing = OneUiEasing), label = "switch")
     val track by animateColorAsState(if (checked) c.accent else c.switchOff, tween(200), label = "track")
+    // One UI Settings' switch vibration on every flip, whether the switch or its row was tapped. Not when the page
+    // first shows or its saved state is still loading in.
+    val view = LocalView.current
+    val since = remember { android.os.SystemClock.elapsedRealtime() }
+    var last by remember { mutableStateOf(checked) }
+    LaunchedEffect(checked) {
+        if (checked != last && android.os.SystemClock.elapsedRealtime() - since > 600) view.switchTick()
+        last = checked
+    }
     Box(
         modifier
             .size(width = 32.dp, height = 20.dp)
@@ -1834,6 +1843,12 @@ private fun TipsDialog(tips: List<Tip>, onDismiss: () -> Unit) {
  * The quick, sharp tick of the system back gesture, for long presses (icon labels, selecting text). On Samsung it is
  * the same One UI haptic the back gesture plays (SemHaptic 50047); elsewhere Android's gesture-threshold tick.
  */
+fun android.view.View.switchTick() {
+    // Samsung's switch haptic (SemHaptic 50051, what Settings plays); elsewhere Android's toggle haptics.
+    val played = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true) && runCatching { performHapticFeedback(50051) }.getOrDefault(false)
+    if (!played) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+}
+
 fun android.view.View.sharpTick() {
     val played = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true) && runCatching { performHapticFeedback(50047) }.getOrDefault(false)
     if (!played) performHapticFeedback(

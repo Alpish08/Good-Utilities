@@ -139,6 +139,9 @@ class AppLockService : AccessibilityService() {
         // a Chrome tab…) are part of using that app, not leaving it: with "Immediately after leaving" they used to end
         // the session, so coming back re-locked Instagram or WhatsApp out of the blue. Unless the helper is itself locked.
         if (pkg in HELPERS && pkg !in AppLock.config.value.locked) return
+        val now = SystemClock.elapsedRealtime()
+        val fromTap = tapped == pkg
+        lastApp?.let { prev -> if (pkg in launchers && prev !in launchers) leftForHome = prev to now }
         lastApp = pkg
         history.addLast(pkg to SystemClock.elapsedRealtime())
         while (history.size > 12) history.removeFirst()
@@ -173,8 +176,21 @@ class AppLockService : AccessibilityService() {
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
+        // Leaving WhatsApp for Home, its closing animation sends one more bare window a moment after the Home screen's,
+        // which looked like WhatsApp opening again: its lock page came up over Home. A bare window from the app you
+        // just left waits a beat; if Home is back in front by then it was only the animation.
+        val left = leftForHome
+        if (!fromTap && event.className?.toString() == "android.widget.FrameLayout" && left != null && left.first == pkg && now - left.second < 1500) {
+            main.postDelayed({
+                if (lastApp == pkg && AppLock.gating == null) gate(pkg)
+            }, 300)
+            return
+        }
         gate(pkg)
     }
+
+    /** The app you last left for the Home screen, and when. */
+    private var leftForHome: Pair<String, Long>? = null
 
     /**
      * A Routines action ([com.tools.app.battery.BypassActionActivity]) started at [at] may have been launched with
@@ -356,6 +372,13 @@ class AppLockService : AccessibilityService() {
             "com.samsung.android.app.cocktailbarservice", // Edge panels
             "com.samsung.android.biometrics.app.setting", // biometric prompt UI
             "com.android.settings.intelligence",
+            // Gesture and edge overlays drawn over whatever app is open: One Hand Operation+'s back-swipe arrow (it
+            // re-locked Instagram / WhatsApp every time you swiped back out of a chat), Edge lighting, People edge,
+            // clipboard edge.
+            "com.samsung.android.sidegesturepad",
+            "com.samsung.android.edgelightingplus", "com.samsung.android.app.edgelighting",
+            "com.samsung.android.service.peoplestripe",
+            "com.samsung.android.app.clipboardedge",
         )
 
         /** Windows other apps open over themselves; see onAccessibilityEvent. */
