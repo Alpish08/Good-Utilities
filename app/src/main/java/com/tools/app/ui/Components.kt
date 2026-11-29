@@ -1599,7 +1599,8 @@ fun OneUiDialog(
                     // A grey a step darker than the popup's text boxes (#282828 vs their #313131), a little more opaque than
                     // the menus (88 % / 90 %) so the boxes stand out slightly, with the blur still showing through.
                     .background(if (shot != null) popupBase(c.isDark).copy(alpha = if (c.isDark) 0.88f else 0.9f) else popupBase(c.isDark))
-                    .padding(top = 24.dp, bottom = 10.dp),
+                    // 20 dp: with the title's line spacing its letters sit as far below the top edge as they are from the left.
+                    .padding(top = 20.dp, bottom = 10.dp),
             ) {
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(horizontal = 24.dp))
                 Column(Modifier.padding(horizontal = 24.dp).padding(top = 12.dp), content = content)
@@ -1608,9 +1609,14 @@ fun OneUiDialog(
                         if (i > 0) Box(Modifier.width(1.dp).height(18.dp).background(c.divider))
                         // A lone button's press highlight is a centred capsule half the width (2/3 of the earlier 3/4);
                         // side-by-side buttons each highlight their share, 6 dp clear of the dividers between them.
+                        // Pressing shrinks the highlight and its label together, like the ⋮ menu's items.
+                        val source = remember { MutableInteractionSource() }
+                        val scale by pressScale(source, to = 0.961f)
                         Box(Modifier.weight(1f).padding(horizontal = if (buttons.size > 1) 6.dp else 0.dp), contentAlignment = Alignment.Center) {
                             Box(
-                                Modifier.fillMaxWidth(if (buttons.size == 1) 0.5f else 1f).height(46.dp).clip(CircleShape).clickable(onClick = action),
+                                Modifier.fillMaxWidth(if (buttons.size == 1) 0.5f else 1f).height(40.dp)
+                                    .graphicsLayer { scaleX = scale; scaleY = scale }
+                                    .clip(CircleShape).clickable(source, LocalIndication.current, onClick = action),
                                 contentAlignment = Alignment.Center,
                             ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1) }
                         }

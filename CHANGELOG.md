@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3 — 2026-11-29
+- Popups: the bottom buttons' press highlight is a little thinner, and the highlight and its label shrink together when pressed, like the ⋮ menu's items.
+- Popups: the title sits as far from the top edge as from the left.
+
 ## 3.2 — 2026-11-29
 - App lock: swiping back with One Hand Operation+ (and Edge lighting, People edge or clipboard edge popping up) no longer counts as leaving the app, so Instagram and WhatsApp stop re-locking when you back out of a chat.
 - App lock: leaving WhatsApp for the Home screen no longer brings its lock page up over Home (its closing animation looked like it opening again).
