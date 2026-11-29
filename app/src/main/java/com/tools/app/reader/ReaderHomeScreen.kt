@@ -1,5 +1,6 @@
 package com.tools.app.reader
 
+import com.tools.app.ui.sharpTick
 import com.tools.app.R
 import com.tools.app.ui.t
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -237,8 +238,8 @@ private fun RemoveButton(onClick: () -> Unit) {
     var label by remember { mutableStateOf(false) }
     val view = androidx.compose.ui.platform.LocalView.current
     Box(
-        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).combinedClickable(onClick = onClick, onLongClick = {
-            view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); label = true
+        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).combinedClickable(onClick = onClick, hapticFeedbackEnabled = false, onLongClick = {
+            view.sharpTick(); label = true
         }),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1 — 2026-11-28
+Release of 3.0.1 – 3.0.3 (Counter, App lock fix, Charge limit "Now" hold, viewer and Random tidy-ups), plus:
+- Document viewer: the copy popup is only as wide as its two buttons (each fits its label, with even gaps around the divider) and a little smaller.
+- Long-pressing an icon button for its label, or a word in the document viewer to select it, plays the same short, sharp tick as the system back gesture.
+- Landscape: popups (new counter, rename, confirmations…) are a fixed width in the middle of the screen instead of stretching across it.
+
 ## 3.0.3 — 2026-11-28
 - Counter: opening a counter slides its page in like the app's other pages. − and + always count by one (no step chips), and the new / edit popup drops Step, with Value and Unit side by side at equal width.
 - Random: No repeats is a check instead of a switch; a divider separates the number of dice from the dice types.

@@ -631,8 +631,8 @@ private fun Toolbar(
             val backView = LocalView.current
             Box(
                 Modifier.size(52.dp).chipShadow(LocalToolbarChip.current, centredCircle(23.dp), c.isDark)
-                    .combinedClickable(backSource, indication = null, onClick = onBack, onLongClick = {
-                        backView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); backLabel = true
+                    .combinedClickable(backSource, indication = null, onClick = onBack, hapticFeedbackEnabled = false, onLongClick = {
+                        backView.sharpTick(); backLabel = true
                     }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1002,8 +1002,8 @@ fun ToolbarIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
         Modifier.size(width = slot, height = 48.dp).chipShadow(LocalToolbarChip.current, centredCircle(23.dp), OneUi.colors.isDark)
             .toolbarChip(LocalToolbarChip.current, chipColor(OneUi.colors.isDark), 23.dp)
-            .combinedClickable(source, indication = null, onClick = onClick, onLongClick = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); label = true
+            .combinedClickable(source, indication = null, onClick = onClick, hapticFeedbackEnabled = false, onLongClick = {
+                view.sharpTick(); label = true
             }),
         contentAlignment = Alignment.Center,
     ) {
@@ -1575,7 +1575,9 @@ fun OneUiDialog(
             ) {
             var onScreen by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
             val shot = snap
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).onGloballyPositioned { onScreen = it.positionOnScreen() }) {
+            // Portrait: edge to edge (12 dp margins). Landscape: a fixed width, centred, like Samsung's own popups.
+            val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            Box(Modifier.then(if (landscape) Modifier.width(420.dp) else Modifier.fillMaxWidth()).clip(RoundedCornerShape(28.dp)).onGloballyPositioned { onScreen = it.positionOnScreen() }) {
             if (shot != null) {
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize().blur(MenuBlurRadius, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)) {
                     val origin = pageView.locationOnScreen()
@@ -1827,6 +1829,19 @@ private fun TipsDialog(tips: List<Tip>, onDismiss: () -> Unit) {
  * one-line, untappable ⋮ menu. It sits above the button (below when there's no room), goes after 1.5 s, and a touch
  * elsewhere both hides it and goes straight through to whatever was touched.
  */
+
+/**
+ * The quick, sharp tick of the system back gesture, for long presses (icon labels, selecting text). On Samsung it is
+ * the same One UI haptic the back gesture plays (SemHaptic 50047); elsewhere Android's gesture-threshold tick.
+ */
+fun android.view.View.sharpTick() {
+    val played = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true) && runCatching { performHapticFeedback(50047) }.getOrDefault(false)
+    if (!played) performHapticFeedback(
+        if (android.os.Build.VERSION.SDK_INT >= 34) android.view.HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+        else android.view.HapticFeedbackConstants.VIRTUAL_KEY,
+    )
+}
+
 @Composable
 fun IconLabel(text: String, onDismiss: () -> Unit) {
     val c = OneUi.colors

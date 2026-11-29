@@ -1,5 +1,6 @@
 package com.tools.app.reader
 
+import com.tools.app.ui.sharpTick
 import com.tools.app.R
 import com.tools.app.ui.t
 import dev.chrisbanes.haze.hazeSource
@@ -273,7 +274,7 @@ internal fun PdfViewer(
                     pressX = sx; pressY = sy
                     scope.launch {
                         val s = doc.selectWord(p, x.roundToInt(), y.roundToInt())
-                        if (s != null) selection = s
+                        if (s != null) { view.sharpTick(); selection = s }
                     }
                 },
             )
@@ -348,7 +349,7 @@ internal fun PdfViewer(
             visible = selection != null,
             // Just above the pressed word, centred on it (kept on screen), or below it when that would hide under the toolbar.
             modifier = Modifier.align(Alignment.TopStart).offset {
-                val above = pressY - 96.dp.toPx()
+                val above = pressY - 88.dp.toPx()
                 val margin = 12.dp.toPx()
                 val x = (pressX - popupW / 2f).coerceIn(margin, (constraints.maxWidth - popupW - margin).coerceAtLeast(margin))
                 IntOffset(x.roundToInt(), (if (above > (topPad + 8.dp).toPx()) above else pressY + 40.dp.toPx()).roundToInt())
@@ -357,9 +358,9 @@ internal fun PdfViewer(
             exit = fadeOut(tween(120)) + scaleOut(tween(160), 0.95f),
         ) {
             val s = remember(selection) { selection } ?: return@AnimatedVisibility
-            // The ⋮ menu's look, one row wide: frosted card, 24 dp corners, shadow, items as 51 dp rounded pills that
-            // share the width equally and stop short of the divider between them.
-            val shape = RoundedCornerShape(24.dp)
+            // The ⋮ menu's look, one row wide: frosted card, rounded corners, shadow; each item is a rounded pill just
+            // as wide as its label, with the same small gap on both sides of the divider.
+            val shape = RoundedCornerShape(22.dp)
             Row(
                 Modifier
                     .padding(10.dp)
@@ -371,17 +372,16 @@ internal fun PdfViewer(
                     .clip(shape)
                     .then(blurBehind(haze, c.background))
                     .background(c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f))
-                    .padding(5.dp)
-                    .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                    .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val item = Modifier.weight(1f).heightIn(min = 51.dp).clip(RoundedCornerShape(20.dp))
-                Box(item.clickable { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
-                    Text(t(R.string.reader_copy), fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                val item = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(18.dp))
+                Box(item.clickable { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_copy), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
                 }
-                Box(Modifier.padding(horizontal = 5.dp).width(1.dp).height(18.dp).background(c.divider))
-                Box(item.clickable { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
-                    Text(t(R.string.reader_select_all_on_page), fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(16.dp).background(c.divider))
+                Box(item.clickable { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_select_all_on_page), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
                 }
             }
         }
