@@ -30,7 +30,7 @@ class BypassActionActivity : Activity() {
             startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_CHARGE_LIMIT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } else if (mode == 1) {
             val level = BypassTileService.currentLevel(this).coerceIn(ChargeLimit.MIN_LIMIT, 100)
-            ChargeLimit.apply(this, level)
+            ChargeLimit.apply(this, level, hold = true)
             toastOn(this, level)
         } else {
             ChargeLimit.restore(this)

@@ -71,6 +71,8 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
     var samsung by remember { mutableStateOf(ChargeLimit.read(context)) }
     var active by remember { mutableStateOf(ChargeLimit.activeLimit(context)) }
     var limit by remember { mutableFloatStateOf((ChargeLimit.activeLimit(context) ?: ChargeLimit.lastLimit(context)).toFloat()) }
+    // The limit was picked with "Now": it holds the battery wherever it is (see ChargeLimit.holding).
+    var hold by remember { mutableStateOf(ChargeLimit.holding(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     var autoEnabled by remember { mutableStateOf(AutoBypass.enabled(context)) }
     var autoOn by remember { mutableIntStateOf(AutoBypass.onAt(context)) }
@@ -80,12 +82,15 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
     DisposableEffect(Unit) {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(ctx: Context, i: Intent) {
+                val wasPlugged = battery.plugged
                 battery = BatteryInfo(
                     level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1),
                     status = i.getIntExtra(BatteryManager.EXTRA_STATUS, 0),
                     plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0,
                     tempC = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f,
                 )
+                // Charger just connected with a "Now" hold on: move the hold to where the battery is now.
+                if (battery.plugged && !wasPlugged) ChargeLimit.onPlugIn(context)
             }
         }
         context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -98,11 +103,15 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
             currentMa = if (abs(raw) > 20_000) raw / 1000 else raw // some kernels report µA
             canWrite = ChargeLimit.canWrite(context)
             samsung = ChargeLimit.read(context)
+            // Pick up changes made elsewhere (the tile, a routine, App lock's service moving a hold).
+            active = ChargeLimit.activeLimit(context)
+            hold = ChargeLimit.holding(context)
+            if (hold) active?.let { limit = it.toFloat() }
             delay(2000)
         }
     }
 
-    fun apply(value: Int) = runCatching { ChargeLimit.apply(context, value); active = value; samsung = ChargeLimit.read(context) }
+    fun apply(value: Int) = runCatching { ChargeLimit.apply(context, value, hold); active = value; samsung = ChargeLimit.read(context) }
         .onFailure { error = it.message }
 
     val charging = battery.status == BatteryManager.BATTERY_STATUS_CHARGING
@@ -172,7 +181,7 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
                 Text("${limit.roundToInt()}%", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = if (canWrite) c.accent else c.textSecondary)
                 OneUiSlider(
-                    value = limit, onValueChange = { limit = it.roundToInt().toFloat() }, valueRange = ChargeLimit.MIN_LIMIT.toFloat()..100f,
+                    value = limit, onValueChange = { limit = it.roundToInt().toFloat(); hold = false }, valueRange = ChargeLimit.MIN_LIMIT.toFloat()..100f,
                     modifier = Modifier.padding(top = 6.dp),
                     onValueChangeFinished = { if (active != null && canWrite) apply(limit.roundToInt()) },
                 )
@@ -181,7 +190,7 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                     val presets = listOf(battery.level to nowLabel, 60 to "60%", 80 to "80%", 90 to "90%")
                     presets.forEach { (v, label) ->
                         Chip(label, selected = limit.roundToInt() == v && (label == nowLabel || v != battery.level), onClick = {
-                            limit = v.toFloat()
+                            limit = v.toFloat(); hold = label == nowLabel
                             if (active != null && canWrite) apply(v)
                         })
                     }

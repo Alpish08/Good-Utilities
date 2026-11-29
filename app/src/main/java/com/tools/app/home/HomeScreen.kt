@@ -154,6 +154,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                 cards.primary?.let { "${com.tools.app.card.CardStore.format(it.balanceCents)} · ${it.name}" } ?: t(R.string.home_track_expenses_and_payments),
                 Icons.Rounded.CreditCard, IconColors.Blue,
             ),
+            Tool(Route.Counter, t(R.string.home_counter), t(R.string.home_counter_summary), Icons.Rounded.Numbers, IconColors.Green),
             Tool(Route.IdCards, t(R.string.home_virtual_cards), t(R.string.home_your_ids_front_and_back_locked_and_enc), Icons.Rounded.Badge, IconColors.Orange),
             Tool(Route.Briefs, t(R.string.home_briefs), t(R.string.home_newsletters_and_articles_from_gmail_ma), Icons.Rounded.Newspaper, IconColors.Red),
             Tool(Route.Japanese, t(R.string.home_japanese_reader), t(R.string.home_readings_and_meanings_for_japanese_on), Icons.Rounded.Translate, IconColors.Pink),

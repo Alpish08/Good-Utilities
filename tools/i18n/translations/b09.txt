@@ -1,0 +1,27 @@
+home_counter | Compteur | Sayaç
+home_counter_summary | Comptez des répétitions, des heures, des verres ou autre chose | Tekrar, saat, bardak ya da istediğiniz her şeyi sayın
+counter_title | Compteur | Sayaç
+counter_new | Nouveau compteur | Yeni sayaç
+counter_edit | Modifier le compteur | Sayacı düzenle
+counter_reset | Réinitialiser | Sıfırla
+counter_reset_title | Remettre à 0 ? | 0'a sıfırlansın mı?
+counter_reset_body | Le compte revient à 0. Le nom, l'unité, le pas et l'objectif sont conservés. | Sayı 0'a döner. Adı, birimi, adımı ve hedefi korunur.
+counter_delete_body | Ce compteur sera supprimé. Cette action est irréversible. | Bu sayaç silinecek. Bu işlem geri alınamaz.
+counter_untitled | Sans nom | Adsız
+counter_add_first | Ajouter un compteur | Sayaç ekleyin
+counter_add_first_summary | Tout ce que vous comptez : répétitions, séries, heures, verres d'eau… | Saydığınız her şey: tekrarlar, setler, saatler, su bardakları…
+counter_step_summary | Pas %1$s · %2$s | Adım %1$s · %2$s
+counter_of_goal | %1$s sur %2$s | %1$s / %2$s
+counter_deleted | Compteur supprimé | Sayaç silindi
+counter_n_deleted | %1$d compteurs supprimés | %1$d sayaç silindi
+counter_name_optional | Nom (facultatif) | Ad (isteğe bağlı)
+counter_value | Valeur | Değer
+counter_unit | Unité | Birim
+counter_unit_hint | par ex. répétitions | ör. tekrar
+counter_step | Pas | Adım
+counter_goal | Objectif | Hedef
+counter_check_numbers | Vérifiez les nombres : le pas doit être supérieur à 0. | Sayıları kontrol edin: adım 0'dan büyük olmalı.
+counter_tip_count_title | Compter | Sayma
+counter_tip_count | Touchez un compteur, puis − et +. Les pastilles sous les boutons changent la valeur d'un appui : le pas, ou 5 ou 10 fois le pas. | Bir sayaca, ardından − ve +'ya dokunun. Düğmelerin altındaki seçenekler bir basışın ne kadar saydığını değiştirir: adımın kendisi ya da 5 veya 10 katı.
+counter_tip_select_title | Sélectionner et supprimer | Seçme ve silme
+counter_tip_select | Appuyez longuement sur un compteur pour commencer la sélection, puis touchez-en d'autres ou Tout. La suppression peut être annulée. | Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü'ne dokunun. Silme işlemi geri alınabilir.

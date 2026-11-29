@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.2 — 2026-11-28
+- New: **Counter** (Misc). Count anything with big − and + buttons: an optional name, a unit you type yourself, a step (with ×5 and ×10 chips) and an optional goal. Long-press to select and delete, with Undo. In English, French and Turkish.
+- App lock: the share sheet, photo and file pickers, permission prompts, Google sign-in, Samsung Pass, a link in a Chrome tab, the camera and the screenshot toolbar no longer count as leaving the app you're in, so "Immediately after leaving" stops re-locking apps like Instagram or WhatsApp mid-use (unless you've locked that helper itself).
+- Charge limit: a "Now" hold (the Now chip, the Quick panel tile, Routines, Auto bypass) follows the battery: plugging in again holds it at the level you're at then, instead of charging back up to where it was first set.
+- Random: the Min and Max boxes lose their ± buttons, and a divider separates How many from No repeats.
+
 ## 3.0.1 — 2026-11-28
 - Document viewer: hiding and showing the header no longer shifts the page.
 - Document viewer: the copy popup looks like the ⋮ menu (frosted, rounded, shadowed), sits centred above the word you pressed, and its two buttons share its width equally.

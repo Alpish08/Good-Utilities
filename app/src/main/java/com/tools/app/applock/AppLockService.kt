@@ -73,13 +73,18 @@ class AppLockService : AccessibilityService() {
             // Unplugged and already reported: nothing to do. Plugged in: report real changes, or every 5 minutes
             // (so the night window and the cool-down hold are checked even when the temperature sits still).
             val worth = changed || (plugged && (kotlin.math.abs(temp - lastTemp) >= 3 || now - lastSent >= 5 * 60_000L))
+            val pluggedIn = plugged && changed
             lastPlugged = plugged
-            if (!worth || !com.tools.app.battery.AutoBypass.flagFile(context).exists()) return
+            if (!worth) return
+            // Auto bypass wants every update; a "Now" hold only the moment a charger is connected (to move it to the new level).
+            val auto = com.tools.app.battery.AutoBypass.flagFile(context).exists()
+            if (!auto && !(pluggedIn && com.tools.app.battery.ChargeLimit.holdFlag(context).exists())) return
             lastTemp = temp; lastSent = now
             sendBroadcast(
                 Intent(com.tools.app.battery.AutoBypass.ACTION_BATTERY)
                     .setClassName(packageName, "com.tools.app.battery.AutoBypass\$Receiver")
                     .putExtra(com.tools.app.battery.AutoBypass.EXTRA_PLUGGED, plugged)
+                    .putExtra(com.tools.app.battery.AutoBypass.EXTRA_PLUGGED_IN, pluggedIn)
                     .putExtra(com.tools.app.battery.AutoBypass.EXTRA_TEMP, temp),
             )
         }
@@ -130,6 +135,10 @@ class AppLockService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         // Overlays that sit on top of an app shouldn't count as leaving it.
         if (pkg == packageName || pkg in IGNORED || pkg in keyboards) return
+        // System helpers an app opens on top of itself (share sheet, photo picker, permission prompt, sign-in, a link in
+        // a Chrome tab…) are part of using that app, not leaving it: with "Immediately after leaving" they used to end
+        // the session, so coming back re-locked Instagram or WhatsApp out of the blue. Unless the helper is itself locked.
+        if (pkg in HELPERS && pkg !in AppLock.config.value.locked) return
         lastApp = pkg
         history.addLast(pkg to SystemClock.elapsedRealtime())
         while (history.size > 12) history.removeFirst()
@@ -347,6 +356,19 @@ class AppLockService : AccessibilityService() {
             "com.samsung.android.app.cocktailbarservice", // Edge panels
             "com.samsung.android.biometrics.app.setting", // biometric prompt UI
             "com.android.settings.intelligence",
+        )
+
+        /** Windows other apps open over themselves; see onAccessibilityEvent. */
+        private val HELPERS = setOf(
+            "com.android.intentresolver", "com.samsung.android.share", "com.samsung.android.app.sharelive", // share sheets
+            "com.google.android.permissioncontroller", "com.android.permissioncontroller",                  // permission prompts
+            "com.google.android.providers.media.module", "com.android.providers.media.module",              // photo picker
+            "com.google.android.documentsui", "com.android.documentsui",                                    // file picker
+            "com.google.android.gms", "com.android.credentialmanager", "com.android.vending",                // sign-in, purchases
+            "com.samsung.android.samsungpassautofill", "com.samsung.android.samsungpass",                   // Samsung Pass
+            "com.android.chrome",                                                                             // links in Chrome tabs
+            "com.samsung.android.app.smartcapture",                                                           // screenshot toolbar
+            "com.sec.android.app.camera",                                                                     // "take a photo"
         )
     }
 }

@@ -250,6 +250,7 @@ fun RandomScreen(onBack: () -> Unit) {
                         NumberField(t(R.string.random_max), st.maxText, { st.maxText = it }, Modifier.weight(1f), error != null && lo == null && parse(st.maxText) == null)
                     }
                     SettingRow(t(R.string.random_how_many)) { Stepper(st.count, 1, 10) { st.count = it } }
+                    androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
                     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t(R.string.random_no_repeats), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.weight(1f))
                         OneUiSwitch(st.noRepeats) { st.noRepeats = it }
@@ -406,7 +407,7 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
     Column(modifier) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (invalid) c.error else c.textSecondary, modifier = Modifier.padding(start = 14.dp, bottom = 4.dp))
         Row(
-            Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(18.dp)).background(c.tonal).padding(start = 16.dp, end = 6.dp),
+            Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(18.dp)).background(c.tonal).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -422,11 +423,6 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 modifier = Modifier.weight(1f),
             )
-            // Some number pads have no minus key, so offer a sign toggle.
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).clickable { onChange(if (value.startsWith("-")) value.drop(1) else "-$value") },
-                contentAlignment = Alignment.Center,
-            ) { Text("±", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.accent) }
         }
     }
 }

@@ -23,6 +23,8 @@ import java.util.Calendar
 object AutoBypass {
     const val ACTION_BATTERY = "com.tools.app.battery.AUTO_BYPASS_BATTERY"
     const val EXTRA_PLUGGED = "plugged"
+    /** True on the update where a charger was just connected. */
+    const val EXTRA_PLUGGED_IN = "pluggedIn"
     const val EXTRA_TEMP = "temp" // tenths of °C
 
     val ON_CHOICES = listOf(38, 40, 42, 44)
@@ -93,7 +95,7 @@ object AutoBypass {
         if (night || bypassOn || p.getBoolean("suppressed", false)) return
         if (tempTenths >= onAt(c) * 10) {
             val level = BypassTileService.currentLevel(c).coerceIn(ChargeLimit.MIN_LIMIT, 100)
-            ChargeLimit.apply(c, level)
+            ChargeLimit.apply(c, level, hold = true)
             p.edit().putBoolean("active", true).putLong("since", System.currentTimeMillis()).apply()
             Toast.makeText(c, t(R.string.charge_bypass_charging_on_battery_at, deg(tempTenths)), Toast.LENGTH_SHORT).show()
         }
@@ -114,7 +116,8 @@ object AutoBypass {
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != ACTION_BATTERY) return
-            onBattery(context, intent.getBooleanExtra(EXTRA_PLUGGED, false), intent.getIntExtra(EXTRA_TEMP, 0))
+            if (intent.getBooleanExtra(EXTRA_PLUGGED_IN, false)) ChargeLimit.onPlugIn(context)
+            if (enabled(context)) onBattery(context, intent.getBooleanExtra(EXTRA_PLUGGED, false), intent.getIntExtra(EXTRA_TEMP, 0))
         }
     }
 }

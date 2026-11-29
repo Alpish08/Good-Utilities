@@ -32,7 +32,7 @@ class BypassTileService : TileService() {
             BypassActionActivity.toastOff(this)
         } else {
             val level = currentLevel(this).coerceIn(ChargeLimit.MIN_LIMIT, 100)
-            ChargeLimit.apply(this, level)
+            ChargeLimit.apply(this, level, hold = true)
             BypassActionActivity.toastOn(this, level)
         }
         render()

@@ -49,7 +49,24 @@ object ChargeLimit {
     fun activeLimit(context: Context): Int? = prefs(context).getInt("limit", -1).takeIf { it > 0 }
     fun lastLimit(context: Context): Int = prefs(context).getInt("lastLimit", 80)
 
-    fun apply(context: Context, limit: Int) {
+    /**
+     * Whether the active limit means "hold the battery where it is" (Now, the Quick panel tile, Routines, Auto bypass)
+     * rather than a fixed level. A hold follows the battery: plugging in again re-applies it at the level you're at then,
+     * instead of charging back up to the level it was first set at.
+     */
+    fun holding(context: Context) = activeLimit(context) != null && prefs(context).getBoolean("hold", false)
+
+    /** Tells App lock's service (another process) to report plug-ins while a hold is on. */
+    fun holdFlag(context: Context) = java.io.File(context.applicationContext.filesDir, "bypass-hold")
+
+    /** A charger was just connected: a hold moves to the current level. */
+    fun onPlugIn(context: Context) {
+        if (!holding(context) || !canWrite(context)) return
+        val level = BypassTileService.currentLevel(context).coerceIn(MIN_LIMIT, 100)
+        if (level != activeLimit(context)) apply(context, level, hold = true)
+    }
+
+    fun apply(context: Context, limit: Int, hold: Boolean = false) {
         val p = prefs(context)
         if (!p.contains("backupMode")) {
             val s = read(context)
@@ -59,7 +76,9 @@ object ChargeLimit {
         Settings.Global.putInt(cr, KEY_THRESHOLD, limit)
         Settings.Global.putInt(cr, KEY_RECHARGE, limit)
         Settings.Global.putInt(cr, KEY_MODE, MODE_MAXIMUM)
-        p.edit().putInt("limit", limit).putInt("lastLimit", limit).apply()
+        p.edit().putInt("limit", limit).putInt("lastLimit", limit).putBoolean("hold", hold).apply()
+        val flag = holdFlag(context)
+        if (hold) runCatching { flag.writeText("1") } else flag.delete()
         BypassTileService.refresh(context)
     }
 
@@ -77,7 +96,8 @@ object ChargeLimit {
             if (now.recharge == applied) p.getInt("backupRecharge", -1).takeIf { it >= 0 }?.let { Settings.Global.putInt(cr, KEY_RECHARGE, it) }
             if (now.mode == MODE_MAXIMUM) p.getInt("backupMode", -1).takeIf { it >= 0 }?.let { Settings.Global.putInt(cr, KEY_MODE, it) }
         }
-        p.edit().remove("backupMode").remove("backupThreshold").remove("backupRecharge").remove("limit").apply()
+        p.edit().remove("backupMode").remove("backupThreshold").remove("backupRecharge").remove("limit").remove("hold").apply()
+        holdFlag(context).delete()
         BypassTileService.refresh(context)
     }
 }
