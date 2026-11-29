@@ -435,6 +435,8 @@ fun OneUiScaffold(
         ) {
             ExpandingTitle(
                 shownTitle, if (selection != null) null else subtitle, hasBack = onBack != null || selection != null, widthPx = widthPx,
+                // "N selected" sits a little further from the All check than a title from the back arrow.
+                startExtra = if (selection != null) 8.dp else 0.dp,
                 t = { if (rangePx > 0f) headerScroll / rangePx else 1f },
                 // Expanded: centred in the space above the buttons. Collapsed: on the toolbar's centre line.
                 centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, if (rangePx > 0f) headerScroll / rangePx else 1f) },
@@ -554,13 +556,13 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
  * top-left ([t] = 1), shrinking as it goes. Long titles shrink to fit.
  */
 @Composable
-private fun ExpandingTitle(title: String, subtitle: String?, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float) {
+private fun ExpandingTitle(title: String, subtitle: String?, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float, startExtra: Dp = 0.dp) {
     val c = OneUi.colors
     val density = LocalDensity.current
     val subtitleGapPx = with(density) { 18.dp.toPx() }
     var titleH by remember { mutableIntStateOf(0) }
     val lift = { if (subtitle != null) subtitleGapPx * (1f - t()) else 0f }
-    MovingTitle(title, hasBack, widthPx, t, { centerY() - lift() }) { titleH = it }
+    MovingTitle(title, hasBack, widthPx, t, { centerY() - lift() }, startExtra = startExtra) { titleH = it }
     if (subtitle != null) Text(
         subtitle, fontSize = 15.sp, color = c.textSecondary, maxLines = 1,
         textAlign = TextAlign.Center,
@@ -575,12 +577,12 @@ private fun ExpandingTitle(title: String, subtitle: String?, hasBack: Boolean, w
 
 @Composable
 private fun MovingTitle(
-    text: String, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float, onHeight: (Int) -> Unit = {},
+    text: String, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float, startExtra: Dp = 0.dp, onHeight: (Int) -> Unit = {},
 ) {
     val c = OneUi.colors
     val density = LocalDensity.current
     // Collapsed, the title sits where the toolbar title would: after the back arrow if there is one.
-    val startPx = with(density) { (if (hasBack) 58.dp else 26.dp).toPx() }
+    val startPx = with(density) { ((if (hasBack) 58.dp else 26.dp) + startExtra).toPx() }
     val collapsedScale = 21f / 35f
     var size by remember { mutableStateOf(IntSize.Zero) }
     Text(
@@ -1282,7 +1284,8 @@ fun EmptyState(
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(top = 20.dp), textAlign = TextAlign.Center)
         Text(summary, fontSize = 15.sp, color = c.textSecondary, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (secondary == null) PillButton(action, onClick = onAction)
-        else Column(Modifier.fillMaxWidth(0.72f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The width they have in portrait (250 dp), also in landscape instead of stretching across the screen.
+        else Column(Modifier.widthIn(max = 250.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(action, onClick = onAction, modifier = Modifier.fillMaxWidth())
             PillButton(secondary.first, onClick = secondary.second, tonal = true, modifier = Modifier.fillMaxWidth())
         }
@@ -1343,8 +1346,8 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
             // On a short (landscape) screen, start higher so at least a few items fit; the rest scroll.
             val anchorTop = anchor.top.coerceAtMost(view.rootView.height - with(density) { 220.dp.toPx() }).coerceAtLeast(0f)
             window.attributes = window.attributes.apply {
-                x = (screenW - anchorRight).toInt().coerceAtLeast(0) - with(density) { 4.dp.roundToPx() }
-                y = anchorTop.toInt() - with(density) { 6.dp.roundToPx() }
+                x = (screenW - anchorRight).toInt().coerceAtLeast(0) - with(density) { 10.dp.roundToPx() }
+                y = anchorTop.toInt() - with(density) { 12.dp.roundToPx() }
                 flags = flags or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 dimAmount = 0f
                 layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -1358,11 +1361,11 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
         val snap = backdrop
         Box(
             Modifier
-                .padding(10.dp) // room for the shadow
+                .padding(16.dp) // room for the shadow, so the window's edge doesn't cut it off
                 .shadow(
-                    12.dp, shape,
-                    ambientColor = Color.Black.copy(alpha = if (OneUi.colors.isDark) 0.6f else 0.3f),
-                    spotColor = Color.Black.copy(alpha = if (OneUi.colors.isDark) 0.8f else 0.35f),
+                    16.dp, shape,
+                    ambientColor = Color.Black.copy(alpha = if (OneUi.colors.isDark) 0.7f else 0.4f),
+                    spotColor = Color.Black.copy(alpha = if (OneUi.colors.isDark) 0.9f else 0.5f),
                 )
                 .clip(shape)
                 .onGloballyPositioned { onScreen = it.positionOnScreen() },

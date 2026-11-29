@@ -74,6 +74,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
@@ -236,8 +238,16 @@ internal fun PdfViewer(
 
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     BoxWithConstraints(Modifier.fillMaxSize().background(c.background)) {
-        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        // The page keeps its place when the bars hide: the status / navigation bar heights are remembered from while
+        // they were showing (hiding them reports 0, which used to shift every page up by the status bar's height).
+        val statusNow = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navNow = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        var statusTop by remember(landscape) { mutableStateOf(statusNow) }
+        var navBottom by remember(landscape) { mutableStateOf(navNow) }
+        if (bars || search.active) {
+            if (statusNow > statusTop) statusTop = statusNow
+            if (navNow > navBottom) navBottom = navNow
+        }
         val topPad = statusTop + BarHeight
         val bottomPad = navBottom + 28.dp
 
@@ -250,6 +260,8 @@ internal fun PdfViewer(
 
         val toggleBars = { selection = null; bars = !bars }
         var pressY by remember { mutableStateOf(0f) }
+        var pressX by remember { mutableStateOf(0f) }
+        var popupW by remember { mutableIntStateOf(0) }
         // The pages, captured so the top bar can blur them.
         val haze = remember { dev.chrisbanes.haze.HazeState() }
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -257,8 +269,8 @@ internal fun PdfViewer(
             ContinuousPages(
                 doc, zoom, listState, where, settings.night, search, selection, jump, topPad, bottomPad,
                 onScrolling = { scrolling = it }, onTap = toggleBars,
-                onLongPress = { p, x, y, sy ->
-                    pressY = sy
+                onLongPress = { p, x, y, sx, sy ->
+                    pressX = sx; pressY = sy
                     scope.launch {
                         val s = doc.selectWord(p, x.roundToInt(), y.roundToInt())
                         if (s != null) selection = s
@@ -334,21 +346,43 @@ internal fun PdfViewer(
         // ---- selection popup ----
         AnimatedVisibility(
             visible = selection != null,
-            // Just above the pressed word, or below it when that would hide under the toolbar.
-            modifier = Modifier.align(Alignment.TopCenter).offset {
+            // Just above the pressed word, centred on it (kept on screen), or below it when that would hide under the toolbar.
+            modifier = Modifier.align(Alignment.TopStart).offset {
                 val above = pressY - 96.dp.toPx()
-                IntOffset(0, (if (above > (topPad + 8.dp).toPx()) above else pressY + 40.dp.toPx()).roundToInt())
-            },
+                val margin = 12.dp.toPx()
+                val x = (pressX - popupW / 2f).coerceIn(margin, (constraints.maxWidth - popupW - margin).coerceAtLeast(margin))
+                IntOffset(x.roundToInt(), (if (above > (topPad + 8.dp).toPx()) above else pressY + 40.dp.toPx()).roundToInt())
+            }.onSizeChanged { popupW = it.width },
             enter = fadeIn(tween(160)) + scaleIn(tween(240, easing = OneUiEasing), 0.9f),
             exit = fadeOut(tween(120)) + scaleOut(tween(160), 0.95f),
         ) {
             val s = remember(selection) { selection } ?: return@AnimatedVisibility
-            Row(Modifier.clip(RoundedCornerShape(22.dp)).background(c.popup).padding(3.5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t(R.string.reader_copy), fontSize = 14.75.sp, fontWeight = FontWeight.Medium, color = c.text,
-                    modifier = Modifier.clip(CircleShape).clickable { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 16.dp, vertical = 10.5.dp))
-                Box(Modifier.width(1.dp).height(16.dp).background(c.divider))
-                Text(t(R.string.reader_select_all_on_page), fontSize = 14.75.sp, fontWeight = FontWeight.Medium, color = c.text,
-                    modifier = Modifier.clip(CircleShape).clickable { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 16.dp, vertical = 10.5.dp))
+            // The ⋮ menu's look, one row wide: frosted card, 24 dp corners, shadow, items as 51 dp rounded pills that
+            // share the width equally and stop short of the divider between them.
+            val shape = RoundedCornerShape(24.dp)
+            Row(
+                Modifier
+                    .padding(10.dp)
+                    .shadow(
+                        12.dp, shape,
+                        ambientColor = Color.Black.copy(alpha = if (c.isDark) 0.6f else 0.3f),
+                        spotColor = Color.Black.copy(alpha = if (c.isDark) 0.8f else 0.35f),
+                    )
+                    .clip(shape)
+                    .then(blurBehind(haze, c.background))
+                    .background(c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f))
+                    .padding(5.dp)
+                    .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val item = Modifier.weight(1f).heightIn(min = 51.dp).clip(RoundedCornerShape(20.dp))
+                Box(item.clickable { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_copy), fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                }
+                Box(Modifier.padding(horizontal = 5.dp).width(1.dp).height(18.dp).background(c.divider))
+                Box(item.clickable { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_select_all_on_page), fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                }
             }
         }
 
@@ -419,7 +453,7 @@ private fun ContinuousPages(
     doc: PdfDoc, zs: ZoomState, listState: LazyListState, where: Where, night: Boolean,
     search: SearchState, selection: Selection?, jump: Jump?,
     topPad: androidx.compose.ui.unit.Dp, bottomPad: androidx.compose.ui.unit.Dp,
-    onScrolling: (Boolean) -> Unit, onTap: () -> Unit, onLongPress: (page: Int, x: Float, y: Float, screenY: Float) -> Unit,
+    onScrolling: (Boolean) -> Unit, onTap: () -> Unit, onLongPress: (page: Int, x: Float, y: Float, screenX: Float, screenY: Float) -> Unit,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -574,7 +608,7 @@ private fun ContinuousPages(
                                 ly >= y && ly < y + it.size
                             } ?: return@detectTapGestures
                             val top = item.offset - info.viewportStartOffset
-                            onLongPress(item.index, lx / wPx * doc.pageW(item.index), (ly - top) / item.size * doc.pageH(item.index), off.y)
+                            onLongPress(item.index, lx / wPx * doc.pageW(item.index), (ly - top) / item.size * doc.pageH(item.index), off.x, off.y)
                         },
                     )
                 },

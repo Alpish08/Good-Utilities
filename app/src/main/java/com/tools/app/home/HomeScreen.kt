@@ -205,7 +205,9 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         listState = state.list,
         // With no tab chosen, the title scrolls away and the buttons float on shadowed chips; inside a tab, and
         // while searching, the title stays pinned.
-        floatingToolbar = state.tab < 0 && !searching,
+        // A filtered tab keeps its title pinned, except in landscape, where the short screen needs the room: there it
+        // scrolls away with the list like the all-tools view.
+        floatingToolbar = (state.tab < 0 || androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) && !searching,
         // The list fades out toward the tab bar everywhere.
         fadeUnderBottomBar = true,
         actions = {

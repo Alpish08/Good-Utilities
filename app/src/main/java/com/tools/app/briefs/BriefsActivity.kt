@@ -397,6 +397,30 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
     var contents by remember { mutableStateOf(false) }
     val speech = rememberSpeech(uid)
     val topDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value + 64f
+    // Tap the page to hide the header and the system bars for reading, and tap again to bring them back (as the PDF viewer).
+    var bars by remember { mutableStateOf(true) }
+    val barsNow = androidx.compose.runtime.rememberUpdatedState(bars)
+    val landscapeNow = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    val activityWindow = (context as? android.app.Activity)?.window
+    LaunchedEffect(bars) {
+        if (activityWindow != null) androidx.core.view.WindowCompat.getInsetsController(activityWindow, hostView).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (bars) {
+                show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+                if (!landscapeNow) show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            } else hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (activityWindow != null) androidx.core.view.WindowCompat.getInsetsController(activityWindow, hostView).apply {
+                show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+                if (!landscapeNow) show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
+    LaunchedEffect(bars, web) { web?.evaluateJavascript("document.body&&document.body.classList.toggle('gu-hide',${!bars})", null) }
 
     Box(Modifier.fillMaxSize().background(c.background)) {
         val a = article
@@ -415,6 +439,7 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
                             when {
                                 url.scheme == "gu" && url.host == "next" -> latestNext.value?.let { onOpenLatest.value(it.uid) }
                                 url.scheme == "gu" && url.host == "stop" -> speech.stop()
+                                url.scheme == "gu" && url.host == "tap" -> bars = !bars
                                 url.scheme == "gu" -> showImages = true
                                 url.scheme == "http" || url.scheme == "https" -> runCatching {
                                     androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, url)
@@ -426,6 +451,7 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
 
                         override fun onPageFinished(view: WebView, url: String?) {
                             view.evaluateJavascript("document.body.classList.toggle('speaking',${speech.speaking})", null)
+                            view.evaluateJavascript("document.body.classList.toggle('gu-hide',${!barsNow.value})", null)
                             // Back where you left off.
                             val saved = prefs.getFloat("pos_$uid", 0f)
                             if (saved > 0f) view.postDelayed({
@@ -488,7 +514,11 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
                 }
             }
             // The header keeps the app's own (dark) frosted look over a light page, like the PDF viewer over white pages.
-            bar()
+            androidx.compose.animation.AnimatedVisibility(
+                visible = bars,
+                enter = fadeIn(tween(220, easing = com.tools.app.ui.theme.OneUiEasing)) + androidx.compose.animation.slideInVertically(tween(300, easing = com.tools.app.ui.theme.OneUiEasing)) { -it / 2 },
+                exit = fadeOut(tween(180, easing = com.tools.app.ui.theme.OneUiEasing)) + androidx.compose.animation.slideOutVertically(tween(260, easing = com.tools.app.ui.theme.OneUiEasing)) { -it / 2 },
+            ) { bar() }
         }
 
         // The bottom pills ("Reading aloud · Stop", "Next: …") are drawn by the page itself, frosted like the header;
@@ -553,7 +583,8 @@ hr{border:0;border-top:1px solid ${hex(c.divider)};margin:1.6em 0}
 blockquote{margin:1em 0;padding-left:14px;border-left:3px solid ${hex(c.accent)};color:${hex(c.textSecondary)}}
 ul,ol{padding-left:1.3em}li{margin:.3em 0}
 pre,code{white-space:pre-wrap;font-size:.9em}
-.gu-bar{position:fixed;top:0;left:0;right:0;height:${topDp.toInt()}px;z-index:9;background:$frost;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.gu-bar{position:fixed;top:0;left:0;right:0;height:${topDp.toInt()}px;z-index:9;background:$frost;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);transition:transform .26s cubic-bezier(.22,.25,0,1),opacity .18s}
+body.gu-hide .gu-bar{transform:translateY(-50%);opacity:0}
 .gu-pill{position:fixed;left:50%;bottom:${bottomDp.toInt() + 16}px;z-index:9;max-width:calc(100% - 48px);box-sizing:border-box;padding:13px 20px;border-radius:999px;
  background:$frost;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 6px 18px rgba(0,0,0,.35);
  color:${hex(pillText)};font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -569,6 +600,7 @@ ${a.html}
 <a class="gu-pill gu-tts" href="gu://stop">${esc(t(R.string.briefs_reading_aloud_stop))}</a>
 ${if (next != null) """<a id="gu-next" class="gu-pill" href="gu://next">${esc(t(R.string.briefs_next, next))}</a>
 <script>(function(){var n=document.getElementById('gu-next');function u(){var d=document.documentElement;n.classList.toggle('on',window.innerHeight+window.scrollY>=d.scrollHeight-60);}window.addEventListener('scroll',u,{passive:true});window.addEventListener('resize',u);u();})();</script>""" else ""}
+<script>document.addEventListener('click',function(e){if(e.target.closest('a')||String(window.getSelection()))return;location.href='gu://tap';});</script>
 </body></html>"""
 }
 

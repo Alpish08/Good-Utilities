@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.1 — 2026-11-28
+- Document viewer: hiding and showing the header no longer shifts the page.
+- Document viewer: the copy popup looks like the ⋮ menu (frosted, rounded, shadowed), sits centred above the word you pressed, and its two buttons share its width equally.
+- Briefs: tap an article to hide the header and system bars for reading, as in the document viewer; tap again to bring them back.
+- ⋮ menus have a stronger drop shadow.
+- Selecting: "N selected" sits a little further from the All check.
+- Landscape: a filtered Home tab's title scrolls away with the list; PDF editor's Open PDF / Create from images buttons keep their portrait width.
+
 ## 3.0 — 2026-11-28
 - **French and Turkish.** Every page, menu, popup, notification and widget is translated (about 1,250 texts). The app follows the phone's language; on Android 13 and newer you can also pick a language just for Good Utilities in Settings › Apps › Good Utilities › Language.
 - Counts read naturally in each language ("1 outil", "24 outils", "24 araç") instead of English plurals.
