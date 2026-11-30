@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5 — 2026-11-29
+- About: same title rules as Print and the other pages that start folded: the small title (pull down to open it), and the back button floats once you scroll (3.4's fade-in title is gone). In landscape the app's icon, name and version sit on the left and the cards scroll on the right, like Compressor.
+- Popups in landscape: a popup taller than the screen keeps its title and buttons and scrolls the middle (fading at the edges), like the ⋮ menus, instead of running off the top (e.g. Home › Background).
+- Switches: no halo around the thumb when pressed (the thumb still shrinks).
+- Home in landscape: the list's fade toward the tab bar is as short as the one at the top, so more rows stay readable on the short screen.
+
 ## 3.4 — 2026-11-29
 - File converter: before you pick files it's the same picker page as Print and Color picker: a folded title that doesn't scroll and a single Choose files button (it had a Choose files row and a second Choose files button at the bottom).
 - About: the app's header is the page's big title and scrolls away with the page; "About" fades into the toolbar once it's gone (no second pull-down title).

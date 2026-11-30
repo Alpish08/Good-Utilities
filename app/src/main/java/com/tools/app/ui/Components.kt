@@ -260,6 +260,7 @@ fun OneUiScaffold(
         val statusTopPx = with(density) { statusTop.toPx() }
         // Landscape has less than half the height, so the edge fades shrink with it (as in Samsung's apps).
         val fadePx = with(density) { FadeLength.toPx() } * (if (maxHeight < CompactHeight) 0.5f else 1f)
+        val shortWindow = maxHeight < CompactHeight
         // Where the list starts fading at the top: right under the status bar (floating) or the toolbar (pinned).
         val fadeTopPx = with(density) { (if (floatingToolbar) statusTop else statusTop + ToolbarHeight).toPx() }
         SideEffect { headerRanges[listState] = rangePx.roundToInt() }
@@ -387,6 +388,11 @@ fun OneUiScaffold(
                             // rows stay visible beside and below the pill, fading out slowly toward the bottom edge.
                             *(if (bottomBar != null && !fadeUnderBottomBar) arrayOf(
                                 1f to solid,
+                            ) else if (bottomBar != null && shortWindow) arrayOf(
+                                // Landscape: the screen is short, so the fade toward the bottom edge is the same length
+                                // as the one under the status bar, instead of the long portrait fade over many rows.
+                                f(h - fadePx * (if (floatingToolbar) 1.6f else 1f)) to solid,
+                                1f to solid.copy(alpha = 0f),
                             ) else if (bottomBar != null) arrayOf(
                                 f(h - bottomCutPx - fadePx * 3.5f) to solid,
                                 f(h - bottomCutPx - fadePx * 1.5f) to solid.copy(alpha = 0.85f),
@@ -468,8 +474,6 @@ fun ToolPage(
     actions: @Composable RowScope.() -> Unit = {},
     /** false keeps the title folded (e.g. a tool still waiting for you to pick a file). */
     expandable: Boolean = true,
-    /** The toolbar title's opacity (About shows it only once its own big header has scrolled away). */
-    titleAlpha: () -> Float = { 1f },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = OneUi.colors
@@ -544,14 +548,11 @@ fun ToolPage(
                 content = content,
             )
         }
-        val pageW = constraints.maxWidth.toFloat()
-        Box(Modifier.graphicsLayer { alpha = titleAlpha() }) {
-            ExpandingTitle(
-                title, null, hasBack = true, widthPx = pageW,
-                t = { 1f - extra / rangePx },
-                centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, 1f - extra / rangePx) },
-            )
-        }
+        ExpandingTitle(
+            title, null, hasBack = true, widthPx = constraints.maxWidth.toFloat(),
+            t = { 1f - extra / rangePx },
+            centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, 1f - extra / rangePx) },
+        )
     }
 }
 
@@ -1631,7 +1632,14 @@ fun OneUiDialog(
                     .padding(top = 20.dp, bottom = 10.dp),
             ) {
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(horizontal = 24.dp))
-                Column(Modifier.padding(horizontal = 24.dp).padding(top = 12.dp), content = content)
+                // When the popup is taller than the screen (landscape), the title and buttons stay and the middle
+                // scrolls, fading at its edges, like the ⋮ menu's items; nothing runs off the top any more.
+                val body = androidx.compose.foundation.rememberScrollState()
+                Column(
+                    Modifier.weight(1f, fill = false).fadingEdges(body).verticalScroll(body)
+                        .padding(horizontal = 24.dp).padding(top = 12.dp),
+                    content = content,
+                )
                 if (buttons.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     buttons.forEachIndexed { i, (label, action) ->
                         if (i > 0) Box(Modifier.width(1.dp).height(18.dp).background(c.divider))

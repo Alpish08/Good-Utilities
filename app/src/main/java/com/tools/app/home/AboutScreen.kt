@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
@@ -71,18 +72,10 @@ fun AboutScreen(onBack: () -> Unit) {
         Credit("ML Kit", t(R.string.about_japanese_text_recognition_and_translat), "https://developers.google.com/ml-kit"),
     )
 
-    // Like Samsung's own About pages: the app's header is the big title and scrolls with the page; "About" fades into
-    // the toolbar only once the header has gone (no second, pull-down title).
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val headerGone by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 300 } }
-    val titleAlpha by androidx.compose.animation.core.animateFloatAsState(if (headerGone) 1f else 0f, androidx.compose.animation.core.tween(200), label = "aboutTitle")
-    ToolPage(t(R.string.home_about), onBack, expandable = false, titleAlpha = { titleAlpha }) {
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val header = maxHeight * 0.4f
-            LazyColumn(state = list, modifier = Modifier.fadingEdges(list)) {
-                item(key = "header") {
+    // The app's icon, name, version and line.
+    val header: @Composable (Modifier) -> Unit = { m ->
                     Column(
-                        Modifier.fillMaxWidth().height(header).padding(horizontal = 24.dp),
+                        m.padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -94,7 +87,8 @@ fun AboutScreen(onBack: () -> Unit) {
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                }
+    }
+    val sections: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 sectionLabel(t(R.string.about_developers))
                 cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
                     ListRow(
@@ -134,7 +128,26 @@ fun AboutScreen(onBack: () -> Unit) {
                     ListRow(l.name, summary = l.role, onClick = { open(l.url) })
                 }
                 item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (wide) {
+        // Landscape, like Compressor: the app's header on the left, the cards scrolling on the right.
+        ToolPage(t(R.string.home_about), onBack, expandable = false) {
+            androidx.compose.foundation.layout.Row(Modifier.weight(1f).fillMaxWidth()) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    header(Modifier.fillMaxWidth())
+                }
+                val list = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxHeight().fadingEdges(list), content = sections)
             }
+        }
+    } else {
+        // Same title rules as Print and the other pages that start folded: the toolbar title stays small (pull down
+        // to open it), and the buttons float once you scroll.
+        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_about), onBack = onBack, expandedTitle = false) {
+            item(key = "header") { header(Modifier.fillMaxWidth()) }
+            sections()
         }
     }
 }
