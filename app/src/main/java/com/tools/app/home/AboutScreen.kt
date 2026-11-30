@@ -71,10 +71,14 @@ fun AboutScreen(onBack: () -> Unit) {
         Credit("ML Kit", t(R.string.about_japanese_text_recognition_and_translat), "https://developers.google.com/ml-kit"),
     )
 
-    ToolPage(t(R.string.home_about), onBack) {
+    // Like Samsung's own About pages: the app's header is the big title and scrolls with the page; "About" fades into
+    // the toolbar only once the header has gone (no second, pull-down title).
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val headerGone by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 300 } }
+    val titleAlpha by androidx.compose.animation.core.animateFloatAsState(if (headerGone) 1f else 0f, androidx.compose.animation.core.tween(200), label = "aboutTitle")
+    ToolPage(t(R.string.home_about), onBack, expandable = false, titleAlpha = { titleAlpha }) {
         BoxWithConstraints(Modifier.weight(1f)) {
             val header = maxHeight * 0.4f
-            val list = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyColumn(state = list, modifier = Modifier.fadingEdges(list)) {
                 item(key = "header") {
                     Column(

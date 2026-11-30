@@ -75,6 +75,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.State
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -467,6 +468,8 @@ fun ToolPage(
     actions: @Composable RowScope.() -> Unit = {},
     /** false keeps the title folded (e.g. a tool still waiting for you to pick a file). */
     expandable: Boolean = true,
+    /** The toolbar title's opacity (About shows it only once its own big header has scrolled away). */
+    titleAlpha: () -> Float = { 1f },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = OneUi.colors
@@ -541,11 +544,14 @@ fun ToolPage(
                 content = content,
             )
         }
-        ExpandingTitle(
-            title, null, hasBack = true, widthPx = constraints.maxWidth.toFloat(),
-            t = { 1f - extra / rangePx },
-            centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, 1f - extra / rangePx) },
-        )
+        val pageW = constraints.maxWidth.toFloat()
+        Box(Modifier.graphicsLayer { alpha = titleAlpha() }) {
+            ExpandingTitle(
+                title, null, hasBack = true, widthPx = pageW,
+                t = { 1f - extra / rangePx },
+                centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, 1f - extra / rangePx) },
+            )
+        }
     }
 }
 
@@ -810,7 +816,7 @@ fun ListRow(
         }
         if (trailing != null) {
             Spacer(Modifier.width(12.dp))
-            trailing()
+            CompositionLocalProvider(LocalRowToggle provides if (enabled) onClick else null) { trailing() }
         }
     }
 }
@@ -847,26 +853,42 @@ fun IconBadge(icon: ImageVector) {
 @Composable
 fun MasterSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true, onText: String = t(R.string.ui_on), offText: String = t(R.string.ui_off)) {
     val c = OneUi.colors
-    Row(
+    val source = remember { MutableInteractionSource() }
+    val scale by pressScale(source, enabled)
+    Box(
         Modifier
             .padding(horizontal = CardMargin, vertical = CardGap / 2)
             .fillMaxWidth()
             .clip(OneUi.CardShape)
-            .background(c.card)
-            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .heightIn(min = 68.dp)
-            .padding(start = RowPadding, end = 22.dp, top = 14.dp, bottom = 14.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-        verticalAlignment = Alignment.CenterVertically,
+            .background(c.card),
     ) {
-        Text(
-            if (checked) onText else offText,
-            fontSize = 18.sp, fontWeight = FontWeight.Bold,
-            color = if (checked) c.accent else c.text, modifier = Modifier.weight(1f),
-        )
-        OneUiSwitch(checked)
+        // Like a Settings row: the highlight is a rounded card 5 dp inside, and the text and switch shrink a touch.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(RowHighlightInset)
+                .clip(RoundedCornerShape(OneUi.CardRadius - RowHighlightInset))
+                .toggleable(checked, source, LocalIndication.current, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                .heightIn(min = 68.dp - RowHighlightInset * 2)
+                .padding(start = RowPadding - RowHighlightInset, end = 22.dp - RowHighlightInset, top = 14.dp - RowHighlightInset, bottom = 14.dp - RowHighlightInset)
+                .graphicsLayer { alpha = if (enabled) 1f else 0.45f; scaleX = scale; scaleY = scale },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (checked) onText else offText,
+                fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                color = if (checked) c.accent else c.text, modifier = Modifier.weight(1f),
+            )
+            CompositionLocalProvider(LocalRowToggle provides if (enabled) ({ onCheckedChange(!checked) }) else null) { OneUiSwitch(checked) }
+        }
     }
 }
+
+/**
+ * A row's own click, for a [OneUiSwitch] inside it that has no handler of its own: pressing the switch itself then
+ * gets Samsung's switch press (halo, smaller thumb) instead of the row's highlight, and does the same thing.
+ */
+val LocalRowToggle = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange: ((Boolean) -> Unit)? = null) {
@@ -883,24 +905,30 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
         if (checked != last && android.os.SystemClock.elapsedRealtime() - since > 600) view.switchTick()
         last = checked
     }
+    // Settings' switch press (recorded on the NFC switch): while held, the thumb shrinks to about 80 %; on release it
+    // slides over and grows back. (Samsung also rings it with a halo; left out here by choice.)
+    val rowToggle = LocalRowToggle.current
+    val toggle: ((Boolean) -> Unit)? = onCheckedChange ?: rowToggle?.let { r -> { _: Boolean -> r() } }
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 150 else 250, easing = OneUiEasing), label = "switchPress")
     Box(
         modifier
             .size(width = 32.dp, height = 20.dp)
-            .clip(CircleShape)
-            .background(track)
             .then(
-                if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
+                if (toggle != null) Modifier.toggleable(checked, source, indication = null, role = Role.Switch, onValueChange = toggle)
                 else Modifier
             )
-            .padding(2.dp),
-    ) {
-        Box(
-            Modifier
-                .offset { IntOffset((12.dp.toPx() * pos.value).roundToInt(), 0) }
-                .size(16.dp)
-                .background(Color.White, CircleShape),
-        )
-    }
+            .drawBehind {
+                val r = size.height / 2f
+                drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+                val inset = 2.dp.toPx()
+                val thumbR = (size.height - inset * 2) / 2f
+                val cx = inset + thumbR + (size.width - inset * 2 - thumbR * 2) * pos.value
+                val center = androidx.compose.ui.geometry.Offset(cx, size.height / 2f)
+                drawCircle(Color.White, radius = thumbR * (1f - 0.2f * press), center = center)
+            },
+    )
 }
 
 @Composable

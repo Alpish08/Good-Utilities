@@ -25,3 +25,5 @@ counter_tip_count_title | Compter | Sayma
 counter_tip_count | Touchez un compteur, puis − et + pour compter un de moins ou un de plus. | Bir sayaca, ardından bir azaltmak veya artırmak için − ve +'ya dokunun.
 counter_tip_select_title | Sélectionner et supprimer | Seçme ve silme
 counter_tip_select | Appuyez longuement sur un compteur pour commencer la sélection, puis touchez-en d'autres ou Tout. La suppression peut être annulée. | Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü'ne dokunun. Silme işlemi geri alınabilir.
+convert_empty_title | Convertir un fichier | Dosya dönüştür
+convert_empty_body | Choisissez un ou plusieurs fichiers du même type : images, documents, audio ou vidéo. Les copies converties sont enregistrées dans Stockage interne › Good Utilities. | Aynı türden bir veya daha fazla dosya seçin: görüntü, belge, ses veya video. Dönüştürülen kopyalar Dahili depolama › Good Utilities içine kaydedilir.

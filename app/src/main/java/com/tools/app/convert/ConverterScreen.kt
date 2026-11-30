@@ -118,6 +118,20 @@ fun ConverterScreen(onBack: () -> Unit) {
     val running = jobs.running.value
     val inRun = items.isNotEmpty()
 
+    // Nothing chosen yet: the same picker page as Print and Color picker (folded title, one Choose files button).
+    if (!inRun && jobs.sources.isEmpty()) {
+        com.tools.app.ui.ToolPage(t(R.string.home_file_converter), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(CONVERT_TIPS) }) {
+            Box(Modifier.weight(1f)) {
+                com.tools.app.ui.EmptyState(
+                    Icons.Rounded.SwapHoriz, IconColors.Teal, t(R.string.convert_empty_title),
+                    (jobs.notice.value?.let { "$it\n\n" } ?: "") + t(R.string.convert_empty_body),
+                    t(R.string.convert_choose_files), onAction = { picker.launch(arrayOf("*/*")) },
+                )
+            }
+        }
+        return
+    }
+
     OneUiScaffold(
         title = t(R.string.home_file_converter),
         onBack = onBack,
@@ -126,7 +140,6 @@ fun ConverterScreen(onBack: () -> Unit) {
             when {
                 running -> PillButton(t(R.string.ui_cancel), onClick = { jobs.cancel() }, tonal = true, modifier = Modifier.fillMaxWidth())
                 inRun -> PillButton(t(R.string.convert_convert_more_files), onClick = { jobs.reset() }, modifier = Modifier.fillMaxWidth())
-                jobs.sources.isEmpty() -> PillButton(t(R.string.convert_choose_files), onClick = { picker.launch(arrayOf("*/*")) }, icon = OneUiIcons.Add, modifier = Modifier.fillMaxWidth())
                 else -> {
                     val n = jobs.sources.size
                     PillButton(
@@ -167,16 +180,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
         }
     }
 
-    if (sources.isEmpty()) {
-        sectionLabel(t(R.string.home_files))
-        card("choose") {
-            ListRow(
-                t(R.string.convert_choose_files), summary = t(R.string.convert_pick_one_or_more_files_of_the_same_typ),
-                onClick = pick,
-            )
-        }
-        return
-    }
+    if (sources.isEmpty()) return // the picker page above handles this
 
     sectionLabel(tp(R.plurals.convert_n_files_kind, sources.size, sources.size, kind?.label.orEmpty()))
     cardList(sources, key = { "src-${it.id}" }) { s ->

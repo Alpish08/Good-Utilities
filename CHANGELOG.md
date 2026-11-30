@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4 — 2026-11-29
+- File converter: before you pick files it's the same picker page as Print and Color picker: a folded title that doesn't scroll and a single Choose files button (it had a Choose files row and a second Choose files button at the bottom).
+- About: the app's header is the page's big title and scrolls away with the page; "About" fades into the toolbar once it's gone (no second pull-down title).
+- Charge limit: one card instead of two. The battery card is gone; the limit card shows the current (mA) and temperature at its top right and the charging state (e.g. Bypass charging) at the bottom. The battery level is still on the Now chip.
+- Switches press like Samsung Settings': holding a switch shrinks its thumb; holding its row highlights the row and shrinks its content. The On / Off card at the top of App lock, Private DNS and Charge limit gets the same row press.
+
 ## 3.3 — 2026-11-29
 - Popups: the bottom buttons' press highlight is a little thinner, and the highlight and its label shrink together when pressed, like the ⋮ menu's items.
 - Popups: the title sits as far from the top edge as from the left.

@@ -123,33 +123,6 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
         com.tools.app.ui.Tip(t(R.string.charge_auto_bypass_when_hot), t(R.string.charge_uses_app_lock_s_background_service_to)),
         com.tools.app.ui.Tip(t(R.string.charge_turning_it_off), t(R.string.charge_turning_this_off_restores_your_previou)),
     )) }) {
-        item("status") {
-            RoundCard {
-                Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (charging) Icon(OneUiIcons.Bolt, null, tint = c.success, modifier = Modifier.size(34.dp))
-                        Text("${battery.level}%", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = if (charging) c.success else c.text)
-                        Box(Modifier.weight(1f))
-                        Text(
-                            "${if (currentMa > 0) "+" else ""}${"%,d".format(currentMa)} mA\n${"%.1f".format(battery.tempC)}°C",
-                            fontSize = 14.sp, color = c.textSecondary, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        )
-                    }
-                    LevelBar(battery.level, active, charging, Modifier.padding(top = 14.dp))
-                    Text(
-                        when {
-                            bypass -> t(R.string.charge_bypass_charging_running_on_the_charger)
-                            charging -> t(R.string.charge_charging)
-                            battery.plugged -> t(R.string.charge_plugged_in_not_charging)
-                            else -> t(R.string.charge_on_battery)
-                        },
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (bypass) c.accent else c.textSecondary, modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
-            }
-        }
-
         if (!canWrite) {
             sectionLabel(t(R.string.charge_one_time_setup))
             card("grant") {
@@ -179,7 +152,14 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
         sectionLabel(t(R.string.charge_stop_charging_at))
         card("limit") {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
-                Text("${limit.roundToInt()}%", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = if (canWrite) c.accent else c.textSecondary)
+                // The limit, with the live current and temperature at the right (the battery level itself is on the Now chip).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${limit.roundToInt()}%", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = if (canWrite) c.accent else c.textSecondary, modifier = Modifier.weight(1f))
+                    Text(
+                        "${if (currentMa > 0) "+" else ""}${"%,d".format(currentMa)} mA\n${"%.1f".format(battery.tempC)}°C",
+                        fontSize = 14.sp, color = c.textSecondary, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                }
                 OneUiSlider(
                     value = limit, onValueChange = { limit = it.roundToInt().toFloat(); hold = false }, valueRange = ChargeLimit.MIN_LIMIT.toFloat()..100f,
                     modifier = Modifier.padding(top = 6.dp),
@@ -195,6 +175,16 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                         })
                     }
                 }
+                Text(
+                    when {
+                        bypass -> t(R.string.charge_bypass_charging_running_on_the_charger)
+                        charging -> t(R.string.charge_charging)
+                        battery.plugged -> t(R.string.charge_plugged_in_not_charging)
+                        else -> t(R.string.charge_on_battery)
+                    },
+                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (bypass) c.accent else c.textSecondary, modifier = Modifier.padding(top = 14.dp),
+                )
             }
         }
 
@@ -252,21 +242,6 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
             )
         }
         error?.let { e -> description(t(R.string.charge_couldn_t_change_the_setting, e), key = "error") }
-    }
-}
-
-@Composable
-private fun LevelBar(level: Int, limit: Int?, charging: Boolean, modifier: Modifier = Modifier) {
-    val c = OneUi.colors
-    Box(modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(c.tonal)) {
-        Box(Modifier.fillMaxWidth(level / 100f).height(14.dp).background(if (charging) c.success else c.accent))
-        if (limit != null) {
-            Row(Modifier.fillMaxWidth()) {
-                Box(Modifier.weight(limit.coerceIn(1, 99).toFloat()))
-                Box(Modifier.width(3.dp).height(14.dp).background(if (c.isDark) Color.White else Color.Black))
-                Box(Modifier.weight((100 - limit).coerceIn(1, 99).toFloat()))
-            }
-        }
     }
 }
 

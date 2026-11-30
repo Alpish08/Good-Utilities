@@ -1256,6 +1256,8 @@
     <string name="counter_tip_count">Bir sayaca, ardından bir azaltmak veya artırmak için − ve +\'ya dokunun.</string>
     <string name="counter_tip_select_title">Seçme ve silme</string>
     <string name="counter_tip_select">Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü\'ne dokunun. Silme işlemi geri alınabilir.</string>
+    <string name="convert_empty_title">Dosya dönüştür</string>
+    <string name="convert_empty_body">Aynı türden bir veya daha fazla dosya seçin: görüntü, belge, ses veya video. Dönüştürülen kopyalar Dahili depolama › Good Utilities içine kaydedilir.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

@@ -134,4 +134,6 @@
     <string name="counter_tip_count">Tap a counter, then − and + to count down or up by one.</string>
     <string name="counter_tip_select_title">Select and delete</string>
     <string name="counter_tip_select">Long-press a counter to start selecting, then tap others or All. Deleting can be undone.</string>
+    <string name="convert_empty_title">Convert a file</string>
+    <string name="convert_empty_body">Pick one or more files of the same type: images, documents, audio or video. Converted copies are saved in Internal storage › Good Utilities.</string>
 </resources>
