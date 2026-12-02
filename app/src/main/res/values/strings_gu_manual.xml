@@ -136,4 +136,20 @@
     <string name="counter_tip_select">Long-press a counter to start selecting, then tap others or All. Deleting can be undone.</string>
     <string name="convert_empty_title">Convert a file</string>
     <string name="convert_empty_body">Pick one or more files of the same type: images, documents, audio or video. Converted copies are saved in Internal storage › Good Utilities.</string>
+    <string name="charge_off_when_unplugged">Turn off when unplugged</string>
+    <string name="charge_off_when_unplugged_summary">Bypass charging (Now, the Quick panel tile, Routines) switches off when you unplug. A fixed limit like 80% stays on.</string>
+    <string name="shizuku_setup_title">Set up with Shizuku</string>
+    <string name="shizuku_setup_summary">One time, no computer: lets Charge limit, Private DNS and App lock work.</string>
+    <string name="shizuku_set_up">Set up</string>
+    <string name="shizuku_not_installed">Install Shizuku, start it, then tap Set up again.</string>
+    <string name="shizuku_not_running">Start Shizuku (with Wireless debugging), then come back and tap again.</string>
+    <string name="shizuku_too_old">Update Shizuku, then try again.</string>
+    <string name="shizuku_denied">Shizuku wasn\'t allowed for Good Utilities.</string>
+    <string name="shizuku_done">All set. You can close Shizuku now.</string>
+    <string name="shizuku_failed">Shizuku couldn\'t finish: %1$s</string>
+    <string name="battery_update_health">Update figures</string>
+    <string name="battery_health_updated">Battery health updated: %1$d%%</string>
+    <string name="battery_no_samsung_health">This phone doesn\'t report Samsung\'s battery health.</string>
+    <string name="battery_tip_samsung_refresh">as of the last update. To refresh them, open Shizuku and use ⋮ › Update figures. Cycles include any previous owner\'s.</string>
+    <string name="battery_tip_get_samsung">For Samsung\'s exact health and lifetime cycle count, open Shizuku and use ⋮ › Update figures.</string>
 </resources>

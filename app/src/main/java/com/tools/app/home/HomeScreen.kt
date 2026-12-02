@@ -1,5 +1,6 @@
 package com.tools.app.home
 
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import com.tools.app.R
 import com.tools.app.ui.t
 import com.tools.app.ui.tp
@@ -92,10 +93,12 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     }
     // Re-checked every time you come back (e.g. from the All files access page in Settings).
     var access by remember { mutableStateOf(com.tools.app.Storage.hasAccess()) }
+    var shizukuDone by remember { mutableStateOf(com.tools.app.shizuku.ShizukuSetup.isDone(context)) }
+    val setupScope = androidx.compose.runtime.rememberCoroutineScope()
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) access = com.tools.app.Storage.hasAccess()
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { access = com.tools.app.Storage.hasAccess(); shizukuDone = com.tools.app.shizuku.ShizukuSetup.isDone(context) }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -254,6 +257,25 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                         com.tools.app.ui.PillButton(t(R.string.home_allow), onClick = { context.startActivity(com.tools.app.Storage.accessIntent(context)) }, height = 38.dp)
                     },
                     onClick = { context.startActivity(com.tools.app.Storage.accessIntent(context)) },
+                )
+            }
+        }
+        // Until the adb-only permissions are granted: the one-time Shizuku setup (Shizuku isn't needed afterwards).
+        if (!shizukuDone) {
+            val setUp = {
+                setupScope.launch {
+                    com.tools.app.shizuku.ShizukuSetup.setUp(context)
+                    shizukuDone = com.tools.app.shizuku.ShizukuSetup.isDone(context)
+                }
+                Unit
+            }
+            card(key = "shizuku-setup") {
+                ListRow(
+                    t(R.string.shizuku_setup_title),
+                    summary = t(R.string.shizuku_setup_summary),
+                    leading = { ColorIcon(Icons.Rounded.AdminPanelSettings, IconColors.Blue) },
+                    trailing = { com.tools.app.ui.PillButton(t(R.string.shizuku_set_up), onClick = setUp, height = 38.dp) },
+                    onClick = setUp,
                 )
             }
         }

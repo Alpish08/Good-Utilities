@@ -74,17 +74,20 @@ class AppLockService : AccessibilityService() {
             // (so the night window and the cool-down hold are checked even when the temperature sits still).
             val worth = changed || (plugged && (kotlin.math.abs(temp - lastTemp) >= 3 || now - lastSent >= 5 * 60_000L))
             val pluggedIn = plugged && changed
+            val unplugged = !plugged && changed
             lastPlugged = plugged
             if (!worth) return
             // Auto bypass wants every update; a "Now" hold only the moment a charger is connected (to move it to the new level).
             val auto = com.tools.app.battery.AutoBypass.flagFile(context).exists()
-            if (!auto && !(pluggedIn && com.tools.app.battery.ChargeLimit.holdFlag(context).exists())) return
+            // A hold also wants the moment the charger is unplugged ("Turn off when unplugged").
+            if (!auto && !((pluggedIn || unplugged) && com.tools.app.battery.ChargeLimit.holdFlag(context).exists())) return
             lastTemp = temp; lastSent = now
             sendBroadcast(
                 Intent(com.tools.app.battery.AutoBypass.ACTION_BATTERY)
                     .setClassName(packageName, "com.tools.app.battery.AutoBypass\$Receiver")
                     .putExtra(com.tools.app.battery.AutoBypass.EXTRA_PLUGGED, plugged)
                     .putExtra(com.tools.app.battery.AutoBypass.EXTRA_PLUGGED_IN, pluggedIn)
+                    .putExtra(com.tools.app.battery.AutoBypass.EXTRA_UNPLUGGED, unplugged)
                     .putExtra(com.tools.app.battery.AutoBypass.EXTRA_TEMP, temp),
             )
         }

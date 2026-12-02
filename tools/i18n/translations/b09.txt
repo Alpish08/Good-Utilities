@@ -27,3 +27,19 @@ counter_tip_select_title | Sélectionner et supprimer | Seçme ve silme
 counter_tip_select | Appuyez longuement sur un compteur pour commencer la sélection, puis touchez-en d'autres ou Tout. La suppression peut être annulée. | Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü'ne dokunun. Silme işlemi geri alınabilir.
 convert_empty_title | Convertir un fichier | Dosya dönüştür
 convert_empty_body | Choisissez un ou plusieurs fichiers du même type : images, documents, audio ou vidéo. Les copies converties sont enregistrées dans Stockage interne › Good Utilities. | Aynı türden bir veya daha fazla dosya seçin: görüntü, belge, ses veya video. Dönüştürülen kopyalar Dahili depolama › Good Utilities içine kaydedilir.
+charge_off_when_unplugged | Désactiver au débranchement | Şarj kablosu çıkarılınca kapat
+charge_off_when_unplugged_summary | La charge directe (Actuel, la vignette du volet rapide, Routines) se désactive quand vous débranchez. Une limite fixe comme 80 % reste active. | Doğrudan şarj (Şimdi, Hızlı panel kutucuğu, Rutinler) kabloyu çıkardığınızda kapanır. %80 gibi sabit bir sınır açık kalır.
+shizuku_setup_title | Configurer avec Shizuku | Shizuku ile kur
+shizuku_setup_summary | Une seule fois, sans ordinateur : permet à Limite de charge, DNS privé et Verrouillage d'applis de fonctionner. | Bir kez, bilgisayarsız: Şarj sınırı, Özel DNS ve Uygulama kilidi'nin çalışmasını sağlar.
+shizuku_set_up | Configurer | Kur
+shizuku_not_installed | Installez Shizuku, lancez-le, puis touchez à nouveau Configurer. | Shizuku'yu yükleyin, başlatın, ardından tekrar Kur'a dokunun.
+shizuku_not_running | Lancez Shizuku (avec le débogage sans fil), puis revenez et touchez à nouveau. | Shizuku'yu (Kablosuz hata ayıklama ile) başlatın, sonra geri dönüp tekrar dokunun.
+shizuku_too_old | Mettez Shizuku à jour, puis réessayez. | Shizuku'yu güncelleyin ve tekrar deneyin.
+shizuku_denied | Shizuku n'a pas été autorisé pour Good Utilities. | Shizuku, Good Utilities için izin verilmedi.
+shizuku_done | C'est fait. Vous pouvez fermer Shizuku. | Hepsi tamam. Shizuku'yu kapatabilirsiniz.
+shizuku_failed | Shizuku n'a pas pu terminer : %1$s | Shizuku tamamlayamadı: %1$s
+battery_update_health | Actualiser les valeurs | Değerleri güncelle
+battery_health_updated | État de la batterie actualisé : %1$d %% | Pil sağlığı güncellendi: %%%1$d
+battery_no_samsung_health | Ce téléphone n'indique pas l'état de batterie Samsung. | Bu telefon Samsung'un pil sağlığını bildirmiyor.
+battery_tip_samsung_refresh | à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d'un éventuel ancien propriétaire. | son güncellemeye göre. Yenilemek için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın. Döngülere önceki sahibinkiler de dahildir.
+battery_tip_get_samsung | Pour l'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. | Samsung'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın.

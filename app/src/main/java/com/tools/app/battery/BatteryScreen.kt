@@ -41,6 +41,7 @@ import com.tools.app.ui.theme.OneUiEasing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import kotlin.math.abs
 
@@ -58,18 +59,19 @@ fun BatteryScreen(onBack: () -> Unit, onGuide: () -> Unit = {}) {
             delay(1000)
         }
     }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val dateFmt = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
     val n = NumberFormat.getIntegerInstance()
 
-    OneUiScaffold(title = t(R.string.home_battery_info), onBack = onBack, actions = { com.tools.app.ui.OverflowMenu(listOf(t(R.string.lock_setup_guide) to onGuide, com.tools.app.ui.tipsItem(listOf(
+    OneUiScaffold(title = t(R.string.home_battery_info), onBack = onBack, actions = { com.tools.app.ui.OverflowMenu(listOf(t(R.string.battery_update_health) to { scope.launch { com.tools.app.shizuku.ShizukuSetup.updateBattery(context) } }, t(R.string.lock_setup_guide) to onGuide, com.tools.app.ui.tipsItem(listOf(
         if (now.samsung == null) com.tools.app.ui.Tip(
             t(R.string.battery_estimated_health),
             t(R.string.battery_health_is_estimated_from_the_fuel_gaug) +
-                t(R.string.battery_for_samsung_s_exact_health_and_lifetim),
+                t(R.string.battery_tip_get_samsung),
         ) else com.tools.app.ui.Tip(
             t(R.string.battery_samsung_s_figures),
             t(R.string.battery_health_and_cycles_are_samsung_s_own_it, n.format(now.designMah)) +
-                t(R.string.battery_as_of_the_last_sync_run_sync_battery_s),
+                t(R.string.battery_tip_samsung_refresh),
         ),
     )))) }) {
         card(key = "hero") {

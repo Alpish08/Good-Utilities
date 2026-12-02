@@ -25,6 +25,8 @@ object AutoBypass {
     const val EXTRA_PLUGGED = "plugged"
     /** True on the update where a charger was just connected. */
     const val EXTRA_PLUGGED_IN = "pluggedIn"
+    /** True on the update where the charger was just unplugged. */
+    const val EXTRA_UNPLUGGED = "unplugged"
     const val EXTRA_TEMP = "temp" // tenths of °C
 
     val ON_CHOICES = listOf(38, 40, 42, 44)
@@ -117,6 +119,8 @@ object AutoBypass {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != ACTION_BATTERY) return
             if (intent.getBooleanExtra(EXTRA_PLUGGED_IN, false)) ChargeLimit.onPlugIn(context)
+            if (intent.getBooleanExtra(EXTRA_UNPLUGGED, false) && !startedIt(context) && ChargeLimit.onUnplug(context))
+                Toast.makeText(context, t(R.string.charge_bypass_charging_off), Toast.LENGTH_SHORT).show()
             if (enabled(context)) onBattery(context, intent.getBooleanExtra(EXTRA_PLUGGED, false), intent.getIntExtra(EXTRA_TEMP, 0))
         }
     }

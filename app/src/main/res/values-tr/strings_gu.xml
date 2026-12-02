@@ -1258,6 +1258,22 @@
     <string name="counter_tip_select">Seçmeye başlamak için bir sayaca uzun basın, ardından diğerlerine veya Tümü\'ne dokunun. Silme işlemi geri alınabilir.</string>
     <string name="convert_empty_title">Dosya dönüştür</string>
     <string name="convert_empty_body">Aynı türden bir veya daha fazla dosya seçin: görüntü, belge, ses veya video. Dönüştürülen kopyalar Dahili depolama › Good Utilities içine kaydedilir.</string>
+    <string name="charge_off_when_unplugged">Şarj kablosu çıkarılınca kapat</string>
+    <string name="charge_off_when_unplugged_summary" formatted="false">Doğrudan şarj (Şimdi, Hızlı panel kutucuğu, Rutinler) kabloyu çıkardığınızda kapanır. %80 gibi sabit bir sınır açık kalır.</string>
+    <string name="shizuku_setup_title">Shizuku ile kur</string>
+    <string name="shizuku_setup_summary">Bir kez, bilgisayarsız: Şarj sınırı, Özel DNS ve Uygulama kilidi\'nin çalışmasını sağlar.</string>
+    <string name="shizuku_set_up">Kur</string>
+    <string name="shizuku_not_installed">Shizuku\'yu yükleyin, başlatın, ardından tekrar Kur\'a dokunun.</string>
+    <string name="shizuku_not_running">Shizuku\'yu (Kablosuz hata ayıklama ile) başlatın, sonra geri dönüp tekrar dokunun.</string>
+    <string name="shizuku_too_old">Shizuku\'yu güncelleyin ve tekrar deneyin.</string>
+    <string name="shizuku_denied">Shizuku, Good Utilities için izin verilmedi.</string>
+    <string name="shizuku_done">Hepsi tamam. Shizuku\'yu kapatabilirsiniz.</string>
+    <string name="shizuku_failed">Shizuku tamamlayamadı: %1$s</string>
+    <string name="battery_update_health">Değerleri güncelle</string>
+    <string name="battery_health_updated">Pil sağlığı güncellendi: %%%1$d</string>
+    <string name="battery_no_samsung_health">Bu telefon Samsung\'un pil sağlığını bildirmiyor.</string>
+    <string name="battery_tip_samsung_refresh">son güncellemeye göre. Yenilemek için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın. Döngülere önceki sahibinkiler de dahildir.</string>
+    <string name="battery_tip_get_samsung">Samsung\'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

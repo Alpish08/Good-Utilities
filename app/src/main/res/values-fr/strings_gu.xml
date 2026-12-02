@@ -1258,6 +1258,22 @@
     <string name="counter_tip_select">Appuyez longuement sur un compteur pour commencer la sélection, puis touchez-en d\'autres ou Tout. La suppression peut être annulée.</string>
     <string name="convert_empty_title">Convertir un fichier</string>
     <string name="convert_empty_body">Choisissez un ou plusieurs fichiers du même type : images, documents, audio ou vidéo. Les copies converties sont enregistrées dans Stockage interne › Good Utilities.</string>
+    <string name="charge_off_when_unplugged">Désactiver au débranchement</string>
+    <string name="charge_off_when_unplugged_summary" formatted="false">La charge directe (Actuel, la vignette du volet rapide, Routines) se désactive quand vous débranchez. Une limite fixe comme 80 % reste active.</string>
+    <string name="shizuku_setup_title">Configurer avec Shizuku</string>
+    <string name="shizuku_setup_summary">Une seule fois, sans ordinateur : permet à Limite de charge, DNS privé et Verrouillage d\'applis de fonctionner.</string>
+    <string name="shizuku_set_up">Configurer</string>
+    <string name="shizuku_not_installed">Installez Shizuku, lancez-le, puis touchez à nouveau Configurer.</string>
+    <string name="shizuku_not_running">Lancez Shizuku (avec le débogage sans fil), puis revenez et touchez à nouveau.</string>
+    <string name="shizuku_too_old">Mettez Shizuku à jour, puis réessayez.</string>
+    <string name="shizuku_denied">Shizuku n\'a pas été autorisé pour Good Utilities.</string>
+    <string name="shizuku_done">C\'est fait. Vous pouvez fermer Shizuku.</string>
+    <string name="shizuku_failed">Shizuku n\'a pas pu terminer : %1$s</string>
+    <string name="battery_update_health">Actualiser les valeurs</string>
+    <string name="battery_health_updated">État de la batterie actualisé : %1$d %%</string>
+    <string name="battery_no_samsung_health">Ce téléphone n\'indique pas l\'état de batterie Samsung.</string>
+    <string name="battery_tip_samsung_refresh">à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d\'un éventuel ancien propriétaire.</string>
+    <string name="battery_tip_get_samsung">Pour l\'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

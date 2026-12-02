@@ -50,7 +50,7 @@ Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
 - **App lock**: lock apps with fingerprint or PIN (Authy and other apps that hide their windows from accessibility included). The cover fades in the moment you tap a locked app's icon, with only the fingerprint icon showing over it; the App lock page itself asks for your fingerprint or phone PIN.
 - **Private DNS**: switch the system DNS provider, with a Quick Settings tile.
 - **Charge limit**: custom battery protection and bypass charging (run straight from the charger), with a Quick Settings tile and Bypass on / off / toggle actions for Modes and Routines. **Auto bypass when hot** turns bypass on while plugged in once the battery reaches a chosen temperature and off again when it cools or you unplug, optionally skipping night charging (12 AM – 7:30 AM).
-- **Battery info**: Samsung's own battery health and lifetime cycle count (synced from a Mac with `sync-battery.sh`, since Android doesn't let apps read them), plus temperature and charging speed.
+- **Battery info**: Samsung's own battery health and lifetime cycle count (⋮ › Update figures reads them through Shizuku when you ask, since Android doesn't let apps read them), plus temperature and charging speed.
 
 **Miscellaneous**
 - **Card balance**: manage your expenses and track payments in exact cents. The balance and the entry row share one card: choose − or +, type an amount and an optional note, tap Log. The payment history shows the balance after each entry (expenses in red-orange, deposits in green); long-press to select several and delete them, with Undo. Several cards (one primary) with a quick switcher beside the balance, all kept on the phone.
@@ -79,8 +79,6 @@ Good Utilities is free, with no ads and no accounts. If it's useful to you, you 
 - **More One UI widgets**: new utility widgets drawn to match Samsung's own (Clock, Weather, Battery), for quick
   glances and one-tap actions from the home screen.
 - **New everyday tools**: more small, focused utilities for things that otherwise need an ad-filled app from the store.
-- **Easier setup without a computer**: an optional Shizuku setup for Charge limit, Private DNS and Battery info, in
-  place of the adb command and the Mac script.
 - **Foldables and tablets**: building on the landscape layouts for bigger screens.
 
 ## Changes
@@ -100,6 +98,18 @@ Release builds are signed with the key in `~/.good-utilities/release.p12`. Its p
 macOS Keychain item "Good Utilities release key", or from the `GU_KEYSTORE_PASSWORD` environment variable.
 Neither the key nor the password is in this repository. Without them, release builds fall back to the debug key,
 and those can't be installed over the published app.
+
+### Shizuku (no computer needed)
+
+Charge limit, Private DNS and App lock need permissions Android only lets adb grant. Until they're granted, Home
+shows a **Set up with Shizuku** card: start [Shizuku](https://shizuku.rikka.app/) (with Wireless debugging; Samsung's
+Auto Blocker must be off), tap Set up and allow Good Utilities once. It grants `WRITE_SECURE_SETTINGS` and, on
+Android 13+, lifts the restricted-setting block on App lock's accessibility service, then stops. Battery info's
+⋮ › Update figures uses it the same way to read Samsung's battery health. Good Utilities never keeps Shizuku's
+service running: each use starts a small helper that can only run those fixed commands
+(`app/src/main/java/com/tools/app/shizuku/ShizukuShell.kt`) and ends it right after. The adb commands below still work.
+
+### adb
 
 `sync-battery.sh` copies Samsung's battery health (`mSavedBatteryAsoc`) and cycle count (`mSavedBatteryUsage` / 100)
 from `adb shell dumpsys battery` into the Battery page. Android blocks regular apps from that service, so it has to

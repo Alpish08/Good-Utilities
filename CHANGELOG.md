@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.0 — 2026-12-01
+Shizuku: everything that needed a computer now works from the phone. With 3.5.1's "Turn off when unplugged" below.
+
+- **Shizuku setup, no computer needed.** Until it's done, Home shows a "Set up with Shizuku" card. One tap grants what used to need adb: Charge limit's and Private DNS's protected settings, and (Android 13+) the restricted-setting block that kept App lock's service from being switched on. Shizuku is only needed for that moment: the app never keeps it running, and its helper can only run those fixed commands.
+- Battery info: ⋮ › Update figures reads Samsung's exact health and lifetime cycles through Shizuku, on request only (replaces sync-battery.sh).
+
+## 3.5.1 — 2026-11-30 (in 4.0)
+- Charge limit: new "Turn off when unplugged" (on by default). Bypass charging (Now, the Quick panel tile, Routines) switches itself off the moment you unplug, so you can't forget it on and find the phone didn't charge next time. A fixed limit like 80% stays on. Like Auto bypass, it uses App lock's background service to notice the unplug.
+
 ## 3.5 — 2026-11-29
 - About: same title rules as Print and the other pages that start folded: the small title (pull down to open it), and the back button floats once you scroll (3.4's fade-in title is gone). In landscape the app's icon, name and version sit on the left and the cards scroll on the right, like Compressor.
 - Popups in landscape: a popup taller than the screen keeps its title and buttons and scrolls the middle (fading at the edges), like the ⋮ menus, instead of running off the top (e.g. Home › Background).

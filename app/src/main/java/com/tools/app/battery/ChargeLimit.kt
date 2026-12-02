@@ -66,6 +66,20 @@ object ChargeLimit {
         if (level != activeLimit(context)) apply(context, level, hold = true)
     }
 
+    /**
+     * "Turn off when unplugged" (on by default): bypass charging (a hold) switches off the next time the charger is
+     * unplugged, so it can't be forgotten and leave the phone not charging next time. Fixed limits (e.g. 80%) stay.
+     */
+    fun offWhenUnplugged(context: Context) = prefs(context).getBoolean("offWhenUnplugged", true)
+    fun setOffWhenUnplugged(context: Context, on: Boolean) = prefs(context).edit().putBoolean("offWhenUnplugged", on).apply()
+
+    /** The charger was just unplugged. Returns true if bypass charging was turned off. */
+    fun onUnplug(context: Context): Boolean {
+        if (!holding(context) || !offWhenUnplugged(context) || !canWrite(context)) return false
+        restore(context)
+        return true
+    }
+
     fun apply(context: Context, limit: Int, hold: Boolean = false) {
         val p = prefs(context)
         if (!p.contains("backupMode")) {

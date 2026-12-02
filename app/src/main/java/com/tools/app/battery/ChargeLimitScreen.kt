@@ -74,6 +74,7 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
     // The limit was picked with "Now": it holds the battery wherever it is (see ChargeLimit.holding).
     var hold by remember { mutableStateOf(ChargeLimit.holding(context)) }
     var error by remember { mutableStateOf<String?>(null) }
+    var offWhenUnplugged by remember { mutableStateOf(ChargeLimit.offWhenUnplugged(context)) }
     var autoEnabled by remember { mutableStateOf(AutoBypass.enabled(context)) }
     var autoOn by remember { mutableIntStateOf(AutoBypass.onAt(context)) }
     var autoOff by remember { mutableIntStateOf(AutoBypass.offAt(context)) }
@@ -200,6 +201,14 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                         context.mainExecutor,
                     ) { }
                 },
+            )
+        }
+
+        card("unplug") {
+            ListRow(
+                t(R.string.charge_off_when_unplugged), summary = t(R.string.charge_off_when_unplugged_summary),
+                trailing = { com.tools.app.ui.OneUiSwitch(offWhenUnplugged) },
+                onClick = { offWhenUnplugged = !offWhenUnplugged; ChargeLimit.setOffWhenUnplugged(context, offWhenUnplugged) },
             )
         }
 
