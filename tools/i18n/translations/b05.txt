@@ -67,26 +67,26 @@ lock_allow_app_lock_in_accessibility | Autorisez le verrouillage d'applis dans A
 lock_apps_installed_outside_the_play_store | Les applis installées hors du Play Store demandent une étape de plus : ouvrez Infos sur l'appli › ⋮ › Autoriser les paramètres restreints, puis désactivez et réactivez Good Utilities. | Play Store dışından yüklenen uygulamalar bir adım daha ister: Uygulama bilgisi › ⋮ › Kısıtlı ayarlara izin ver'i açın, ardından Good Utilities'i kapatıp yeniden açın.
 lock_settings_accessibility_installed_apps | Paramètres › Accessibilité › Applis installées › Good Utilities › Activé | Ayarlar › Erişilebilirlik › Yüklü uygulamalar › Good Utilities › Açık
 lock_unlock_screen | Écran de déverrouillage | Kilit açma ekranı
-lock_change_tools_pin | Modifier le PIN Tools | Tools PIN'ini değiştir
-lock_set_tools_pin | Définir un PIN Tools | Tools PIN'i ayarla
-lock_on_use_tools_pin_on_the_fingerprint_sh | Activé · « Utiliser le PIN Tools » sur la fenêtre d'empreinte ouvre le pavé PIN de Tools, sans assombrissement | Açık · Parmak izi penceresindeki "Tools PIN'ini kullan" Tools'un PIN tuş takımını karartma olmadan açar
+lock_change_tools_pin | Modifier le PIN | PIN'i değiştir
+lock_set_tools_pin | Définir un PIN | PIN ayarla
+lock_on_use_tools_pin_on_the_fingerprint_sh | Activé · « Utiliser le PIN » sur la fenêtre d'empreinte ouvre le pavé PIN, sans assombrissement | Açık · Parmak izi penceresindeki "PIN kullan" PIN tuş takımını karartma olmadan açar
 lock_off_locked_apps_use_samsung_s_prompt_w | Désactivé · les applis verrouillées utilisent la fenêtre de Samsung avec le PIN du téléphone | Kapalı · kilitli uygulamalar telefon PIN'inizle Samsung'un istemini kullanır
-lock_remove_tools_pin | Supprimer le PIN Tools | Tools PIN'ini kaldır
+lock_remove_tools_pin | Supprimer le PIN | PIN'i kaldır
 lock_go_back_to_samsung_s_prompt | Revenir à la fenêtre de Samsung | Samsung'un istemine geri dön
 lock_lock_again | Reverrouiller | Yeniden kilitle
 lock_apps | Applis | Uygulamalar
 lock_locked | %1$s verrouillées | %1$s kilitli
 lock_locked_2 | Verrouillée | Kilitli
 lock_confirm_it_s_you | Confirmez votre identité | Siz olduğunuzu doğrulayın
-lock_enter_your_tools_pin | Saisissez votre PIN Tools | Tools PIN'inizi girin
+lock_enter_your_tools_pin | Saisissez votre PIN | PIN'inizi girin
 lock_unlock | Déverrouiller %1$s | %1$s kilidini aç
 lock_use_pin | Utiliser le PIN | PIN kullan
 lock_fingerprint_not_recognised | Empreinte non reconnue | Parmak izi tanınmadı
-lock_too_many_attempts_enter_your_tools_pin | Trop de tentatives. Saisissez votre PIN Tools | Çok fazla deneme. Tools PIN'inizi girin
+lock_too_many_attempts_enter_your_tools_pin | Trop de tentatives. Saisissez votre PIN | Çok fazla deneme. PIN'inizi girin
 lock_try_again_in_s | Réessayez dans %1$s s | %1$s sn sonra yeniden deneyin
 lock_too_many_attempts_try_again_in_s | Trop de tentatives. Réessayez dans %1$s s | Çok fazla deneme. %1$s sn sonra yeniden deneyin
 lock_wrong_pin_try_again | PIN incorrect. Réessayez | Yanlış PIN. Yeniden deneyin
-lock_tools_pin_set | PIN Tools défini | Tools PIN'i ayarlandı
+lock_tools_pin_set | PIN défini | PIN ayarlandı
 lock_pins_didn_t_match_start_again | Les PIN ne correspondent pas. Recommencez | PIN'ler eşleşmedi. Baştan başlayın
 lock_confirm_your_pin | Confirmez votre PIN | PIN'inizi doğrulayın
 lock_enter_a_digit_pin | Saisissez un PIN de %1$s à %2$s chiffres | %1$s–%2$s haneli bir PIN girin

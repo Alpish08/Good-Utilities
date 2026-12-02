@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tools.app.ui.theme.SamsungFont
 
-/** UI state for Tools' own lock screen, driven by LockActivity. */
+/** UI state for App lock's own lock screen, driven by LockActivity. */
 class CustomLockState {
     var revealed by mutableStateOf(false)
     var pinMode by mutableStateOf(false)
@@ -45,6 +46,8 @@ class CustomLockState {
     var pinLength by mutableIntStateOf(0)
     var shake by mutableIntStateOf(0)
     var busy by mutableStateOf(false)
+    /** Landscape: where the lock card's icon column ends (px from the top) once it has moved aside for the PIN pad. */
+    var iconBottomPx by androidx.compose.runtime.mutableFloatStateOf(0f)
 }
 
 private val White = Color.White
@@ -72,28 +75,71 @@ fun CustomLockUi(
 
 @Composable
 private fun PinPanel(state: CustomLockState, onDigit: (Char) -> Unit, onDelete: () -> Unit, onUseFingerprint: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.weight(1f))
-        Text(
-            state.message, fontFamily = SamsungFont, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-            color = if (state.error) Red else White.copy(alpha = 0.9f), textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 32.dp),
-        )
-        Box(Modifier.padding(top = 18.dp, bottom = 34.dp)) {
-            PinDots(state.entered.length, state.pinLength, state.shake, White)
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (!landscape) {
+        Column(
+            Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.weight(1f))
+            PinContent(state, onDigit, onDelete, onUseFingerprint, dotsBottom = 34.dp)
         }
-        PinKeypad(
-            color = White, onDigit = onDigit, onDelete = onDelete, enabled = !state.busy,
-            leftKey = if (state.fingerprintAvailable) ({
-                Box(
-                    Modifier.size(64.dp).clip(CircleShape).clickable(onClick = onUseFingerprint),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(OneUiIcons.Fingerprint, t(R.string.lock_use_fingerprint), tint = White, modifier = Modifier.size(30.dp)) }
-            }) else null,
-        )
+        return
     }
+    // Landscape: the lock card's icon and name have moved into the half away from the fingerprint sensor; the PIN line
+    // and dots go right under them, and the keypad is centred in the other half.
+    val sensorRight = LockCard.sensorOnRight(androidx.compose.ui.platform.LocalContext.current)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val under = with(density) { state.iconBottomPx.toDp() } + 14.dp
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+        val iconSide: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+            Column(Modifier.weight(1f).fillMaxSize().padding(top = under), horizontalAlignment = Alignment.CenterHorizontally) {
+                PinHeader(state, dotsTop = 12.dp)
+            }
+        }
+        val padSide: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+            Column(
+                Modifier.weight(1f).fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            ) { PinPad(state, onDigit, onDelete, onUseFingerprint) }
+        }
+        if (sensorRight) { iconSide(); padSide() } else { padSide(); iconSide() }
+    }
+}
+
+@Composable
+private fun PinContent(
+    state: CustomLockState, onDigit: (Char) -> Unit, onDelete: () -> Unit, onUseFingerprint: () -> Unit,
+    dotsBottom: androidx.compose.ui.unit.Dp,
+) {
+    PinHeader(state, dotsBottom = dotsBottom)
+    PinPad(state, onDigit, onDelete, onUseFingerprint)
+}
+
+/** "Enter your PIN" (or the error) and the dots. */
+@Composable
+private fun PinHeader(state: CustomLockState, dotsTop: androidx.compose.ui.unit.Dp = 18.dp, dotsBottom: androidx.compose.ui.unit.Dp = 0.dp) {
+    Text(
+        state.message, fontFamily = SamsungFont, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+        color = if (state.error) Red else White.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 32.dp),
+    )
+    Box(Modifier.padding(top = dotsTop, bottom = dotsBottom)) {
+        PinDots(state.entered.length, state.pinLength, state.shake, White)
+    }
+}
+
+@Composable
+private fun PinPad(state: CustomLockState, onDigit: (Char) -> Unit, onDelete: () -> Unit, onUseFingerprint: () -> Unit) {
+    PinKeypad(
+        color = White, onDigit = onDigit, onDelete = onDelete, enabled = !state.busy,
+        leftKey = if (state.fingerprintAvailable) ({
+            Box(
+                Modifier.size(64.dp).clip(CircleShape).clickable(onClick = onUseFingerprint),
+                contentAlignment = Alignment.Center,
+            ) { Icon(OneUiIcons.Fingerprint, t(R.string.lock_use_fingerprint), tint = White, modifier = Modifier.size(30.dp)) }
+        }) else null,
+    )
 }
 

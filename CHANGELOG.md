@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3 — 2026-12-02
+- App lock in landscape: the locked app's icon and name sit in the middle; when the PIN pad opens they slide into the half away from the fingerprint sensor (left or right, whichever way the phone is turned), with "Enter your PIN" and the dots under them, and the keypad is centred in the other half (it used to be stacked over everything in the middle). "Use PIN" stays over Samsung's button in landscape too.
+- App lock: "Tools PIN" is now just "PIN" (Set, Change and Remove PIN; Enter your PIN).
+- About: no big title, not even by pulling down at the top (the app's own header is the title); the back button still floats once you scroll.
+
 ## 4.2 — 2026-12-01
 - New: **Corner crop** (Images). The camera's document-scan corner crop, for photos you already took: it finds the page or card, you drag its four corners onto the edges (white dots that turn blue while held; a magnifier rides just above your finger, beside it near the top, and above Save image in landscape), and it's saved flat and square. Also in the share sheet as "Corner crop". **Auto** (top bar) finds the corners again; a photo that's already just the page keeps its edges instead of being cut inside its margins.
 - Document reader: with nothing opened yet it's the same picker page as Print and Corner crop (a folded title and one Open file button); the list, with its Open file card on top, appears once there are recents or saved documents.

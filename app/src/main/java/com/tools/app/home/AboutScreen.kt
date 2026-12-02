@@ -144,9 +144,8 @@ fun AboutScreen(onBack: () -> Unit) {
             }
         }
     } else {
-        // Same title rules as Print and the other pages that start folded: the toolbar title stays small (pull down
-        // to open it), and the buttons float once you scroll.
-        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_about), onBack = onBack, expandedTitle = false) {
+        // No big title (the app's own header is the page's title); the back button floats once you scroll.
+        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_about), onBack = onBack, expandable = false) {
             item(key = "header") { header(Modifier.fillMaxWidth()) }
             sections()
         }

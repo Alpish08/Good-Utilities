@@ -91,6 +91,16 @@ class LockActivity : FragmentActivity() {
         val compose = ComposeView(this).apply {
             setContent {
                 OneUiTheme(landscapeHidesStatusBar = false) {
+                    // Landscape: the card's icon moves aside (into the half away from the sensor) while the PIN pad is
+                    // open, and back to the middle for the fingerprint; instantly the first time.
+                    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    val aside = landscape && ui.pinMode && ui.revealed
+                    val first = androidx.compose.runtime.remember { booleanArrayOf(true) }
+                    androidx.compose.runtime.LaunchedEffect(aside) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        LockCard.moveAside(card, aside, animate = !first[0])?.let { ui.iconBottomPx = it }
+                        first[0] = false
+                    }
                     CustomLockUi(
                         state = ui,
                         onDigit = ::onDigit,

@@ -36,6 +36,23 @@ object LockCard {
      * anchored to the bottom, so the button stays put whatever the title; measured on One UI 8.5.
      */
     private const val SHEET_BUTTON_DP = 303f
+    /** The same in landscape, where Samsung's sheet is a small card at the bottom centre (measured on One UI 8.5). */
+    private const val SHEET_BUTTON_LANDSCAPE_DP = 41f
+
+    private fun landscape(context: Context) =
+        context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+    /**
+     * In landscape, whether the in-display fingerprint sensor (at the bottom of the screen in portrait) is on the right:
+     * turned to ROTATION_90 the phone's top is on the left, so its bottom (and the sensor) is on the right.
+     */
+    fun sensorOnRight(context: Context): Boolean {
+        val rotation = runCatching {
+            @Suppress("DEPRECATION")
+            context.getSystemService(android.view.WindowManager::class.java).defaultDisplay.rotation
+        }.getOrDefault(android.view.Surface.ROTATION_90)
+        return rotation != android.view.Surface.ROTATION_270
+    }
 
     /**
      * While the cover hides Samsung's sheet: "Use PIN" drawn right over Samsung's own (now hidden)
@@ -54,7 +71,7 @@ object LockCard {
         }
         root.addView(button, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, (26 * dp).toInt()).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            bottomMargin = ((SHEET_BUTTON_DP - 13) * dp).toInt()
+            bottomMargin = (((if (landscape(context)) SHEET_BUTTON_LANDSCAPE_DP else SHEET_BUTTON_DP) - 13) * dp).toInt()
         })
         val status = TextView(context).apply {
             setTextColor(Color.argb(170, 255, 255, 255))
@@ -64,7 +81,7 @@ object LockCard {
         }
         root.addView(status, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
-            bottomMargin = ((SHEET_BUTTON_DP + 40) * dp).toInt()
+            bottomMargin = (((if (landscape(context)) SHEET_BUTTON_LANDSCAPE_DP else SHEET_BUTTON_DP) + 40) * dp).toInt()
         })
         return status
     }
@@ -77,6 +94,32 @@ object LockCard {
             val base = (p.vibrantSwatch ?: p.dominantSwatch)?.rgb ?: Color.DKGRAY
             ColorUtils.blendARGB(base, Color.BLACK, 0.78f)
         }.getOrDefault(Color.rgb(24, 24, 24))
+    }
+
+    private const val COLUMN = "lockColumn"
+
+    /**
+     * How far up the icon moves in landscape while the PIN pad is open: half the height of what goes under it (the
+     * 14 dp gap, "Enter your PIN", 12 dp and the dots, about 60 dp), so icon, name, PIN line and dots are centred
+     * together.
+     */
+    const val ASIDE_LIFT_DP = 30f
+
+    /**
+     * Landscape only: slides the card's icon, name and "Locked" into the half away from the fingerprint sensor (and up a
+     * little) while the PIN pad is open, or back to the middle. Returns the column's bottom edge after the move (px).
+     */
+    fun moveAside(card: View, aside: Boolean, animate: Boolean): Float? {
+        val column = card.findViewWithTag<View>(COLUMN) ?: return null
+        val context = card.context
+        val dp = context.resources.displayMetrics.density
+        val quarter = context.resources.displayMetrics.widthPixels / 4f
+        val x = if (!aside) 0f else if (sensorOnRight(context)) -quarter else quarter
+        val y = if (aside) -ASIDE_LIFT_DP * dp else 0f
+        if (animate) column.animate().translationX(x).translationY(y).setDuration(300)
+            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 0.25f, 0f, 1f)).start()
+        else { column.translationX = x; column.translationY = y }
+        return column.bottom + y
     }
 
     fun build(context: Context, pkg: String): View {
@@ -121,7 +164,15 @@ object LockCard {
                 GradientDrawable.Orientation.TOP_BOTTOM, // colour at the top, black at the bottom
                 intArrayOf(tint, ColorUtils.blendARGB(tint, Color.BLACK, 0.55f), Color.BLACK),
             )
-            addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (landscape(context)) {
+                // Landscape: the icon, name and "Locked" centred on the screen (well clear of "Use PIN" at the bottom).
+                // When the PIN pad opens they move into the half away from the fingerprint sensor ([moveAside]).
+                val half = context.resources.displayMetrics.widthPixels / 2
+                addView(column, FrameLayout.LayoutParams(half, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER
+                })
+                column.tag = COLUMN
+            } else addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.TOP
                 topMargin = (screenH * 0.2f).toInt()
             })

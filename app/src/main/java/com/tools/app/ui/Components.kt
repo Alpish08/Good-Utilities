@@ -231,6 +231,8 @@ fun OneUiScaffold(
     fadeUnderBottomBar: Boolean = true,
     /** Multi-select mode (My Files / Reminder): "N selected" title, an "All" check in place of back, and Cancel. */
     selection: Selection? = null,
+    /** false: no big title at all, not even by pulling down (About); the compact bar only, as in landscape. */
+    expandable: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     // Every page's list is captured for live blur: the floating buttons (and Home's tab pill) frost what scrolls under them.
@@ -239,7 +241,7 @@ fun OneUiScaffold(
         androidx.compose.runtime.CompositionLocalProvider(LocalHazeState provides haze) {
             OneUiScaffold(
                 title, subtitle, onBack, actions, bottomBar, listState, expandedTitle, bottomInset,
-                floatingToolbar, fadeUnderBottomBar, selection, content,
+                floatingToolbar, fadeUnderBottomBar, selection, expandable, content,
             )
         }
         return
@@ -255,7 +257,7 @@ fun OneUiScaffold(
 
     BoxWithConstraints(Modifier.fillMaxSize().pageBackground().landscapeSafe()) {
         // A short window (a phone in landscape) gets the compact bar only: no big title (One UI guidelines).
-        val headerHeight = if (maxHeight < CompactHeight) ToolbarHeight else (maxHeight * 0.36f).coerceAtLeast(190.dp)
+        val headerHeight = if (maxHeight < CompactHeight || !expandable) ToolbarHeight else (maxHeight * 0.36f).coerceAtLeast(190.dp)
         val rangePx = with(density) { (headerHeight - ToolbarHeight).toPx() }
         val statusTopPx = with(density) { statusTop.toPx() }
         // Landscape has less than half the height, so the edge fades shrink with it (as in Samsung's apps).
