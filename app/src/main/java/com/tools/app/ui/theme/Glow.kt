@@ -33,6 +33,8 @@ object Glow {
     fun choose(context: Context, s: GlowStyle) {
         style = s
         prefs(context).edit().putString("homeGlow", s.name).apply()
+        // The app icon on the Home screen takes the same colour.
+        runCatching { AppIcon.apply(context, s) }
     }
     private var loaded = false
 
@@ -44,6 +46,9 @@ object Glow {
         enabled = true
         // Older versions saved styles that are gone now (Mist became Midnight); anything unknown falls back to it.
         style = runCatching { GlowStyle.valueOf(prefs(context).getString("homeGlow", null) ?: "") }.getOrDefault(GlowStyle.Midnight)
+        // Keep the Home screen icon in step with the saved background (e.g. after updating to a version with icons).
+        val app = context.applicationContext
+        Thread { runCatching { AppIcon.apply(app, style) } }.start()
     }
 
     fun set(context: Context, on: Boolean) {

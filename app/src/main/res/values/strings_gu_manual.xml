@@ -170,4 +170,6 @@
     <string name="about_feedback">Feedback</string>
     <string name="about_join_discord">Join the Discord</string>
     <string name="about_discord_summary">Report bugs, share ideas and get help</string>
+    <string name="home_color_palette">Color palette</string>
+    <string name="home_color_palette_summary">The background, the accent color and the app icon follow it.</string>
 </resources>

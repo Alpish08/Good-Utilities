@@ -1292,6 +1292,8 @@
     <string name="about_feedback">Commentaires</string>
     <string name="about_join_discord">Rejoindre le Discord</string>
     <string name="about_discord_summary">Signalez des bugs, proposez des idées et obtenez de l\'aide</string>
+    <string name="home_color_palette">Palette de couleurs</string>
+    <string name="home_color_palette_summary">L\'arrière-plan, la couleur d\'accentuation et l\'icône de l\'appli suivent ce choix.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

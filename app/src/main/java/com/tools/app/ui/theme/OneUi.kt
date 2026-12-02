@@ -66,6 +66,26 @@ private val Dark = OneUiColors(
     popup = Color(0xFF262626),
 )
 
+/**
+ * The colour palette's accent (Home › ⋮ › Color palette): switches, checks, blue text, buttons, sliders and dice take
+ * it. Midnight keeps Samsung's own blue; the others match the app icon's colour for that palette. Light mode uses a
+ * deeper shade so it reads on white.
+ */
+private fun OneUiColors.withPalette(style: GlowStyle): OneUiColors {
+    fun c(v: Long) = Color(v)
+    // accent, text on it, tinted container
+    val (a, on, box) = when (style) {
+        GlowStyle.Midnight -> return this
+        GlowStyle.Amethyst -> if (isDark) Triple(c(0xFF8B5CF6), Color.White, c(0xFF2A1E4A)) else Triple(c(0xFF7448E0), Color.White, c(0xFFEDE5FF))
+        GlowStyle.Lagoon -> if (isDark) Triple(c(0xFF1FB5AD), Color.White, c(0xFF0F3533)) else Triple(c(0xFF0C8F88), Color.White, c(0xFFD9F3F1))
+        GlowStyle.Moss -> if (isDark) Triple(c(0xFF3DBE68), Color.White, c(0xFF143521)) else Triple(c(0xFF1F9A4C), Color.White, c(0xFFDDF3E3))
+        GlowStyle.Ember -> if (isDark) Triple(c(0xFFF59A1B), c(0xFF1A1205), c(0xFF3D2A0E)) else Triple(c(0xFFD9730B), Color.White, c(0xFFFFEBD3))
+        GlowStyle.Rosewood -> if (isDark) Triple(c(0xFFF0508A), Color.White, c(0xFF41162A)) else Triple(c(0xFFD9356F), Color.White, c(0xFFFFE1EC))
+        GlowStyle.Graphite -> if (isDark) Triple(c(0xFFC2C2C8), c(0xFF111114), c(0xFF2E2E33)) else Triple(c(0xFF55555C), Color.White, c(0xFFE6E6EA))
+    }
+    return copy(accent = a, onAccent = on, accentContainer = box)
+}
+
 /** Icon-circle colors in the style of Samsung Settings' top-level list. */
 object IconColors {
     val Red = Color(0xFFF0544C)
@@ -106,13 +126,13 @@ object OneUi {
 }
 
 /** One UI's light colours, e.g. for a page shown light while the phone is in dark mode. */
-val OneUiLightColors: OneUiColors get() = Light
+val OneUiLightColors: OneUiColors get() = Light.withPalette(Glow.style)
 
 /** Draws [content] in One UI's light colours, whatever the system theme. */
 @Composable
 fun OneUiLight(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalOneUi provides Light,
+        LocalOneUi provides Light.withPalette(Glow.style),
         LocalContentColor provides Light.text,
         androidx.compose.foundation.LocalIndication provides PressHighlight.Light,
         content = content,
@@ -129,7 +149,7 @@ fun OneUiTheme(
     if (landscapeHidesStatusBar) LandscapeStatusBar()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.remember { Glow.load(ctx) }
-    val c = if (dark) Dark else Light
+    val c = (if (dark) Dark else Light).withPalette(Glow.style)
     val surface = c.card.compositeOver(c.background)
     val scheme = if (dark) darkColorScheme(primary = c.accent, background = c.background, surface = surface, onSurface = c.text)
     else lightColorScheme(primary = c.accent, background = c.background, surface = surface, onSurface = c.text)

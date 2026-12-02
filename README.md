@@ -14,8 +14,8 @@ Landscape works the way Samsung's apps do: a compact title bar and no status bar
 and the editors (Color picker, Image blur, Background remover, Icon maker, PDF editor, Compressor, Audio trimmer,
 Random) with the picture on the left and their controls on the right.
 
-Home lists every tool by category, over a soft colour wash you can change from ⋮ → Background (Midnight, Amethyst,
-Lagoon, Moss, Ember, Rosewood or Graphite). The bottom tab bar (Media, Files, Images, Device, Misc) works as filters:
+Home lists every tool by category, over a soft colour wash. ⋮ → Color palette (Midnight, Amethyst, Lagoon, Moss,
+Ember, Rosewood or Graphite) sets that wash, the app's accent colour (Midnight keeps Samsung's blue) and the app icon. The bottom tab bar (Media, Files, Images, Device, Misc) works as filters:
 tap a tab to show only its tools, tap it again to see everything. Search grows out of the tab bar itself into a
 frosted bar above the keyboard.
 

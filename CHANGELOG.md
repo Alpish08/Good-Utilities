@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.5 — 2026-12-03
+- **Color palette** (Home › ⋮, was Background): besides the Home background, the palette now colours the app's accent (switches, checks, blue text, buttons, sliders, dice) and the app icon. Midnight keeps Samsung's own blue.
+- App icon: the OneDark 3D 9-dot icon, with its creator's permission, recoloured for each palette: Midnight blue, Amethyst violet, Lagoon teal, Moss green, Ember amber, Rosewood rose, Graphite gray. One UI Home swaps it when you change palettes (it may move to the end of the Apps screen).
+
 ## 4.4 — 2026-12-03
 - **Feedback**: About › Feedback › Join the Discord, to report bugs and share ideas.
 - Page titles fold like Samsung's own apps (recorded from Settings): the big title stays centred and fades as it drifts up, while the small title fades in beside the back arrow, on the row above the first card; scrolled further, it fades out where it is. Home keeps its big title that slides into the toolbar.

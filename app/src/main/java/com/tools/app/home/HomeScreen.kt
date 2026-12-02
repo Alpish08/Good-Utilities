@@ -221,7 +221,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         fadeUnderBottomBar = true,
         actions = {
             com.tools.app.ui.ToolbarIcon(com.tools.app.ui.OneUiIcons.Search, t(R.string.home_search)) { searching = true }
-            OverflowMenu(listOf(t(R.string.home_background) to { choosingGlow = true }, t(R.string.home_about) to { open(Route.About) }))
+            OverflowMenu(listOf(t(R.string.home_color_palette) to { choosingGlow = true }, t(R.string.home_about) to { open(Route.About) }))
         },
         bottomBar = {
             // The two bars cross-fade in place. Faded per draw (not through an offscreen layer), so the bars,
@@ -321,7 +321,8 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
 @Composable
 private fun GlowPicker(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    com.tools.app.ui.OneUiDialog(t(R.string.home_background), onDismiss, buttons = listOf(t(R.string.home_done) to onDismiss)) {
+    com.tools.app.ui.OneUiDialog(t(R.string.home_color_palette), onDismiss, buttons = listOf(t(R.string.home_done) to onDismiss)) {
+        Text(t(R.string.home_color_palette_summary), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
         com.tools.app.ui.theme.GlowStyle.entries.forEach { g ->
             androidx.compose.foundation.layout.Row(
                 Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))

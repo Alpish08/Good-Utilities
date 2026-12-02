@@ -1292,6 +1292,8 @@
     <string name="about_feedback">Geri bildirim</string>
     <string name="about_join_discord">Discord\'a katıl</string>
     <string name="about_discord_summary">Hata bildirin, fikir paylaşın ve yardım alın</string>
+    <string name="home_color_palette">Renk paleti</string>
+    <string name="home_color_palette_summary">Arka plan, vurgu rengi ve uygulama simgesi bunu izler.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

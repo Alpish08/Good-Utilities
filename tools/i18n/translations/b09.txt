@@ -61,3 +61,5 @@ tabs_widget_dark | Sombre | Koyu
 about_feedback | Commentaires | Geri bildirim
 about_join_discord | Rejoindre le Discord | Discord'a katıl
 about_discord_summary | Signalez des bugs, proposez des idées et obtenez de l'aide | Hata bildirin, fikir paylaşın ve yardım alın
+home_color_palette | Palette de couleurs | Renk paleti
+home_color_palette_summary | L'arrière-plan, la couleur d'accentuation et l'icône de l'appli suivent ce choix. | Arka plan, vurgu rengi ve uygulama simgesi bunu izler.
