@@ -44,3 +44,11 @@ battery_no_samsung_health | Ce téléphone n'indique pas l'état de batterie Sam
 battery_tip_samsung_refresh | à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d'un éventuel ancien propriétaire. | son güncellemeye göre. Yenilemek için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın. Döngülere önceki sahibinkiler de dahildir.
 battery_tip_get_samsung | Pour l'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. | Samsung'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın.
 about_shizuku_role | Configuration sans ordinateur, valeurs de la batterie | Bilgisayarsız kurulum, pil değerleri
+home_corner_crop | Recadrage par coins | Köşeden kırp
+home_corner_crop_summary | Redressez une page ou une carte inclinée par ses coins | Eğik bir sayfayı veya kartı köşelerinden düzeltin
+crop_empty_title | Redresser une page | Sayfayı düzelt
+crop_empty_body | Choisissez la photo d'un document, d'un reçu ou d'une carte. Faites glisser ses quatre coins sur les bords : elle est enregistrée bien droite, comme un nouveau scan. | Bir belgenin, fişin veya kartın fotoğrafını seçin. Dört köşesini kenarlarına sürükleyin; yeni bir tarama gibi düz ve dik kaydedilir.
+crop_auto | Auto | Otomatik
+id_adjust_corners | Ajuster les coins | Köşeleri ayarla
+reader_empty_title | Lire un document | Belge oku
+reader_empty_body | Ouvrez un fichier PDF, Word ou texte. Les documents ouverts apparaissent ici, à la page où vous en étiez. | Bir PDF, Word veya metin dosyası açın. Açtığınız belgeler, kaldığınız sayfayla birlikte burada görünür.

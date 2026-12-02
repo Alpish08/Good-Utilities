@@ -88,6 +88,7 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var recents by remember { mutableStateOf(ReaderStore.recents(ctx)) }
     var docs by remember { mutableStateOf<List<File>>(emptyList()) }
+    var docsLoaded by remember { mutableStateOf(false) }
     var broken by remember { mutableStateOf<Recent?>(null) }
     // Multi-select (long-press a recent), and what was just removed, for Undo.
     var selecting by remember { mutableStateOf(false) }
@@ -114,6 +115,7 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
             else Storage.dir(Storage.Folder.Documents).listFiles { f -> f.isFile && !f.name.startsWith(".") && f.extension.lowercase() in Extensions }
                 ?.sortedByDescending { it.lastModified() }?.take(100) ?: emptyList()
         }
+        docsLoaded = true
     }
 
     val picker = rememberLauncherForActivityResult(com.tools.app.ui.FilesPick()) { uri ->
@@ -134,6 +136,23 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
             }
             if (ok) openInReader(ctx, uri, r.kind) else broken = r
         }
+    }
+
+    // Nothing opened yet: the same picker page as Print, Corner crop and the other tools (folded title, one button).
+    // The list (with the Open file card on top) takes over once there are recents or saved documents.
+    if (recents.isEmpty() && removed.isEmpty() && (docs.isEmpty() || !docsLoaded)) {
+        com.tools.app.ui.ToolPage(t(R.string.reader_documents), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(listOf(
+                    com.tools.app.ui.Tip(t(R.string.reader_make_it_your_default), t(R.string.reader_open_any_pdf_in_my_files_choose_one_re)),
+                    com.tools.app.ui.Tip(t(R.string.reader_clear_recents), t(R.string.reader_tap_the_bin_beside_a_document_to_take)),
+                )) }) {
+            if (docsLoaded) androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                com.tools.app.ui.EmptyState(
+                    androidx.compose.material.icons.Icons.AutoMirrored.Rounded.MenuBook, com.tools.app.ui.theme.IconColors.Orange, t(R.string.reader_empty_title), t(R.string.reader_empty_body),
+                    t(R.string.reader_open_file), onAction = { picker.launch(SupportedMimes) },
+                )
+            }
+        }
+        return
     }
 
     val allUris = recents.map { it.uri }

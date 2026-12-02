@@ -737,8 +737,8 @@
     <string name="lock_locked_apps_ask_for_your_fingerprint_f">Locked apps ask for your fingerprint, face or PIN when you open them. Good Utilities only sees which app is on screen and which Home screen icon you tap, never what\'s in an app, and nothing leaves your phone.</string>
     <string name="lock_android_blocked_app_lock">Android blocked App lock</string>
     <string name="lock_allow_app_lock_in_accessibility">Allow App lock in Accessibility</string>
-    <string name="lock_apps_installed_outside_the_play_store">Apps installed outside the Play Store need one extra step: open App info › ⋮ › Allow restricted settings, then turn Good Utilities app lock off and on again.</string>
-    <string name="lock_settings_accessibility_installed_apps">Settings › Accessibility › Installed apps › Good Utilities app lock › On</string>
+    <string name="lock_apps_installed_outside_the_play_store">Apps installed outside the Play Store need one extra step: open App info › ⋮ › Allow restricted settings, then turn Good Utilities off and on again.</string>
+    <string name="lock_settings_accessibility_installed_apps">Settings › Accessibility › Installed apps › Good Utilities › On</string>
     <string name="lock_unlock_screen">Unlock screen</string>
     <string name="lock_change_tools_pin">Change Tools PIN</string>
     <string name="lock_set_tools_pin">Set Tools PIN</string>
@@ -872,7 +872,7 @@
     <string name="guide_if_you_have_it_on_your_mac_this_does_e">If you have it on your Mac, this does everything below in one go.</string>
     <string name="guide_or_run_the_commands_yourself">Or run the commands yourself</string>
     <string name="guide_allows_restricted_settings_for_good_ut">Allows restricted settings for Good Utilities, then turns its accessibility service on.</string>
-    <string name="guide_the_second_command_replaces_your_list">The second command replaces your list of enabled accessibility services; if you use others, turn them back on in Settings › Accessibility. Without a computer: App info › ⋮ › Allow restricted settings, then Settings › Accessibility › Installed apps › Good Utilities app lock.</string>
+    <string name="guide_the_second_command_replaces_your_list">The second command replaces your list of enabled accessibility services; if you use others, turn them back on in Settings › Accessibility. Without a computer: App info › ⋮ › Allow restricted settings, then Settings › Accessibility › Installed apps › Good Utilities.</string>
     <string name="guide_battery_setup">Battery setup</string>
     <string name="guide_samsung_keeps_its_battery_health_asoc">Samsung keeps its battery health (ASOC) and lifetime cycle count in a system service apps can\'t read, so they come over adb from your computer. Health changes slowly; syncing every few weeks is plenty.</string>
     <string name="guide_run_the_sync_script">Run the sync script</string>

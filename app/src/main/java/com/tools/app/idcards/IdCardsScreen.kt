@@ -137,14 +137,30 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
     var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var replacingBack by remember { mutableStateOf(false) }
+    // A replacement photo goes through the corner editor first (straightened to the card's shape).
+    var straightening by remember { mutableStateOf<Pair<IdCard, android.graphics.Bitmap>?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         IdStore.picking = false
         val card = current
         if (uri != null && card != null) scope.launch {
-            val bytes = withContext(Dispatchers.IO) { read(context, uri) } ?: return@launch
-            withContext(Dispatchers.IO) { IdStore.replace(context, card.id, replacingBack, bytes) }
-            if (showingBack(card.id) != replacingBack) turns = turns + (card.id to (turns[card.id] ?: 0) + 1)
+            val bmp = withContext(Dispatchers.IO) { runCatching { com.tools.app.ui.Images.load(context, uri, 3000) }.getOrNull() } ?: return@launch
+            straightening = card to bmp
         }
+    }
+    straightening?.let { (card, bmp) ->
+        BackHandler { straightening = null }
+        com.tools.app.crop.CornerCropPage(
+            title = t(R.string.id_adjust_corners), picture = bmp, onBack = { straightening = null },
+            doneLabel = t(R.string.home_done), aspect = com.tools.app.ui.Perspective.CARD_ASPECT,
+        ) { flat ->
+            val back = replacingBack
+            scope.launch {
+                withContext(Dispatchers.IO) { IdStore.replace(context, card.id, back, jpeg(flat)) }
+                if (showingBack(card.id) != back) turns = turns + (card.id to (turns[card.id] ?: 0) + 1)
+                straightening = null
+            }
+        }
+        return
     }
     fun pick(back: Boolean) {
         replacingBack = back; IdStore.picking = true
@@ -302,12 +318,33 @@ private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
     var pickingBack by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var side by rememberSaveable { mutableStateOf(0) }
+    // Every photo goes through the corner editor first: drag its corners onto the card's edges and it's straightened
+    // to an ID card's proportions (a shared photo too, straight away).
+    var straightening by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         IdStore.picking = false
         if (uri != null) scope.launch {
-            val bytes = withContext(Dispatchers.IO) { read(context, uri) } ?: return@launch
-            if (pickingBack) back = bytes else front = bytes
+            straightening = withContext(Dispatchers.IO) { runCatching { com.tools.app.ui.Images.load(context, uri, 3000) }.getOrNull() }
         }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val shared = shared ?: return@LaunchedEffect
+        pickingBack = false
+        straightening = withContext(Dispatchers.IO) { decode(shared) }
+    }
+    straightening?.let { bmp ->
+        BackHandler { straightening = null }
+        com.tools.app.crop.CornerCropPage(
+            title = t(R.string.id_adjust_corners), picture = bmp, onBack = { straightening = null },
+            doneLabel = t(R.string.home_done), aspect = com.tools.app.ui.Perspective.CARD_ASPECT,
+        ) { flat ->
+            scope.launch {
+                val bytes = withContext(Dispatchers.Default) { jpeg(flat) }
+                if (pickingBack) { back = bytes; side = 1 } else { front = bytes; side = 0 }
+                straightening = null
+            }
+        }
+        return
     }
     fun pick(isBack: Boolean) {
         pickingBack = isBack; IdStore.picking = true
@@ -420,6 +457,19 @@ private fun NameField(value: String, onChange: (String) -> Unit, popup: Boolean 
         )
     }
 }
+
+/** A straightened card photo as JPEG, for IdStore (which encrypts it). */
+private fun jpeg(b: android.graphics.Bitmap): ByteArray =
+    java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+
+/** A shared photo's bytes as a bitmap, upright (EXIF applied), at most 3000 px. */
+private fun decode(bytes: ByteArray): android.graphics.Bitmap? = runCatching {
+    android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))) { d, info, _ ->
+        d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+        val m = maxOf(info.size.width, info.size.height)
+        if (m > 3000) d.setTargetSize(info.size.width * 3000 / m, info.size.height * 3000 / m)
+    }
+}.getOrNull()
 
 private fun read(context: android.content.Context, uri: Uri): ByteArray? =
     runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()

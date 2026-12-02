@@ -147,6 +147,20 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Share a photo → Corner crop (same activity, routed by component name) -->
+        <activity-alias
+            android:name=".CornerCropShare"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/home_corner_crop"
+            android:icon="@mipmap/ic_launcher">
+            <intent-filter android:label="@string/home_corner_crop">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Share a photo → Add to ID cards (same activity, routed by component name; asks to unlock first) -->
         <activity-alias
             android:name=".IdCardsShare"

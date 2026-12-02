@@ -4,8 +4,8 @@
     <string name="print">Print</string>
     <string name="video_downloader">Video downloader</string>
     <string name="document_reader">One Reader</string>
-    <string name="app_lock_service">Good Utilities app lock</string>
-    <string name="app_lock_description">Shows a fingerprint, face or PIN check when you open an app you locked in Good Utilities. It only receives the name of the app that comes to the foreground and the name of a Home screen icon you tap, and never reads what is on screen. Nothing leaves your phone.</string>
+    <string name="app_lock_service">Good Utilities</string>
+    <string name="app_lock_description">Runs the Good Utilities features that work while you\'re in other apps. App lock: shows a fingerprint, face or PIN check when you open an app you locked; it only receives the name of the app that comes to the foreground and of a Home screen icon you tap. Charge limit: notices when you plug in or unplug, for Auto bypass when hot and Turn off when unplugged. Read Japanese: takes a screenshot only when you tap its Quick panel tile. It doesn\'t read what\'s on your screen otherwise, and nothing leaves your phone.</string>
     <string name="bypass_on">Bypass charging on</string>
     <string name="bypass_off">Bypass charging off</string>
     <string name="bypass_toggle">Toggle bypass charging</string>

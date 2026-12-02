@@ -736,8 +736,8 @@
     <string name="lock_locked_apps_ask_for_your_fingerprint_f">Les applis verrouillées demandent votre empreinte, votre visage ou votre PIN à l\'ouverture. Good Utilities voit seulement quelle appli est à l\'écran et quelle icône de l\'écran d\'accueil vous touchez, jamais le contenu d\'une appli, et rien ne quitte votre téléphone.</string>
     <string name="lock_android_blocked_app_lock">Android a bloqué le verrouillage d\'applis</string>
     <string name="lock_allow_app_lock_in_accessibility">Autorisez le verrouillage d\'applis dans Accessibilité</string>
-    <string name="lock_apps_installed_outside_the_play_store">Les applis installées hors du Play Store demandent une étape de plus : ouvrez Infos sur l\'appli › ⋮ › Autoriser les paramètres restreints, puis désactivez et réactivez Good Utilities app lock.</string>
-    <string name="lock_settings_accessibility_installed_apps">Paramètres › Accessibilité › Applis installées › Good Utilities app lock › Activé</string>
+    <string name="lock_apps_installed_outside_the_play_store">Les applis installées hors du Play Store demandent une étape de plus : ouvrez Infos sur l\'appli › ⋮ › Autoriser les paramètres restreints, puis désactivez et réactivez Good Utilities.</string>
+    <string name="lock_settings_accessibility_installed_apps">Paramètres › Accessibilité › Applis installées › Good Utilities › Activé</string>
     <string name="lock_unlock_screen">Écran de déverrouillage</string>
     <string name="lock_change_tools_pin">Modifier le PIN Tools</string>
     <string name="lock_set_tools_pin">Définir un PIN Tools</string>
@@ -871,7 +871,7 @@
     <string name="guide_if_you_have_it_on_your_mac_this_does_e">S\'il est sur votre Mac, il fait tout ce qui suit en une fois.</string>
     <string name="guide_or_run_the_commands_yourself">Ou lancez les commandes vous-même</string>
     <string name="guide_allows_restricted_settings_for_good_ut">Autorise les paramètres restreints pour Good Utilities, puis active son service d\'accessibilité.</string>
-    <string name="guide_the_second_command_replaces_your_list">La deuxième commande remplace votre liste de services d\'accessibilité activés ; si vous en utilisez d\'autres, réactivez-les dans Paramètres › Accessibilité. Sans ordinateur : Infos sur l\'appli › ⋮ › Autoriser les paramètres restreints, puis Paramètres › Accessibilité › Applis installées › Good Utilities app lock.</string>
+    <string name="guide_the_second_command_replaces_your_list">La deuxième commande remplace votre liste de services d\'accessibilité activés ; si vous en utilisez d\'autres, réactivez-les dans Paramètres › Accessibilité. Sans ordinateur : Infos sur l\'appli › ⋮ › Autoriser les paramètres restreints, puis Paramètres › Accessibilité › Applis installées › Good Utilities.</string>
     <string name="guide_battery_setup">Configuration de la batterie</string>
     <string name="guide_samsung_keeps_its_battery_health_asoc">Samsung conserve l\'état de la batterie (ASOC) et le nombre total de cycles dans un service système illisible par les applis : ils passent donc par adb depuis votre ordinateur. L\'état évolue lentement ; synchroniser toutes les quelques semaines suffit.</string>
     <string name="guide_run_the_sync_script">Lancer le script de synchronisation</string>
@@ -1210,7 +1210,7 @@
     <string name="music_downloader">Téléchargeur de musique</string>
     <string name="print">Imprimer</string>
     <string name="video_downloader">Téléchargeur de vidéos</string>
-    <string name="app_lock_description">Affiche une vérification par empreinte, visage ou PIN quand vous ouvrez une appli verrouillée dans Good Utilities. Il reçoit seulement le nom de l\'appli qui passe au premier plan et celui d\'une icône de l\'écran d\'accueil que vous touchez, et ne lit jamais le contenu de l\'écran. Rien ne quitte votre téléphone.</string>
+    <string name="app_lock_description">Fait fonctionner les fonctions de Good Utilities qui agissent pendant que vous êtes dans d\'autres applis. Verrouillage d\'applis : affiche une vérification par empreinte, visage ou PIN quand vous ouvrez une appli verrouillée ; il reçoit seulement le nom de l\'appli qui passe au premier plan et celui d\'une icône de l\'écran d\'accueil que vous touchez. Limite de charge : détecte quand vous branchez ou débranchez, pour la charge directe auto en cas de chaleur et Désactiver au débranchement. Lire le japonais : fait une capture d\'écran seulement quand vous touchez sa vignette du volet rapide. Sinon, il ne lit pas le contenu de l\'écran, et rien ne quitte votre téléphone.</string>
     <string name="bypass_on">Charge directe activée</string>
     <string name="bypass_off">Charge directe désactivée</string>
     <string name="bypass_toggle">Activer/désactiver la charge directe</string>
@@ -1275,6 +1275,14 @@
     <string name="battery_tip_samsung_refresh">à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d\'un éventuel ancien propriétaire.</string>
     <string name="battery_tip_get_samsung">Pour l\'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs.</string>
     <string name="about_shizuku_role">Configuration sans ordinateur, valeurs de la batterie</string>
+    <string name="home_corner_crop">Recadrage par coins</string>
+    <string name="home_corner_crop_summary">Redressez une page ou une carte inclinée par ses coins</string>
+    <string name="crop_empty_title">Redresser une page</string>
+    <string name="crop_empty_body">Choisissez la photo d\'un document, d\'un reçu ou d\'une carte. Faites glisser ses quatre coins sur les bords : elle est enregistrée bien droite, comme un nouveau scan.</string>
+    <string name="crop_auto">Auto</string>
+    <string name="id_adjust_corners">Ajuster les coins</string>
+    <string name="reader_empty_title">Lire un document</string>
+    <string name="reader_empty_body">Ouvrez un fichier PDF, Word ou texte. Les documents ouverts apparaissent ici, à la page où vous en étiez.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

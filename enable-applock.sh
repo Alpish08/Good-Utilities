@@ -11,4 +11,4 @@ sleep 1
 adb shell settings put secure enabled_accessibility_services "${OTHERS:+$OTHERS:}$SVC"
 adb shell settings put secure accessibility_enabled 1
 sleep 1
-adb shell dumpsys accessibility | grep -q "label=Good Utilities app lock" && echo "App lock is on" || echo "Not bound yet. Toggle Good Utilities app lock in Settings › Accessibility"
+adb shell dumpsys accessibility | grep -q "label=Good Utilities" && echo "App lock is on" || echo "Not bound yet. Toggle Good Utilities in Settings › Accessibility"

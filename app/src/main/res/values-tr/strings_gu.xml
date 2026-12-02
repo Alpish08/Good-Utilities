@@ -736,8 +736,8 @@
     <string name="lock_locked_apps_ask_for_your_fingerprint_f">Kilitli uygulamalar açılırken parmak izinizi, yüzünüzü veya PIN\'inizi ister. Good Utilities yalnızca ekrandaki uygulamayı ve dokunduğunuz Ana ekran simgesini görür; bir uygulamanın içeriğini asla görmez ve hiçbir şey telefonunuzdan çıkmaz.</string>
     <string name="lock_android_blocked_app_lock">Android Uygulama kilidini engelledi</string>
     <string name="lock_allow_app_lock_in_accessibility">Erişilebilirlik\'te Uygulama kilidine izin verin</string>
-    <string name="lock_apps_installed_outside_the_play_store">Play Store dışından yüklenen uygulamalar bir adım daha ister: Uygulama bilgisi › ⋮ › Kısıtlı ayarlara izin ver\'i açın, ardından Good Utilities app lock\'u kapatıp yeniden açın.</string>
-    <string name="lock_settings_accessibility_installed_apps">Ayarlar › Erişilebilirlik › Yüklü uygulamalar › Good Utilities app lock › Açık</string>
+    <string name="lock_apps_installed_outside_the_play_store">Play Store dışından yüklenen uygulamalar bir adım daha ister: Uygulama bilgisi › ⋮ › Kısıtlı ayarlara izin ver\'i açın, ardından Good Utilities\'i kapatıp yeniden açın.</string>
+    <string name="lock_settings_accessibility_installed_apps">Ayarlar › Erişilebilirlik › Yüklü uygulamalar › Good Utilities › Açık</string>
     <string name="lock_unlock_screen">Kilit açma ekranı</string>
     <string name="lock_change_tools_pin">Tools PIN\'ini değiştir</string>
     <string name="lock_set_tools_pin">Tools PIN\'i ayarla</string>
@@ -871,7 +871,7 @@
     <string name="guide_if_you_have_it_on_your_mac_this_does_e">Mac\'inizde varsa aşağıdakilerin hepsini tek seferde yapar.</string>
     <string name="guide_or_run_the_commands_yourself">Ya da komutları kendiniz çalıştırın</string>
     <string name="guide_allows_restricted_settings_for_good_ut">Good Utilities için kısıtlı ayarlara izin verir, ardından erişilebilirlik hizmetini açar.</string>
-    <string name="guide_the_second_command_replaces_your_list">İkinci komut etkin erişilebilirlik hizmetleri listenizi değiştirir; başkalarını kullanıyorsanız Ayarlar › Erişilebilirlik\'ten yeniden açın. Bilgisayar olmadan: Uygulama bilgisi › ⋮ › Kısıtlı ayarlara izin ver, ardından Ayarlar › Erişilebilirlik › Yüklü uygulamalar › Good Utilities app lock.</string>
+    <string name="guide_the_second_command_replaces_your_list">İkinci komut etkin erişilebilirlik hizmetleri listenizi değiştirir; başkalarını kullanıyorsanız Ayarlar › Erişilebilirlik\'ten yeniden açın. Bilgisayar olmadan: Uygulama bilgisi › ⋮ › Kısıtlı ayarlara izin ver, ardından Ayarlar › Erişilebilirlik › Yüklü uygulamalar › Good Utilities.</string>
     <string name="guide_battery_setup">Pil kurulumu</string>
     <string name="guide_samsung_keeps_its_battery_health_asoc">Samsung pil sağlığını (ASOC) ve toplam döngü sayısını uygulamaların okuyamadığı bir sistem hizmetinde tutar; bu yüzden değerler bilgisayarınızdan adb ile gelir. Sağlık yavaş değişir; birkaç haftada bir eşitlemek yeterlidir.</string>
     <string name="guide_run_the_sync_script">Eşitleme betiğini çalıştırın</string>
@@ -1210,7 +1210,7 @@
     <string name="music_downloader">Müzik indirici</string>
     <string name="print">Yazdır</string>
     <string name="video_downloader">Video indirici</string>
-    <string name="app_lock_description">Good Utilities\'te kilitlediğiniz bir uygulamayı açtığınızda parmak izi, yüz veya PIN doğrulaması gösterir. Yalnızca öne gelen uygulamanın adını ve dokunduğunuz Ana ekran simgesinin adını alır; ekrandakileri asla okumaz. Hiçbir şey telefonunuzdan çıkmaz.</string>
+    <string name="app_lock_description">Diğer uygulamalardayken çalışan Good Utilities özelliklerini yürütür. Uygulama kilidi: kilitlediğiniz bir uygulamayı açtığınızda parmak izi, yüz veya PIN doğrulaması gösterir; yalnızca öne gelen uygulamanın adını ve dokunduğunuz Ana ekran simgesinin adını alır. Şarj sınırı: şarj aletini taktığınızı veya çıkardığınızı fark eder (Isınınca otomatik doğrudan şarj ve Şarj kablosu çıkarılınca kapat için). Japonca oku: yalnızca Hızlı panel kutucuğuna dokunduğunuzda ekran görüntüsü alır. Bunun dışında ekrandakileri okumaz ve hiçbir şey telefonunuzdan çıkmaz.</string>
     <string name="bypass_on">Doğrudan şarj açık</string>
     <string name="bypass_off">Doğrudan şarj kapalı</string>
     <string name="bypass_toggle">Doğrudan şarjı aç/kapat</string>
@@ -1275,6 +1275,14 @@
     <string name="battery_tip_samsung_refresh">son güncellemeye göre. Yenilemek için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın. Döngülere önceki sahibinkiler de dahildir.</string>
     <string name="battery_tip_get_samsung">Samsung\'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın.</string>
     <string name="about_shizuku_role">Bilgisayarsız kurulum, pil değerleri</string>
+    <string name="home_corner_crop">Köşeden kırp</string>
+    <string name="home_corner_crop_summary">Eğik bir sayfayı veya kartı köşelerinden düzeltin</string>
+    <string name="crop_empty_title">Sayfayı düzelt</string>
+    <string name="crop_empty_body">Bir belgenin, fişin veya kartın fotoğrafını seçin. Dört köşesini kenarlarına sürükleyin; yeni bir tarama gibi düz ve dik kaydedilir.</string>
+    <string name="crop_auto">Otomatik</string>
+    <string name="id_adjust_corners">Köşeleri ayarla</string>
+    <string name="reader_empty_title">Belge oku</string>
+    <string name="reader_empty_body">Bir PDF, Word veya metin dosyası açın. Açtığınız belgeler, kaldığınız sayfayla birlikte burada görünür.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

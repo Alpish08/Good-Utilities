@@ -1,5 +1,6 @@
 package com.tools.app.home
 
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -126,6 +127,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         t(R.string.home_images) to listOf(
             Tool(Route.ColorPicker, t(R.string.home_color_picker), t(R.string.home_sample_any_pixel_get_hex_rgb_and_palet), Icons.Rounded.Colorize, IconColors.Pink),
             Tool(Route.Blur, t(R.string.home_image_blur), t(R.string.home_blur_a_whole_photo_or_brush_over_detai), Icons.Rounded.BlurOn, IconColors.Purple),
+            Tool(Route.CornerCrop, t(R.string.home_corner_crop), t(R.string.home_corner_crop_summary), Icons.Rounded.Crop, IconColors.Green),
             Tool(Route.BackgroundRemover, t(R.string.home_background_remover), t(R.string.home_cut_out_people_pets_and_objects_as_png), Icons.Rounded.AutoFixHigh, IconColors.Teal),
             Tool(Route.IconMaker, t(R.string.home_icon_maker), t(R.string.home_put_any_logo_on_your_icon_pack_s_empty), Icons.Rounded.Category, IconColors.Orange),
         ),

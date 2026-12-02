@@ -153,4 +153,12 @@
     <string name="battery_tip_samsung_refresh">as of the last update. To refresh them, open Shizuku and use ⋮ › Update figures. Cycles include any previous owner\'s.</string>
     <string name="battery_tip_get_samsung">For Samsung\'s exact health and lifetime cycle count, open Shizuku and use ⋮ › Update figures.</string>
     <string name="about_shizuku_role">Setup without a computer, battery figures</string>
+    <string name="home_corner_crop">Corner crop</string>
+    <string name="home_corner_crop_summary">Straighten a tilted page or card by its corners</string>
+    <string name="crop_empty_title">Straighten a page</string>
+    <string name="crop_empty_body">Pick a photo of a document, receipt or card. Drag its four corners onto the edges and it\'s saved flat and square, like a fresh scan.</string>
+    <string name="crop_auto">Auto</string>
+    <string name="id_adjust_corners">Adjust corners</string>
+    <string name="reader_empty_title">Read a document</string>
+    <string name="reader_empty_body">Open a PDF, Word or text file. Documents you open show up here, with the page you were on.</string>
 </resources>

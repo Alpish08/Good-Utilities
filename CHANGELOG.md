@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2 — 2026-12-01
+- New: **Corner crop** (Images). The camera's document-scan corner crop, for photos you already took: it finds the page or card, you drag its four corners onto the edges (white dots that turn blue while held; a magnifier rides just above your finger, beside it near the top, and above Save image in landscape), and it's saved flat and square. Also in the share sheet as "Corner crop". **Auto** (top bar) finds the corners again; a photo that's already just the page keeps its edges instead of being cut inside its margins.
+- Document reader: with nothing opened yet it's the same picker page as Print and Corner crop (a folded title and one Open file button); the list, with its Open file card on top, appears once there are recents or saved documents.
+- Virtual cards: every photo you add, replace or share in goes through the same corner editor first, and comes out straightened to an ID card's proportions.
+- Accessibility: the service is now listed as "Good Utilities" (was "Good Utilities app lock"), and its description says everything it's used for: App lock, Charge limit's plug-in / unplug checks, and Read Japanese's screenshot when you tap its tile.
+
 ## 4.1 — 2026-12-01
 - About: Shizuku, which 4.0's no-computer setup and Update figures use, is credited under Open source.
 

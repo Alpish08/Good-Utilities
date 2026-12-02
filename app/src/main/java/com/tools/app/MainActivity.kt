@@ -39,7 +39,7 @@ import com.tools.app.music.MusicScreen
 import com.tools.app.music.MusicSettingsScreen
 import com.tools.app.ui.theme.OneUiTheme
 
-enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter }
+enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop }
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Back stack, e.g. "Home,Music". Kept as a string so it survives process recreation. */
@@ -154,6 +154,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         Route.YouTubeSignIn -> com.tools.app.music.YouTubeSignInScreen(onDone = ::pop)
                         Route.ColorPicker -> ColorPickerScreen(onBack = ::pop)
                         Route.Blur -> BlurScreen(onBack = ::pop)
+                        Route.CornerCrop -> com.tools.app.crop.CornerCropScreen(onBack = ::pop)
                         Route.AppLock -> AppLockScreen(onBack = ::pop, onSetPin = { push(Route.AppLockPin) }, onGuide = { push(Route.GuideAppLock) })
                         Route.AppLockPin -> com.tools.app.applock.PinSetupScreen(onDone = ::pop)
                         Route.ChargeLimit -> ChargeLimitScreen(onBack = ::pop)
@@ -248,6 +249,14 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     com.tools.app.applock.confirmIdentity(this, t(R.string.main_add_to_virtual_cards)) { stack = "Home,IdCards" }
                 }
             }
+            return
+        }
+        // "Corner crop" from the share sheet (an alias of this activity): straighten the shared photo.
+        if (intent?.component?.className?.endsWith(".CornerCropShare") == true) {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.data
+            com.tools.app.crop.pendingCornerCrop.value = uri
+            stack = "Home,CornerCrop"
             return
         }
         if (intent?.action == ACTION_CARD) {
