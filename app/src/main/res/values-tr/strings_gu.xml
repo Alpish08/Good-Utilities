@@ -1283,6 +1283,15 @@
     <string name="id_adjust_corners">Köşeleri ayarla</string>
     <string name="reader_empty_title">Belge oku</string>
     <string name="reader_empty_body">Bir PDF, Word veya metin dosyası açın. Açtığınız belgeler, kaldığınız sayfayla birlikte burada görünür.</string>
+    <string name="tabs_widget_settings">Sekmeler widget\'ı</string>
+    <string name="tabs_widget_background_summary">Sekmelerin arkasındaki hap şekli</string>
+    <string name="tabs_widget_color_mode">Renk modu</string>
+    <string name="tabs_widget_follow_system">Sistemi izle</string>
+    <string name="tabs_widget_light">Açık</string>
+    <string name="tabs_widget_dark">Koyu</string>
+    <string name="about_feedback">Geri bildirim</string>
+    <string name="about_join_discord">Discord\'a katıl</string>
+    <string name="about_discord_summary">Hata bildirin, fikir paylaşın ve yardım alın</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

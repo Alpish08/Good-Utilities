@@ -99,6 +99,15 @@ fun AboutScreen(onBack: () -> Unit) {
                         onClick = { open(d.url) },
                     )
                 }
+                // Bug reports and ideas: the Good Utilities Discord.
+                sectionLabel(t(R.string.about_feedback))
+                cardList(listOf(Unit), key = { "discord" }) {
+                    ListRow(
+                        t(R.string.about_join_discord), summary = t(R.string.about_discord_summary),
+                        trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
+                        onClick = { open("https://discord.gg/SWw2ZNF95") },
+                    )
+                }
                 sectionLabel(t(R.string.about_support))
                 cardList(listOf(Unit), key = { "ko-fi" }) {
                     ListRow(

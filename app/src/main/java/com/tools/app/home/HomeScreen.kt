@@ -207,6 +207,9 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(com.tools.app.ui.LocalHazeState provides haze) {
     OneUiScaffold(
         title = "Good Utilities",
+        expandedTitle = true,
+        // Home keeps the big title that slides and shrinks into the toolbar; other pages fade like Samsung's.
+        morphTitle = true,
         subtitle = groups.sumOf { it.second.size }.let { tp(R.plurals.home_tools, it) },
         listState = state.list,
         // With no tab chosen, the title scrolls away and the buttons float on shadowed chips; inside a tab, and

@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.4 — 2026-12-03
+- **Feedback**: About › Feedback › Join the Discord, to report bugs and share ideas.
+- Page titles fold like Samsung's own apps (recorded from Settings): the big title stays centred and fades as it drifts up, while the small title fades in beside the back arrow, on the row above the first card; scrolled further, it fades out where it is. Home keeps its big title that slides into the toolbar.
+- Auto bypass when hot: if you turn bypass charging on yourself (the Now chip, the Quick panel tile, a routine) while Auto bypass has it on, it's yours: cooling down no longer turns it off. Auto bypass steps back until you next plug in, then works as before. (Reported on the Discord.)
+- Tabs widget: a real preview in One UI Home's widget list (light or dark with the phone). Long-press the widget › Settings to hide the pill behind the tabs and pick Light, Dark or Follow system.
+- Pages open with the title folded (pull down at the top for the big title, as before); Home keeps its big title. Short pages fold too.
+- Scrolling, like Samsung Settings: scrolled down (buttons floating), a fling up stops at the folded title; swipe again, or keep your finger on the screen, to open the big title.
+
 ## 4.3.1 — 2026-12-02
 - App lock: pulling down the notification panel or Quick settings no longer re-locks the app you're in (One UI Home opens a helper window along with the panel, which looked like going Home).
 

@@ -1283,6 +1283,15 @@
     <string name="id_adjust_corners">Ajuster les coins</string>
     <string name="reader_empty_title">Lire un document</string>
     <string name="reader_empty_body">Ouvrez un fichier PDF, Word ou texte. Les documents ouverts apparaissent ici, à la page où vous en étiez.</string>
+    <string name="tabs_widget_settings">Widget Onglets</string>
+    <string name="tabs_widget_background_summary">La pilule derrière les onglets</string>
+    <string name="tabs_widget_color_mode">Mode de couleur</string>
+    <string name="tabs_widget_follow_system">Suivre le système</string>
+    <string name="tabs_widget_light">Clair</string>
+    <string name="tabs_widget_dark">Sombre</string>
+    <string name="about_feedback">Commentaires</string>
+    <string name="about_join_discord">Rejoindre le Discord</string>
+    <string name="about_discord_summary">Signalez des bugs, proposez des idées et obtenez de l\'aide</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

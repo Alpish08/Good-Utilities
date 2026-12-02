@@ -75,6 +75,10 @@ If the app ever crashes, About → Crash log keeps the details so they can be sh
 Good Utilities is free, with no ads and no accounts. If it's useful to you, you can buy me a coffee on
 [Ko-fi](https://ko-fi.com/Alpish08) ☕. It goes toward new tools, widgets and landscape mode.
 
+## Feedback
+
+Found a bug or have an idea? Join the [Good Utilities Discord](https://discord.gg/SWw2ZNF95) (also in the app: About › Feedback).
+
 ## Future plans
 
 - **More One UI widgets**: new utility widgets drawn to match Samsung's own (Clock, Weather, Battery), for quick

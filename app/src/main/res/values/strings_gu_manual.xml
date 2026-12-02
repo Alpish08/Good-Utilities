@@ -161,4 +161,13 @@
     <string name="id_adjust_corners">Adjust corners</string>
     <string name="reader_empty_title">Read a document</string>
     <string name="reader_empty_body">Open a PDF, Word or text file. Documents you open show up here, with the page you were on.</string>
+    <string name="tabs_widget_settings">Tabs widget</string>
+    <string name="tabs_widget_background_summary">The pill behind the tabs</string>
+    <string name="tabs_widget_color_mode">Color mode</string>
+    <string name="tabs_widget_follow_system">Follow system</string>
+    <string name="tabs_widget_light">Light</string>
+    <string name="tabs_widget_dark">Dark</string>
+    <string name="about_feedback">Feedback</string>
+    <string name="about_join_discord">Join the Discord</string>
+    <string name="about_discord_summary">Report bugs, share ideas and get help</string>
 </resources>

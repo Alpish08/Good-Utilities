@@ -62,6 +62,15 @@ object AutoBypass {
     fun setOffAt(c: Context, v: Int) { if (v < onAt(c)) prefs(c).edit().putInt("offAt", v).apply() }
     fun setSkipNight(c: Context, v: Boolean) = prefs(c).edit().putBoolean("skipNight", v).apply()
 
+    /**
+     * You set the limit yourself while (or after) Auto bypass had it on: it's yours now. Auto bypass lets go and stays
+     * out of it until the next time you plug in, so cooling down no longer turns your bypass off.
+     */
+    fun release(c: Context) {
+        val p = prefs(c)
+        if (p.getBoolean("active", false)) p.edit().putBoolean("active", false).putBoolean("suppressed", true).apply()
+    }
+
     /** Whether the bypass running now was started by this feature. */
     fun startedIt(c: Context) = prefs(c).getBoolean("active", false) && ChargeLimit.activeLimit(c) != null
 
@@ -97,7 +106,7 @@ object AutoBypass {
         if (night || bypassOn || p.getBoolean("suppressed", false)) return
         if (tempTenths >= onAt(c) * 10) {
             val level = BypassTileService.currentLevel(c).coerceIn(ChargeLimit.MIN_LIMIT, 100)
-            ChargeLimit.apply(c, level, hold = true)
+            ChargeLimit.apply(c, level, hold = true, auto = true)
             p.edit().putBoolean("active", true).putLong("since", System.currentTimeMillis()).apply()
             Toast.makeText(c, t(R.string.charge_bypass_charging_on_battery_at, deg(tempTenths)), Toast.LENGTH_SHORT).show()
         }

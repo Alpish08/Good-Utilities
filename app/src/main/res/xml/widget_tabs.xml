@@ -10,5 +10,7 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_tabs"
-    android:previewLayout="@layout/widget_tabs"
+    android:previewImage="@drawable/widget_tabs_preview"
+    android:configure="com.tools.app.widget.TabsWidgetSettings"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:description="@string/tabs_widget_description" />

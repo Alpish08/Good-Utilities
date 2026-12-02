@@ -31,20 +31,47 @@ import com.tools.app.ui.OneUiIcons
  */
 class TabsWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { manager.updateAppWidget(it, views(context, manager.getAppWidgetOptions(it))) }
+        ids.forEach { manager.updateAppWidget(it, views(context, manager.getAppWidgetOptions(it), it)) }
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        manager.updateAppWidget(id, views(context, options))
+        manager.updateAppWidget(id, views(context, options, id))
     }
 
-    private fun views(context: Context, options: Bundle?): RemoteViews {
+    override fun onDeleted(context: Context, ids: IntArray) { ids.forEach { Style.forget(context, it) } }
+
+    /**
+     * Each widget's look, set from One UI Home (long-press › Settings, [TabsWidgetSettings]): with or without the pill
+     * behind the tabs, and light, dark or following the system's dark mode.
+     */
+    object Style {
+        const val SYSTEM = 0; const val LIGHT = 1; const val DARK = 2
+        private fun prefs(c: Context) = c.getSharedPreferences("tabs_widget", Context.MODE_PRIVATE)
+        fun background(c: Context, id: Int) = prefs(c).getBoolean("bg_$id", true)
+        fun mode(c: Context, id: Int) = prefs(c).getInt("mode_$id", SYSTEM)
+        fun save(c: Context, id: Int, background: Boolean, mode: Int) =
+            prefs(c).edit().putBoolean("bg_$id", background).putInt("mode_$id", mode).apply()
+        fun forget(c: Context, id: Int) = prefs(c).edit().remove("bg_$id").remove("mode_$id").apply()
+    }
+
+    fun update(context: Context, id: Int) {
+        val manager = AppWidgetManager.getInstance(context)
+        manager.updateAppWidget(id, views(context, manager.getAppWidgetOptions(id), id))
+    }
+
+    private fun views(context: Context, options: Bundle?, id: Int): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_tabs)
         val (w, h) = pillSize(options)
         v.setViewLayoutWidth(R.id.pill, w, TypedValue.COMPLEX_UNIT_DIP)
         v.setViewLayoutHeight(R.id.pill, h, TypedValue.COMPLEX_UNIT_DIP)
-        v.setImageViewBitmap(R.id.pill_dark, draw(dark = true))
-        v.setImageViewBitmap(R.id.pill_light, draw(dark = false))
+        val bg = Style.background(context, id)
+        v.setImageViewBitmap(R.id.pill_dark, draw(dark = true, background = bg))
+        v.setImageViewBitmap(R.id.pill_light, draw(dark = false, background = bg))
+        // Following the system, the layout (layout-night) picks the image; a fixed mode overrides it.
+        when (Style.mode(context, id)) {
+            Style.LIGHT -> { v.setViewVisibility(R.id.pill_light, android.view.View.VISIBLE); v.setViewVisibility(R.id.pill_dark, android.view.View.GONE) }
+            Style.DARK -> { v.setViewVisibility(R.id.pill_dark, android.view.View.VISIBLE); v.setViewVisibility(R.id.pill_light, android.view.View.GONE) }
+        }
         CELLS.forEachIndexed { i, cell ->
             val open = Intent(context, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_OPEN_TAB)
@@ -67,18 +94,20 @@ class TabsWidget : AppWidgetProvider() {
         return w to h
     }
 
-    /** The pill in the app's own measurements, at [K] px per dp. */
-    private fun draw(dark: Boolean): Bitmap {
+    /** The pill in the app's own measurements, at [K] px per dp; without [background], only the icons and labels. */
+    fun draw(dark: Boolean, background: Boolean = true): Bitmap {
         val b = Bitmap.createBitmap((W * K).toInt(), (H * K).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         val fill = if (dark) 0xDB292929.toInt() else 0xE0FFFFFF.toInt()
         val edge = if (dark) 0x0DFFFFFF else 0x0D000000
         val ink = if (dark) 0xFFD9D9DD.toInt() else 0xFF4A4A4F.toInt()
         val r = RectF(0.25f * K, 0.25f * K, W * K - 0.25f * K, H * K - 0.25f * K)
-        c.drawRoundRect(r, r.height() / 2, r.height() / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
-        c.drawRoundRect(r, r.height() / 2, r.height() / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 0.5f * K; color = edge
-        })
+        if (background) {
+            c.drawRoundRect(r, r.height() / 2, r.height() / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
+            c.drawRoundRect(r, r.height() / 2, r.height() / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = 0.5f * K; color = edge
+            })
+        }
         val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN) }
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink; textSize = 10f * K; textAlign = Paint.Align.CENTER
@@ -93,14 +122,14 @@ class TabsWidget : AppWidgetProvider() {
         return b
     }
 
-    private companion object {
+    companion object {
         const val W = 7f + 63f * 5 + 7f
         const val H = 56f
         const val K = 4f
-        val TABS get() = listOf(
+        private val TABS get() = listOf(
             t(R.string.home_media) to { OneUiIcons.TabMedia }, t(R.string.home_files) to { OneUiIcons.TabFiles }, t(R.string.home_images) to { OneUiIcons.TabImages },
             t(R.string.home_device) to { OneUiIcons.TabDevice }, t(R.string.home_misc) to { OneUiIcons.TabMisc },
         )
-        val CELLS = intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3, R.id.tab4)
+        private val CELLS = intArrayOf(R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3, R.id.tab4)
     }
 }

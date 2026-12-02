@@ -122,6 +122,18 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tabs" />
         </receiver>
 
+        <!-- The Tabs widget's settings, from One UI Home (long-press the widget › Settings). -->
+        <activity
+            android:name=".widget.TabsWidgetSettings"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.tools.app.widgetsettings"
+            android:label="@string/tabs_widget_settings">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Samsung battery health from sync-battery.sh; only senders with DUMP (adb's shell) may send. -->
         <receiver
             android:name=".battery.SamsungBatterySync"

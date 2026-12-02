@@ -219,7 +219,8 @@ fun OneUiScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
-    expandedTitle: Boolean = true,
+    /** true: open with the big title showing. Pages start folded (the big title is a pull-down away); Home opens it. */
+    expandedTitle: Boolean = false,
     /** Extra room at the end of the list (e.g. for a floating tab bar the list scrolls under). */
     bottomInset: Dp = 0.dp,
     /**
@@ -233,6 +234,11 @@ fun OneUiScaffold(
     selection: Selection? = null,
     /** false: no big title at all, not even by pulling down (About); the compact bar only, as in landscape. */
     expandable: Boolean = true,
+    /**
+     * true (Home): the big title slides and shrinks into the toolbar. Otherwise Samsung's own: the big title fades where
+     * it is while a small one fades in on the button row above the first card.
+     */
+    morphTitle: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     // Every page's list is captured for live blur: the floating buttons (and Home's tab pill) frost what scrolls under them.
@@ -241,7 +247,7 @@ fun OneUiScaffold(
         androidx.compose.runtime.CompositionLocalProvider(LocalHazeState provides haze) {
             OneUiScaffold(
                 title, subtitle, onBack, actions, bottomBar, listState, expandedTitle, bottomInset,
-                floatingToolbar, fadeUnderBottomBar, selection, expandable, content,
+                floatingToolbar, fadeUnderBottomBar, selection, expandable, morphTitle, content,
             )
         }
         return
@@ -351,6 +357,17 @@ fun OneUiScaffold(
                 }
             }
         }
+        // A page that starts folded but is too short to scroll that far on its first frame (the bottom room above is
+        // only added once it has been measured): fold it as soon as the room is there, unless you've already scrolled.
+        if (!expandedTitle) {
+            var foldPending by remember(listState) { mutableStateOf(true) }
+            LaunchedEffect(listState, fillerPx, rangePx) {
+                if (!foldPending || rangePx <= 0f) return@LaunchedEffect
+                if (listState.isScrollInProgress || listState.firstVisibleItemIndex != 0) { foldPending = false; return@LaunchedEffect }
+                if (listState.firstVisibleItemScrollOffset < rangePx.roundToInt()) listState.scrollToItem(0, rangePx.roundToInt())
+                if (listState.firstVisibleItemScrollOffset >= rangePx.roundToInt() - 1) foldPending = false
+            }
+        }
         // Pinned toolbar (Home): when everything fits below the folded title, the list stops right there instead of
         // sliding on under the title.
         val pinClamp = remember(listState, rangePx, viewportPx) {
@@ -367,8 +384,13 @@ fun OneUiScaffold(
         }
         // Fade at the screen edge, not above the inset: the list keeps going under a floating bar.
         val bottomCutPx = with(density) { (bottomPad - bottomInset).toPx() }
+        // Samsung's fling: scrolled down past the folded title, a fling up stops right at the folded title; another
+        // swipe (or keeping your finger on the screen) opens the big one.
+        val baseFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+        val fling = remember(baseFling, listState, rangePx) { StopAtFoldedTitle(baseFling, listState, rangePx.roundToInt()) }
         LazyColumn(
             state = listState,
+            flingBehavior = fling,
             modifier = Modifier
                 .fillMaxSize()
                 // Home: what scrolls under the tab pill is what the pill blurs.
@@ -434,21 +456,32 @@ fun OneUiScaffold(
 
         val widthPx = constraints.maxWidth.toFloat()
         val toolbarHalfPx = with(density) { ToolbarHeight.toPx() } / 2f
-        // The collapsed title scrolls away with the list, fading before it reaches the status bar.
+        // Past the folded title: Home's title scrolls away with the list, fading before it reaches the status bar;
+        // other pages' small title fades out where it is, like Samsung's.
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val p = pastPx.coerceAtMost(toolbarHalfPx * 4f)
-                translationY = -p
+                translationY = if (morphTitle) -p else 0f
                 alpha = (1f - p / toolbarHalfPx).coerceIn(0f, 1f)
             },
         ) {
-            ExpandingTitle(
+            val fold = { if (rangePx > 0f) headerScroll / rangePx else 1f }
+            val expandedY = statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f
+            if (morphTitle) ExpandingTitle(
                 shownTitle, if (selection != null) null else subtitle, hasBack = onBack != null || selection != null, widthPx = widthPx,
                 // "N selected" sits a little further from the All check than a title from the back arrow.
                 startExtra = if (selection != null) 8.dp else 0.dp,
-                t = { if (rangePx > 0f) headerScroll / rangePx else 1f },
+                t = fold,
                 // Expanded: centred in the space above the buttons. Collapsed: on the toolbar's centre line.
-                centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, if (rangePx > 0f) headerScroll / rangePx else 1f) },
+                centerY = { lerpF(expandedY, statusTopPx + toolbarHalfPx, fold()) },
+            ) else FadingTitles(
+                shownTitle, if (selection != null) null else subtitle, hasBack = onBack != null || selection != null, widthPx = widthPx,
+                startExtra = if (selection != null) 8.dp else 0.dp,
+                t = fold,
+                // Recorded from Settings: the big title drifts up with a good part of the scroll as it fades.
+                bigCenterY = { expandedY - headerScroll * 0.6f },
+                // The small title sits on the button row, which rides up with the list until it pins at the top.
+                smallCenterY = { statusTopPx + toolbarHalfPx + (rangePx - headerScroll) },
             )
         }
 
@@ -584,9 +617,39 @@ private fun ExpandingTitle(title: String, subtitle: String?, hasBack: Boolean, w
     )
 }
 
+/**
+ * Samsung's page title (recorded from Settings, One UI 8.5): the big title stays centred and full size, drifting up a
+ * little and fading out over the first ~45% of the fold; a separate small title fades in beside the back arrow over the
+ * last ~40%, on the button row just above the first card. Nothing slides sideways or resizes.
+ */
+@Composable
+private fun FadingTitles(
+    title: String, subtitle: String?, hasBack: Boolean, widthPx: Float, t: () -> Float,
+    bigCenterY: () -> Float, smallCenterY: () -> Float, startExtra: Dp = 0.dp,
+) {
+    val c = OneUi.colors
+    val density = LocalDensity.current
+    val subtitleGapPx = with(density) { 18.dp.toPx() }
+    val bigAlpha = { (1f - t() / 0.45f).coerceIn(0f, 1f) }
+    val smallAlpha = { ((t() - 0.6f) / 0.4f).coerceIn(0f, 1f) }
+    var titleH by remember { mutableIntStateOf(0) }
+    val lift = { if (subtitle != null) subtitleGapPx else 0f }
+    // Each fades on its own layer (a shared fading layer would clip them to its own small bounds).
+    MovingTitle(title, hasBack, widthPx, { 0f }, { bigCenterY() - lift() }, startExtra = startExtra, alpha = bigAlpha) { titleH = it }
+    if (subtitle != null) Text(
+        subtitle, fontSize = 15.sp, color = c.textSecondary, maxLines = 1,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = bigAlpha(); translationY = bigCenterY() - lift() + titleH / 2f + 6.dp.toPx() },
+    )
+    MovingTitle(title, hasBack, widthPx, { 1f }, smallCenterY, startExtra = startExtra, alpha = smallAlpha)
+}
+
 @Composable
 private fun MovingTitle(
-    text: String, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float, startExtra: Dp = 0.dp, onHeight: (Int) -> Unit = {},
+    text: String, hasBack: Boolean, widthPx: Float, t: () -> Float, centerY: () -> Float, startExtra: Dp = 0.dp,
+    alpha: () -> Float = { 1f }, onHeight: (Int) -> Unit = {},
 ) {
     val c = OneUi.colors
     val density = LocalDensity.current
@@ -608,6 +671,7 @@ private fun MovingTitle(
                 val scale = lerpF(fitExpanded, fitCollapsed, tt)
                 val cx = lerpF(widthPx / 2f, startPx + size.width * fitCollapsed / 2f, tt)
                 scaleX = scale; scaleY = scale
+                this.alpha = alpha()
                 translationX = cx - size.width / 2f
                 translationY = centerY() - size.height / 2f
             },
@@ -1664,6 +1728,43 @@ fun OneUiDialog(
             }
             }
         }
+    }
+}
+
+/**
+ * Fling behaviour for a page with a big title: a fling toward the top that starts below the folded title (header item
+ * scrolled past [foldedPx]) stops exactly there, like Samsung Settings. Flings that start higher, flings down and
+ * drags are untouched.
+ */
+private class StopAtFoldedTitle(
+    private val base: androidx.compose.foundation.gestures.FlingBehavior,
+    private val list: LazyListState,
+    private val foldedPx: Int,
+) : androidx.compose.foundation.gestures.FlingBehavior {
+    private fun past() = list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > foldedPx
+
+    override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
+        if (foldedPx <= 0 || initialVelocity >= 0f || !past()) return with(base) { performFling(initialVelocity) }
+        val outer = this
+        val stopping = object : androidx.compose.foundation.gestures.ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+                if (pixels >= 0f) return outer.scrollBy(pixels)
+                if (list.firstVisibleItemIndex == 0) {
+                    // Only as far as the folded title; consuming less ends the fling there.
+                    val left = (list.firstVisibleItemScrollOffset - foldedPx).toFloat()
+                    if (left <= 0f) return 0f
+                    return outer.scrollBy(maxOf(pixels, -left))
+                }
+                val used = outer.scrollBy(pixels)
+                // Crossed into the header in one step: settle back onto the folded title and stop.
+                if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < foldedPx) {
+                    outer.scrollBy((foldedPx - list.firstVisibleItemScrollOffset).toFloat())
+                    return 0f
+                }
+                return used
+            }
+        }
+        return with(base) { stopping.performFling(initialVelocity) }
     }
 }
 

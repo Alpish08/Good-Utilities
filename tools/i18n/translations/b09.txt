@@ -52,3 +52,12 @@ crop_auto | Auto | Otomatik
 id_adjust_corners | Ajuster les coins | Köşeleri ayarla
 reader_empty_title | Lire un document | Belge oku
 reader_empty_body | Ouvrez un fichier PDF, Word ou texte. Les documents ouverts apparaissent ici, à la page où vous en étiez. | Bir PDF, Word veya metin dosyası açın. Açtığınız belgeler, kaldığınız sayfayla birlikte burada görünür.
+tabs_widget_settings | Widget Onglets | Sekmeler widget'ı
+tabs_widget_background_summary | La pilule derrière les onglets | Sekmelerin arkasındaki hap şekli
+tabs_widget_color_mode | Mode de couleur | Renk modu
+tabs_widget_follow_system | Suivre le système | Sistemi izle
+tabs_widget_light | Clair | Açık
+tabs_widget_dark | Sombre | Koyu
+about_feedback | Commentaires | Geri bildirim
+about_join_discord | Rejoindre le Discord | Discord'a katıl
+about_discord_summary | Signalez des bugs, proposez des idées et obtenez de l'aide | Hata bildirin, fikir paylaşın ve yardım alın

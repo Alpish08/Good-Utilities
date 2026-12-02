@@ -80,7 +80,12 @@ object ChargeLimit {
         return true
     }
 
-    fun apply(context: Context, limit: Int, hold: Boolean = false) {
+    /**
+     * Sets the limit. [auto] is true only for Auto bypass; any other caller is you (the page, the tile, a routine), and
+     * a bypass you set yourself is yours: Auto bypass stops managing it, so cooling down won't turn it off.
+     */
+    fun apply(context: Context, limit: Int, hold: Boolean = false, auto: Boolean = false) {
+        if (!auto) AutoBypass.release(context)
         val p = prefs(context)
         if (!p.contains("backupMode")) {
             val s = read(context)
