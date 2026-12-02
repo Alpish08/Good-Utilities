@@ -136,13 +136,18 @@ class AppLockService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) { onTap(event); return }
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // Pulling down the notification panel or Quick settings makes One UI Home open a helper window (a bare
+        // FrameLayout) a few dozen ms after the panel's, on the way down and back up. It isn't Home coming to the front
+        // (that's its Launcher activity), so it mustn't count as leaving the app: it used to re-lock it.
+        val now = SystemClock.elapsedRealtime()
+        if (pkg == "com.android.systemui") systemUiAt = now
+        if (pkg in launchers && event.className?.toString() == "android.widget.FrameLayout" && now - systemUiAt < 600) return
         // Overlays that sit on top of an app shouldn't count as leaving it.
         if (pkg == packageName || pkg in IGNORED || pkg in keyboards) return
         // System helpers an app opens on top of itself (share sheet, photo picker, permission prompt, sign-in, a link in
         // a Chrome tab…) are part of using that app, not leaving it: with "Immediately after leaving" they used to end
         // the session, so coming back re-locked Instagram or WhatsApp out of the blue. Unless the helper is itself locked.
         if (pkg in HELPERS && pkg !in AppLock.config.value.locked) return
-        val now = SystemClock.elapsedRealtime()
         val fromTap = tapped == pkg
         lastApp?.let { prev -> if (pkg in launchers && prev !in launchers) leftForHome = prev to now }
         lastApp = pkg
@@ -191,6 +196,9 @@ class AppLockService : AccessibilityService() {
         }
         gate(pkg)
     }
+
+    /** When the notification panel / Quick settings (System UI) last showed a window. */
+    private var systemUiAt = 0L
 
     /** The app you last left for the Home screen, and when. */
     private var leftForHome: Pair<String, Long>? = null

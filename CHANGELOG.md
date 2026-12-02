@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.3.1 — 2026-12-02
+- App lock: pulling down the notification panel or Quick settings no longer re-locks the app you're in (One UI Home opens a helper window along with the panel, which looked like going Home).
+
 ## 4.3 — 2026-12-02
 - App lock in landscape: the locked app's icon and name sit in the middle; when the PIN pad opens they slide into the half away from the fingerprint sensor (left or right, whichever way the phone is turned), with "Enter your PIN" and the dots under them, and the keypad is centred in the other half (it used to be stacked over everything in the middle). "Use PIN" stays over Samsung's button in landscape too.
 - App lock: "Tools PIN" is now just "PIN" (Set, Change and Remove PIN; Enter your PIN).
