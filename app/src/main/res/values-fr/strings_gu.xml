@@ -1274,6 +1274,7 @@
     <string name="battery_no_samsung_health">Ce téléphone n\'indique pas l\'état de batterie Samsung.</string>
     <string name="battery_tip_samsung_refresh">à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d\'un éventuel ancien propriétaire.</string>
     <string name="battery_tip_get_samsung">Pour l\'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs.</string>
+    <string name="about_shizuku_role">Configuration sans ordinateur, valeurs de la batterie</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

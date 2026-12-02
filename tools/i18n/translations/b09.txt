@@ -43,3 +43,4 @@ battery_health_updated | État de la batterie actualisé : %1$d %% | Pil sağlı
 battery_no_samsung_health | Ce téléphone n'indique pas l'état de batterie Samsung. | Bu telefon Samsung'un pil sağlığını bildirmiyor.
 battery_tip_samsung_refresh | à la dernière actualisation. Pour les actualiser, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. Les cycles incluent ceux d'un éventuel ancien propriétaire. | son güncellemeye göre. Yenilemek için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın. Döngülere önceki sahibinkiler de dahildir.
 battery_tip_get_samsung | Pour l'état exact et le nombre total de cycles de Samsung, ouvrez Shizuku et utilisez ⋮ › Actualiser les valeurs. | Samsung'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku'yu açın ve ⋮ › Değerleri güncelle'yi kullanın.
+about_shizuku_role | Configuration sans ordinateur, valeurs de la batterie | Bilgisayarsız kurulum, pil değerleri

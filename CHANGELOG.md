@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.1 — 2026-12-01
+- About: Shizuku, which 4.0's no-computer setup and Update figures use, is credited under Open source.
+
 ## 4.0 — 2026-12-01
 Shizuku: everything that needed a computer now works from the phone. With 3.5.1's "Turn off when unplugged" below.
 

@@ -152,4 +152,5 @@
     <string name="battery_no_samsung_health">This phone doesn\'t report Samsung\'s battery health.</string>
     <string name="battery_tip_samsung_refresh">as of the last update. To refresh them, open Shizuku and use ⋮ › Update figures. Cycles include any previous owner\'s.</string>
     <string name="battery_tip_get_samsung">For Samsung\'s exact health and lifetime cycle count, open Shizuku and use ⋮ › Update figures.</string>
+    <string name="about_shizuku_role">Setup without a computer, battery figures</string>
 </resources>

@@ -66,6 +66,7 @@ fun AboutScreen(onBack: () -> Unit) {
         Credit("Google ML Kit", t(R.string.home_background_remover), "https://developers.google.com/ml-kit/vision/subject-segmentation"),
         Credit("ARSCLib", t(R.string.about_apk_merging), "https://github.com/REAndroid/ARSCLib"),
         Credit("ZXing", t(R.string.about_qr_codes), "https://github.com/zxing/zxing"),
+        Credit("Shizuku", t(R.string.about_shizuku_role), "https://github.com/RikkaApps/Shizuku"),
         Credit("JMdict (EDRDG), CC BY-SA 4.0", t(R.string.about_japanese_dictionary), "https://www.edrdg.org/jmdict/j_jmdict.html"),
         Credit("jmdict-simplified", t(R.string.about_jmdict_as_json), "https://github.com/scriptin/jmdict-simplified"),
         Credit("Kuromoji", t(R.string.about_japanese_word_splitting_ipadic), "https://github.com/atilika/kuromoji"),

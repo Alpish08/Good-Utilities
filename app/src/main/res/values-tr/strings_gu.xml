@@ -1274,6 +1274,7 @@
     <string name="battery_no_samsung_health">Bu telefon Samsung\'un pil sağlığını bildirmiyor.</string>
     <string name="battery_tip_samsung_refresh">son güncellemeye göre. Yenilemek için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın. Döngülere önceki sahibinkiler de dahildir.</string>
     <string name="battery_tip_get_samsung">Samsung\'un kesin pil sağlığı ve toplam döngü sayısı için Shizuku\'yu açın ve ⋮ › Değerleri güncelle\'yi kullanın.</string>
+    <string name="about_shizuku_role">Bilgisayarsız kurulum, pil değerleri</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>
