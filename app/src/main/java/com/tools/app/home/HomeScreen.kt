@@ -66,9 +66,23 @@ import com.tools.app.ui.OneUiScaffold
 import com.tools.app.ui.OverflowMenu
 import com.tools.app.ui.cardList
 import com.tools.app.ui.sectionLabel
+import com.tools.app.ui.labelHugsCard
+import com.tools.app.ui.sharpTick
 import com.tools.app.ui.theme.IconColors
 
 private data class Tool(val route: Route, val title: String, val summary: String, val icon: ImageVector, val color: Color)
+
+/**
+ * Tools pinned from All tools (long-press a row): shown first under "Pinned", oldest pin first, and lifted out of
+ * their own group there (the tabs still list every tool).
+ */
+private object Pins {
+    private const val KEY = "home_pins"
+    private fun prefs(c: android.content.Context) = c.getSharedPreferences("home", android.content.Context.MODE_PRIVATE)
+    fun load(c: android.content.Context): List<Route> =
+        prefs(c).getString(KEY, "").orEmpty().split(',').mapNotNull { n -> Route.entries.firstOrNull { it.name == n } }
+    fun save(c: android.content.Context, pins: List<Route>) = prefs(c).edit().putString(KEY, pins.joinToString(",") { it.name }).apply()
+}
 
 /** Home's scroll position, kept by MainActivity so it survives opening a tool. */
 class HomeState {
@@ -200,6 +214,15 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         com.tools.app.ui.PillTab(t(R.string.home_device), com.tools.app.ui.OneUiIcons.TabDevice, com.tools.app.ui.OneUiIcons.TabDeviceOn),
         com.tools.app.ui.PillTab(t(R.string.home_misc), com.tools.app.ui.OneUiIcons.TabMisc, com.tools.app.ui.OneUiIcons.TabMiscOn),
     )
+    var pins by remember { mutableStateOf(Pins.load(context)) }
+    val homeView = androidx.compose.ui.platform.LocalView.current
+    fun togglePin(route: Route) {
+        homeView.sharpTick()
+        val pinning = route !in pins
+        pins = if (pinning) pins + route else pins - route
+        Pins.save(context, pins)
+        android.widget.Toast.makeText(context, if (pinning) t(R.string.home_pinned_toast) else t(R.string.home_unpinned_toast), android.widget.Toast.LENGTH_SHORT).show()
+    }
     var choosingGlow by remember { mutableStateOf(false) }
     if (choosingGlow) GlowPicker(onDismiss = { choosingGlow = false })
     val haze = remember { dev.chrisbanes.haze.HazeState() }
@@ -284,12 +307,22 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                 )
             }
         }
-        // No tab chosen: every group, one card each.
+        // No tab chosen: the pinned tools first, then every group, one card each. Long-press a tool to pin or unpin it.
         if (state.tab < 0) {
+            val all = groups.flatMap { it.second }
+            val pinnedTools = pins.mapNotNull { r -> all.firstOrNull { it.route == r } }
+            if (pinnedTools.isNotEmpty()) {
+                sectionLabel(t(R.string.home_pinned), key = "all-pinned")
+                cardList(pinnedTools, key = { "all-" + it.route.name }, dividerStart = IconRowDivider) { t ->
+                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) }, onLongClick = { togglePin(t.route) })
+                }
+            }
             groups.forEach { (label, tools) ->
+                val rest = tools.filter { it.route !in pins }
+                if (rest.isEmpty()) return@forEach
                 sectionLabel(label, key = "all-$label")
-                cardList(tools, key = { "all-" + it.route.name }, dividerStart = IconRowDivider) { t ->
-                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) })
+                cardList(rest, key = { "all-" + it.route.name }, dividerStart = IconRowDivider) { t ->
+                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) }, onLongClick = { togglePin(t.route) })
                 }
             }
             return@OneUiScaffold
@@ -302,7 +335,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                 androidx.compose.foundation.layout.Column {
                     Text(
                         label, fontSize = 13.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = OneUi.colors.textSecondary,
-                        modifier = Modifier.padding(start = 24.dp, end = 20.dp, top = 14.dp),
+                        modifier = Modifier.padding(start = 24.dp, end = 20.dp, top = 14.dp).labelHugsCard(),
                     )
                     com.tools.app.ui.RoundCard {
                         tools.forEachIndexed { i, t ->

@@ -16,7 +16,8 @@ Random) with the picture on the left and their controls on the right.
 
 Home lists every tool by category, over a soft colour wash. ⋮ → Color palette (Midnight, Amethyst, Lagoon, Moss,
 Ember, Rosewood or Graphite) sets that wash, the app's accent colour (Midnight keeps Samsung's blue) and the app icon. The bottom tab bar (Media, Files, Images, Device, Misc) works as filters:
-tap a tab to show only its tools, tap it again to see everything. Search grows out of the tab bar itself into a
+tap a tab to show only its tools, tap it again to see everything. Long-press a tool to pin it: pinned tools come first,
+under "Pinned", in the order you pinned them. Search grows out of the tab bar itself into a
 frosted bar above the keyboard.
 
 Built for the Galaxy S24 Ultra (One UI 8.5, Android 16). It runs on Android 10 and newer (arm64).
@@ -68,7 +69,7 @@ Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
 - **Spacer**: an invisible, untappable widget of any size (1×1 and up) for keeping space empty.
 
 Everything the app creates is saved in **Internal Storage/Good Utilities/** (Music, Videos, Audio, Pictures, Documents, APKs, Icons).
-If the app ever crashes, About → Crash log keeps the details so they can be shared.
+If the app ever crashes, About → ⓘ → Crash log keeps the details so they can be shared.
 
 ## Support
 
@@ -77,7 +78,7 @@ Good Utilities is free, with no ads and no accounts. If it's useful to you, you 
 
 ## Feedback
 
-Found a bug or have an idea? Join the [Good Utilities Discord](https://discord.gg/SWw2ZNF95) (also in the app: About › Feedback).
+Found a bug or have an idea? Join the [Good Utilities Discord](https://discord.gg/SWw2ZNF95) (also in the app: About › Send feedback on Discord).
 
 ## Future plans
 

@@ -1294,6 +1294,13 @@
     <string name="about_discord_summary">Hata bildirin, fikir paylaşın ve yardım alın</string>
     <string name="home_color_palette">Renk paleti</string>
     <string name="home_color_palette_summary">Arka plan, vurgu rengi ve uygulama simgesi bunu izler.</string>
+    <string name="home_pinned">Sabitlenenler</string>
+    <string name="home_pinned_toast">En üste sabitlendi</string>
+    <string name="home_unpinned_toast">Sabitleme kaldırıldı</string>
+    <string name="about_support_on_kofi">Beni Ko-fi\'de destekle</string>
+    <string name="about_send_feedback">Discord\'da geri bildirim gönder</string>
+    <string name="about_meet_developers">Geliştiricilerle tanışın</string>
+    <string name="about_details">Ayrıntılar</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

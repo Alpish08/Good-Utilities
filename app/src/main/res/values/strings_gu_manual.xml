@@ -172,4 +172,11 @@
     <string name="about_discord_summary">Report bugs, share ideas and get help</string>
     <string name="home_color_palette">Color palette</string>
     <string name="home_color_palette_summary">The background, the accent color and the app icon follow it.</string>
+    <string name="home_pinned">Pinned</string>
+    <string name="home_pinned_toast">Pinned to the top</string>
+    <string name="home_unpinned_toast">Unpinned</string>
+    <string name="about_support_on_kofi">Support me on Ko-fi</string>
+    <string name="about_send_feedback">Send feedback on Discord</string>
+    <string name="about_meet_developers">Meet the developers</string>
+    <string name="about_details">Details</string>
 </resources>

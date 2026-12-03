@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.6 — 2026-12-03
+- **Pinned tools**: on Home, long-press a tool to pin it. Pinned tools come first, under "Pinned", in the order you pinned them (they leave their own group there; the tabs still list everything). Long-press again to unpin.
+- **About**, like Samsung's own apps: the icon, name and version, with Support me on Ko-fi, Send feedback on Discord and Meet the developers at the bottom (side by side with the name in landscape). The ⓘ at the top opens Details: the crash log and the open-source credits.
+- Section labels sit closer to their cards, as in Samsung's apps.
+- Fixed: a short page that folds its title (Music downloader after a cold start, Developers) could show neither title, or leave the back button at the open position under a folded title.
+- Selection mode: the All check is a little smaller over "All" and grows back on the floating chip, and the chip's count now matches the "N selected" title exactly.
+
 ## 4.5 — 2026-12-03
 - **Color palette** (Home › ⋮, was Background): besides the Home background, the palette now colours the app's accent (switches, checks, blue text, buttons, sliders, dice) and the app icon. Midnight keeps Samsung's own blue.
 - App icon: the OneDark 3D 9-dot icon, with its creator's permission, recoloured for each palette: Midnight blue, Amethyst violet, Lagoon teal, Moss green, Ember amber, Rosewood rose, Graphite gray. One UI Home swaps it when you change palettes (it may move to the end of the Apps screen).

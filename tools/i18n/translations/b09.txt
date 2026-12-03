@@ -63,3 +63,10 @@ about_join_discord | Rejoindre le Discord | Discord'a katıl
 about_discord_summary | Signalez des bugs, proposez des idées et obtenez de l'aide | Hata bildirin, fikir paylaşın ve yardım alın
 home_color_palette | Palette de couleurs | Renk paleti
 home_color_palette_summary | L'arrière-plan, la couleur d'accentuation et l'icône de l'appli suivent ce choix. | Arka plan, vurgu rengi ve uygulama simgesi bunu izler.
+home_pinned | Épinglés | Sabitlenenler
+home_pinned_toast | Épinglé en haut | En üste sabitlendi
+home_unpinned_toast | Désépinglé | Sabitleme kaldırıldı
+about_support_on_kofi | Me soutenir sur Ko-fi | Beni Ko-fi'de destekle
+about_send_feedback | Envoyer un avis sur Discord | Discord'da geri bildirim gönder
+about_meet_developers | Découvrir les développeurs | Geliştiricilerle tanışın
+about_details | Détails | Ayrıntılar

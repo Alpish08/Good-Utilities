@@ -303,7 +303,9 @@ fun OneUiScaffold(
             // Also when the list changes under a still header (e.g. search results replacing a long list).
             snapshotFlow {
                 val off = listState.firstVisibleItemScrollOffset
-                !listState.isScrollInProgress && listState.firstVisibleItemIndex == 0 && off > 0 && off < rangePx
+                // canScrollForward too, so a header left half-way while a short list had no bottom room yet still
+                // snaps once that room comes back.
+                !listState.isScrollInProgress && listState.firstVisibleItemIndex == 0 && off > 0 && off < rangePx && listState.canScrollForward
             }.collect { mid ->
                 if (!mid) return@collect
                 kotlinx.coroutines.delay(16) // one frame, so a list that just changed can lay out its bottom filler
@@ -359,13 +361,20 @@ fun OneUiScaffold(
         }
         // A page that starts folded but is too short to scroll that far on its first frame (the bottom room above is
         // only added once it has been measured): fold it as soon as the room is there, unless you've already scrolled.
+        // It stays pending until you touch the list: on a cold start the contents can still change (Music downloader's
+        // engine card), which briefly drops that room and pushes the list back to a half-folded header with neither
+        // title showing, so every new filler folds it again.
         if (!expandedTitle) {
             var foldPending by remember(listState) { mutableStateOf(true) }
-            LaunchedEffect(listState, fillerPx, rangePx) {
+            LaunchedEffect(listState) {
+                listState.interactionSource.interactions.collect {
+                    if (it is androidx.compose.foundation.interaction.DragInteraction.Start) foldPending = false
+                }
+            }
+            LaunchedEffect(listState, fillerPx, rangePx, foldPending) {
                 if (!foldPending || rangePx <= 0f) return@LaunchedEffect
-                if (listState.isScrollInProgress || listState.firstVisibleItemIndex != 0) { foldPending = false; return@LaunchedEffect }
+                if (listState.firstVisibleItemIndex != 0) { foldPending = false; return@LaunchedEffect }
                 if (listState.firstVisibleItemScrollOffset < rangePx.roundToInt()) listState.scrollToItem(0, rangePx.roundToInt())
-                if (listState.firstVisibleItemScrollOffset >= rangePx.roundToInt() - 1) foldPending = false
             }
         }
         // Pinned toolbar (Home): when everything fits below the folded title, the list stops right there instead of
@@ -450,7 +459,9 @@ fun OneUiScaffold(
                 title = if (expanded) "" else shownTitle, onBack = onBack,
                 actions = if (selection != null) ({ SelectionCancel(selection.onCancel) }) else actions,
                 leading = selection?.let { s -> { SelectAllCheck(s.allSelected, s.count, s.onToggleAll) } },
-                modifier = if (expanded) Modifier.graphicsLayer { translationY = rangePx - headerScroll } else Modifier,
+                // Placed with a layout offset, not a layer translation: on a short page that folds itself the toolbar's layer
+                // could keep its last-drawn spot (back button left at the open position under a folded title).
+                modifier = if (expanded) Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (rangePx - headerScroll).roundToInt()) } else Modifier,
             )
         }
 
@@ -777,10 +788,20 @@ fun RoundCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 fun LazyListScope.card(key: Any, content: @Composable ColumnScope.() -> Unit) =
     item(key = key) { RoundCard(content = content) }
 
+/**
+ * Samsung's section labels sit close to their card (about 10 dp from the label's baseline to the card, Samsung Music
+ * settings): the label takes 8 dp less room below, so the card's own top margin brings it that much nearer.
+ */
+fun Modifier.labelHugsCard(): Modifier = layout { m, cs ->
+    val p = m.measure(cs)
+    layout(p.width, (p.height - SectionLabelPull.roundToPx()).coerceAtLeast(0)) { p.placeRelative(0, 0) }
+}
+private val SectionLabelPull = 8.dp
+
 fun LazyListScope.sectionLabel(text: String, key: Any = "label-$text", trailing: (@Composable () -> Unit)? = null) =
     item(key = key) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 14.dp, bottom = 0.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 14.dp, bottom = 0.dp).labelHugsCard(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = OneUi.colors.textSecondary, modifier = Modifier.weight(1f))
@@ -1836,16 +1857,23 @@ private fun SelectAllCheck(all: Boolean, count: Int, onToggle: () -> Unit) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 // Over the page: the circle a little above centre with "All" under it. On the chip the label fades
                 // and the circle settles into the chip's centre line.
-                RoundCheck(all, Modifier.size(22.dp).graphicsLayer { translationY = (1f - chip()) * -3.dp.toPx() })
+                // A touch smaller over "All" (≈19 dp, scaled about its own centre), full size on the chip.
+                RoundCheck(all, Modifier.size(22.dp).graphicsLayer {
+                    translationY = (1f - chip()) * -3.dp.toPx()
+                    val s = 0.86f + 0.14f * chip(); scaleX = s; scaleY = s
+                })
                 Text(
                     t(R.string.ui_all), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = c.text,
                     modifier = Modifier.graphicsLayer { translationY = 17.dp.toPx(); alpha = 1f - chip() },
                 )
             }
-            // The count slides out of the chip's right side as it forms.
+            // The count slides out of the chip's right side as it forms, the same size, weight and spot as the
+            // folded title's number (35 sp ExtraBold scaled to 0.6, starting 66 dp in; this slot ends at 65 dp), so
+            // the title's "2" stays put as the rest of "2 selected" fades.
             Text(
-                "$count", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1,
+                "$count", fontSize = 21.sp, lineHeight = 24.6.sp, fontWeight = FontWeight.ExtraBold, color = c.text, maxLines = 1,
                 modifier = Modifier
+                    .padding(start = 1.dp)
                     .layout { m, cs ->
                         val p = m.measure(cs.copy(minWidth = 0))
                         val w = (p.width * chip()).roundToInt()

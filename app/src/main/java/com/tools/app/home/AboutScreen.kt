@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
@@ -32,7 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.tools.app.R
@@ -46,117 +55,156 @@ import com.tools.app.ui.theme.OneUi
 
 private data class Credit(val name: String, val role: String, val url: String, val image: Int? = null, val imageBg: Color = Color.Transparent)
 
-/** Samsung-style "About" page: app identity in the top 40%, details in cards below. */
+private fun developers() = listOf(
+    Credit("Alpish08", t(R.string.about_developer_github), "https://github.com/Alpish08", R.drawable.avatar_alpish08),
+    Credit("Claude", t(R.string.about_developer_ai_by_anthropic), "https://claude.ai", R.drawable.ic_claude, Color(0xFFF5F4EE)),
+)
+
+private fun libraries() = listOf(
+    Credit("yt-dlp", t(R.string.home_music_downloader), "https://github.com/yt-dlp/yt-dlp"),
+    Credit("FFmpeg", t(R.string.about_audio_conversion_merging_and_trimming), "https://ffmpeg.org"),
+    Credit("Google ML Kit", t(R.string.home_background_remover), "https://developers.google.com/ml-kit/vision/subject-segmentation"),
+    Credit("ARSCLib", t(R.string.about_apk_merging), "https://github.com/REAndroid/ARSCLib"),
+    Credit("ZXing", t(R.string.about_qr_codes), "https://github.com/zxing/zxing"),
+    Credit("Shizuku", t(R.string.about_shizuku_role), "https://github.com/RikkaApps/Shizuku"),
+    Credit("JMdict (EDRDG), CC BY-SA 4.0", t(R.string.about_japanese_dictionary), "https://www.edrdg.org/jmdict/j_jmdict.html"),
+    Credit("jmdict-simplified", t(R.string.about_jmdict_as_json), "https://github.com/scriptin/jmdict-simplified"),
+    Credit("Kuromoji", t(R.string.about_japanese_word_splitting_ipadic), "https://github.com/atilika/kuromoji"),
+    Credit("ML Kit", t(R.string.about_japanese_text_recognition_and_translat), "https://developers.google.com/ml-kit"),
+)
+
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+private fun opener(): (String) -> Unit {
+    val context = LocalContext.current
+    return { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/**
+ * Samsung's About page (Samsung Music, Samsung Internet): the app's name and version near the top, an empty middle,
+ * and grey pill buttons stacked at the bottom, all as wide as the widest. The ⓘ at the top opens [AboutDetailsScreen].
+ */
+@Composable
+fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit, onDevelopers: () -> Unit) {
     val context = LocalContext.current
     val c = OneUi.colors
-    val icon = remember { context.packageManager.getApplicationIcon(context.packageName).toBitmap(256, 256).asImageBitmap() }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-    var crashes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(com.tools.app.CrashLog.count(context)) }
-    val open = { url: String -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-
-    val developers = listOf(
-        Credit("Alpish08", t(R.string.about_developer_github), "https://github.com/Alpish08", R.drawable.avatar_alpish08),
-        Credit("Claude", t(R.string.about_developer_ai_by_anthropic), "https://claude.ai", R.drawable.ic_claude, Color(0xFFF5F4EE)),
-    )
-    val libraries = listOf(
-        Credit("yt-dlp", t(R.string.home_music_downloader), "https://github.com/yt-dlp/yt-dlp"),
-        Credit("FFmpeg", t(R.string.about_audio_conversion_merging_and_trimming), "https://ffmpeg.org"),
-        Credit("Google ML Kit", t(R.string.home_background_remover), "https://developers.google.com/ml-kit/vision/subject-segmentation"),
-        Credit("ARSCLib", t(R.string.about_apk_merging), "https://github.com/REAndroid/ARSCLib"),
-        Credit("ZXing", t(R.string.about_qr_codes), "https://github.com/zxing/zxing"),
-        Credit("Shizuku", t(R.string.about_shizuku_role), "https://github.com/RikkaApps/Shizuku"),
-        Credit("JMdict (EDRDG), CC BY-SA 4.0", t(R.string.about_japanese_dictionary), "https://www.edrdg.org/jmdict/j_jmdict.html"),
-        Credit("jmdict-simplified", t(R.string.about_jmdict_as_json), "https://github.com/scriptin/jmdict-simplified"),
-        Credit("Kuromoji", t(R.string.about_japanese_word_splitting_ipadic), "https://github.com/atilika/kuromoji"),
-        Credit("ML Kit", t(R.string.about_japanese_text_recognition_and_translat), "https://developers.google.com/ml-kit"),
-    )
-
-    // The app's icon, name, version and line.
-    val header: @Composable (Modifier) -> Unit = { m ->
-                    Column(
-                        m.padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 28.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Image(icon, null, Modifier.size(88.dp))
-                        Text(context.getString(R.string.app_name), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(top = 16.dp))
-                        Text(t(R.string.about_version, version), fontSize = 15.sp, color = c.textSecondary, modifier = Modifier.padding(top = 6.dp))
-                        Text(
-                            t(R.string.about_a_personal_toolbox_for_one_ui), fontSize = 14.sp, color = c.textSecondary,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-    }
-    val sections: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-                sectionLabel(t(R.string.about_developers))
-                cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
-                    ListRow(
-                        d.name, summary = d.role,
-                        leading = { Avatar(d.image!!, d.imageBg) },
-                        trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
-                        onClick = { open(d.url) },
-                    )
-                }
-                // Bug reports and ideas: the Good Utilities Discord.
-                sectionLabel(t(R.string.about_feedback))
-                cardList(listOf(Unit), key = { "discord" }) {
-                    ListRow(
-                        t(R.string.about_join_discord), summary = t(R.string.about_discord_summary),
-                        trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
-                        onClick = { open("https://discord.gg/SWw2ZNF95") },
-                    )
-                }
-                sectionLabel(t(R.string.about_support))
-                cardList(listOf(Unit), key = { "ko-fi" }) {
-                    ListRow(
-                        t(R.string.about_buy_me_a_coffee), summary = t(R.string.about_support_good_utilities_on_ko_fi),
-                        trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
-                        onClick = { open("https://ko-fi.com/Alpish08") },
-                    )
-                }
-                sectionLabel(t(R.string.about_diagnostics))
-                cardList(listOf(Unit), key = { "crash-log" }) {
-                    val n = crashes
-                    ListRow(
-                        t(R.string.about_crash_log),
-                        summary = if (n == 0) t(R.string.about_no_crashes_recorded)
-                        else tp(R.plurals.about_crashes, n, n, com.tools.app.CrashLog.lastTime(context)),
-                        trailing = if (n == 0) null else ({
-                            Text(
-                                t(R.string.about_clear), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(CircleShape).clickable { com.tools.app.CrashLog.clear(context); crashes = 0 }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                            )
-                        }),
-                        onClick = if (n == 0) null else ({ com.tools.app.CrashLog.share(context) }),
-                    )
-                }
-                sectionLabel(t(R.string.about_open_source))
-                cardList(libraries, key = { "lib-" + it.name }) { l ->
-                    ListRow(l.name, summary = l.role, onClick = { open(l.url) })
-                }
-                item { Spacer(Modifier.height(24.dp)) }
-    }
-
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    if (wide) {
-        // Landscape, like Compressor: the app's header on the left, the cards scrolling on the right.
-        ToolPage(t(R.string.home_about), onBack, expandable = false) {
-            androidx.compose.foundation.layout.Row(Modifier.weight(1f).fillMaxWidth()) {
-                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    header(Modifier.fillMaxWidth())
-                }
-                val list = androidx.compose.foundation.lazy.rememberLazyListState()
-                LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxHeight().fadingEdges(list), content = sections)
+    val icon = remember { context.packageManager.getApplicationIcon(context.packageName).toBitmap(256, 256).asImageBitmap() }
+    val open = opener()
+    ToolPage("", onBack, actions = { com.tools.app.ui.ToolbarIcon(OneUiIcons.Info, t(R.string.about_details), onDetails) }, expandable = false) {
+        val identity: @Composable (Dp) -> Unit = { iconSize ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(icon, null, Modifier.size(iconSize))
+                Text(
+                    context.getString(R.string.app_name), fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold,
+                    color = c.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 18.dp),
+                )
+                Text(
+                    t(R.string.about_version, version), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.textSecondary,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
         }
-    } else {
-        // No big title (the app's own header is the page's title); the back button floats once you scroll.
-        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_about), onBack = onBack, expandable = false) {
-            item(key = "header") { header(Modifier.fillMaxWidth()) }
-            sections()
+        val pills: @Composable () -> Unit = {
+            Column(
+                Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 240.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                AboutPill(t(R.string.about_support_on_kofi)) { open("https://ko-fi.com/Alpish08") }
+                AboutPill(t(R.string.about_send_feedback)) { open("https://discord.gg/SWw2ZNF95") }
+                AboutPill(t(R.string.about_meet_developers), onDevelopers)
+            }
+        }
+        val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (wide) {
+            // Landscape, like Samsung Internet's: the app on the left half, the pills on the right, both centred on the
+            // same line (the screen's middle, so the toolbar above doesn't push them down).
+            androidx.compose.foundation.layout.Row(
+                Modifier.weight(1f).fillMaxWidth().padding(bottom = 64.dp)
+                    .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { identity(64.dp) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { pills() }
+            }
+        } else {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(32.dp))
+                identity(88.dp)
+                Spacer(Modifier.weight(1f))
+                pills()
+                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.windowInsetsBottomHeight(androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars))
+            }
+        }
+    }
+}
+
+/** One of About's grey pills: bold label, and the press shrinks it like One UI's buttons. */
+@Composable
+private fun AboutPill(text: String, onClick: () -> Unit) {
+    val c = OneUi.colors
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val scale by com.tools.app.ui.pressScale(source, true, to = 0.961f)
+    Box(
+        Modifier.fillMaxWidth().height(52.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape).background(c.tonal)
+            .clickable(source, androidx.compose.foundation.LocalIndication.current, onClick = onClick)
+            .padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontSize = 15.6.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1)
+    }
+}
+
+/** About › ⓘ: the crash log and the open-source credits. */
+@Composable
+fun AboutDetailsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val c = OneUi.colors
+    var crashes by remember { androidx.compose.runtime.mutableIntStateOf(com.tools.app.CrashLog.count(context)) }
+    val open = opener()
+    val libraries = libraries()
+    com.tools.app.ui.OneUiScaffold(title = t(R.string.about_details), onBack = onBack) {
+        sectionLabel(t(R.string.about_diagnostics))
+        cardList(listOf(Unit), key = { "crash-log" }) {
+            val n = crashes
+            ListRow(
+                t(R.string.about_crash_log),
+                summary = if (n == 0) t(R.string.about_no_crashes_recorded)
+                else tp(R.plurals.about_crashes, n, n, com.tools.app.CrashLog.lastTime(context)),
+                trailing = if (n == 0) null else ({
+                    Text(
+                        t(R.string.about_clear), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(CircleShape).clickable { com.tools.app.CrashLog.clear(context); crashes = 0 }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }),
+                onClick = if (n == 0) null else ({ com.tools.app.CrashLog.share(context) }),
+            )
+        }
+        sectionLabel(t(R.string.about_open_source))
+        cardList(libraries, key = { "lib-" + it.name }) { l ->
+            ListRow(l.name, summary = l.role, onClick = { open(l.url) })
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+/** About › Developers. */
+@Composable
+fun AboutDevelopersScreen(onBack: () -> Unit) {
+    val c = OneUi.colors
+    val open = opener()
+    val developers = developers()
+    com.tools.app.ui.OneUiScaffold(title = t(R.string.about_developers), onBack = onBack) {
+        cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
+            ListRow(
+                d.name, summary = d.role,
+                leading = { Avatar(d.image!!, d.imageBg) },
+                trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
+                onClick = { open(d.url) },
+            )
         }
     }
 }

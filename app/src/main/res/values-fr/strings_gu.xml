@@ -1294,6 +1294,13 @@
     <string name="about_discord_summary">Signalez des bugs, proposez des idées et obtenez de l\'aide</string>
     <string name="home_color_palette">Palette de couleurs</string>
     <string name="home_color_palette_summary">L\'arrière-plan, la couleur d\'accentuation et l\'icône de l\'appli suivent ce choix.</string>
+    <string name="home_pinned">Épinglés</string>
+    <string name="home_pinned_toast">Épinglé en haut</string>
+    <string name="home_unpinned_toast">Désépinglé</string>
+    <string name="about_support_on_kofi">Me soutenir sur Ko-fi</string>
+    <string name="about_send_feedback">Envoyer un avis sur Discord</string>
+    <string name="about_meet_developers">Découvrir les développeurs</string>
+    <string name="about_details">Détails</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>
