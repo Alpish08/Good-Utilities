@@ -1301,6 +1301,12 @@
     <string name="about_send_feedback">Envoyer un avis sur Discord</string>
     <string name="about_get_updates_github">Mises à jour sur GitHub</string>
     <string name="about_details">Détails</string>
+    <string name="home_tip_pin_title">Épinglez vos outils favoris</string>
+    <string name="home_tip_pin_text">Appuyez longuement sur un outil pour l\'épingler. Les outils épinglés s\'affichent en premier, sous « Épinglés », dans l\'ordre où vous les avez épinglés. Appuyez longuement à nouveau pour le désépingler.</string>
+    <string name="home_tip_tabs_title">Les onglets filtrent la liste</string>
+    <string name="home_tip_tabs_text">Touchez un onglet en bas pour n\'afficher que ses outils, puis touchez-le à nouveau pour tout revoir. Dans un onglet, les outils gardent leur ordre habituel ; les outils épinglés ne passent en tête que dans la liste complète.</string>
+    <string name="home_tip_search_title">Recherche</string>
+    <string name="home_tip_search_text">Touchez la loupe pour trouver un outil par son nom ou par ce qu\'il fait.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

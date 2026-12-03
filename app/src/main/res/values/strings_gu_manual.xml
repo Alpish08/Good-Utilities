@@ -179,4 +179,10 @@
     <string name="about_send_feedback">Send feedback on Discord</string>
     <string name="about_get_updates_github">Get updates on GitHub</string>
     <string name="about_details">Details</string>
+    <string name="home_tip_pin_title">Pin your favorite tools</string>
+    <string name="home_tip_pin_text">Long-press a tool to pin it. Pinned tools come first, under \"Pinned\", in the order you pinned them. Long-press again to unpin.</string>
+    <string name="home_tip_tabs_title">Tabs filter the list</string>
+    <string name="home_tip_tabs_text">Tap a tab at the bottom to show only its tools, and tap it again to see everything. Inside a tab, tools stay in their usual order; pinned tools only lead the full list.</string>
+    <string name="home_tip_search_title">Search</string>
+    <string name="home_tip_search_text">Tap the magnifier to find a tool by its name or by what it does.</string>
 </resources>

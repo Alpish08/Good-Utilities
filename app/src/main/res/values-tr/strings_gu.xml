@@ -1301,6 +1301,12 @@
     <string name="about_send_feedback">Discord\'da geri bildirim gönder</string>
     <string name="about_get_updates_github">GitHub\'dan güncellemeleri al</string>
     <string name="about_details">Ayrıntılar</string>
+    <string name="home_tip_pin_title">Sık kullandığınız araçları sabitleyin</string>
+    <string name="home_tip_pin_text">Sabitlemek için bir araca uzun basın. Sabitlenen araçlar, sabitlediğiniz sırayla \"Sabitlenenler\" altında en üstte görünür. Sabitlemeyi kaldırmak için yeniden uzun basın.</string>
+    <string name="home_tip_tabs_title">Sekmeler listeyi filtreler</string>
+    <string name="home_tip_tabs_text">Yalnızca o sekmenin araçlarını görmek için alttaki bir sekmeye dokunun, hepsini yeniden görmek için tekrar dokunun. Sekmelerde araçlar her zamanki sıralarında kalır; sabitlenen araçlar yalnızca tam listede en üstte yer alır.</string>
+    <string name="home_tip_search_title">Arama</string>
+    <string name="home_tip_search_text">Bir aracı adıyla ya da ne yaptığıyla bulmak için büyütece dokunun.</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

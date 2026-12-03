@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.6.2 — 2026-12-03
+- Home: ⋮ › **Tips** explains pinning (long-press a tool), how the tabs filter the list, and search.
+
 ## 4.6.1 — 2026-12-03
 - About: the third button is now **Get updates on GitHub** (the latest release); the developers moved to the top of the ⓘ page, above Diagnostics and Open source. The name and the ⓘ are a little smaller, like Samsung Music's.
 

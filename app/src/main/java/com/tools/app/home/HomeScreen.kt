@@ -244,7 +244,11 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         fadeUnderBottomBar = true,
         actions = {
             com.tools.app.ui.ToolbarIcon(com.tools.app.ui.OneUiIcons.Search, t(R.string.home_search)) { searching = true }
-            OverflowMenu(listOf(t(R.string.home_color_palette) to { choosingGlow = true }, t(R.string.home_about) to { open(Route.About) }))
+            OverflowMenu(listOf(
+                t(R.string.home_color_palette) to { choosingGlow = true },
+                com.tools.app.ui.tipsItem(homeTips()),
+                t(R.string.home_about) to { open(Route.About) },
+            ))
         },
         bottomBar = {
             // The two bars cross-fade in place. Faded per draw (not through an offscreen layer), so the bars,
@@ -349,6 +353,12 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     }
     }
 }
+
+private fun homeTips() = listOf(
+    com.tools.app.ui.Tip(t(R.string.home_tip_pin_title), t(R.string.home_tip_pin_text)),
+    com.tools.app.ui.Tip(t(R.string.home_tip_tabs_title), t(R.string.home_tip_tabs_text)),
+    com.tools.app.ui.Tip(t(R.string.home_tip_search_title), t(R.string.home_tip_search_text)),
+)
 
 /** Home → Background: the glow choices, applied live behind this dialog. */
 @Composable
