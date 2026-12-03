@@ -1,5 +1,6 @@
 package com.tools.app.iconmaker
 
+import com.tools.app.ui.popupOption
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.content.Context
@@ -291,8 +292,7 @@ fun IconMakerScreen(onBack: () -> Unit) {
     if (choosingPack) OneUiDialog(t(R.string.icon_icon_pack), { choosingPack = false }, buttons = listOf(t(R.string.ui_cancel) to { choosingPack = false })) {
         packs.orEmpty().forEach { ip ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .clickable { if (ip.pkg != pack) { pack = ip.pkg; baseName = null }; choosingPack = false }
+                Modifier.fillMaxWidth().popupOption { if (ip.pkg != pack) { pack = ip.pkg; baseName = null }; choosingPack = false }
                     .padding(horizontal = 6.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

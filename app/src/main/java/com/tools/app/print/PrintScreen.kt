@@ -1,5 +1,7 @@
 package com.tools.app.print
 
+import com.tools.app.ui.popupOption
+import com.tools.app.ui.popupScroll
 import com.tools.app.ui.tp
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -371,12 +373,11 @@ private fun Options(doc: DocState, selected: Set<Int>, opts: PrintOptions, caps:
 
     if (paperDialog) {
         OneUiDialog(t(R.string.print_paper_size), { paperDialog = false }, listOf(t(R.string.ui_close) to { paperDialog = false })) {
-            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.popupScroll(380.dp)) {
                 papers.forEach { p ->
                     val ready = caps?.mediaReady?.contains(p.id) == true
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                            .clickable { PrintSession.setOptions { it.copy(media = p.id) }; paperDialog = false }
+                        Modifier.fillMaxWidth().popupOption(RoundedCornerShape(16.dp)) { PrintSession.setOptions { it.copy(media = p.id) }; paperDialog = false }
                             .padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -508,7 +509,7 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
     }
     val context = LocalContext.current
     OneUiDialog(t(R.string.print_printers), onClose, listOf(t(R.string.ui_close) to onClose)) {
-        Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.popupScroll(400.dp)) {
             current.address?.let { a ->
                 if (found.none { it.address == a }) PrinterRow(
                     current.model.ifBlank { current.name.ifBlank { a.host } }, a.host + (if (current.error != null) t(R.string.print_not_reachable) else ""), true,
@@ -535,7 +536,7 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
             }
             Text(
                 t(R.string.print_add_printer_by_ip_address), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { adding = true }.padding(vertical = 14.dp, horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth().popupOption(RoundedCornerShape(16.dp)) { adding = true }.padding(vertical = 14.dp, horizontal = 4.dp),
             )
         }
     }
@@ -545,7 +546,7 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
 private fun PrinterRow(title: String, summary: String, selected: Boolean, onClick: () -> Unit) {
     val c = OneUi.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().popupOption(RoundedCornerShape(16.dp), onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioDot(selected)

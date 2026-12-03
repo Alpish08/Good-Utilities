@@ -1,5 +1,8 @@
 package com.tools.app.reader
 
+import com.tools.app.ui.popupOption
+import com.tools.app.ui.reachOut
+import com.tools.app.ui.fadingEdges
 import com.tools.app.ui.sharpTick
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -423,11 +426,15 @@ internal fun PdfViewer(
                 }
             }
             Dlg.Contents -> OneUiDialog(t(R.string.reader_contents), { dialog = null }, listOf(t(R.string.ui_close) to { dialog = null })) {
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                val outlineList = androidx.compose.foundation.lazy.rememberLazyListState()
+                androidx.compose.foundation.lazy.LazyColumn(
+                    Modifier.reachOut(com.tools.app.ui.PopupOptionReach).heightIn(max = 420.dp).fadingEdges(outlineList), state = outlineList,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = com.tools.app.ui.PopupOptionReach),
+                ) {
                     items(outline.size) { i ->
                         val e = outline[i]
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { jump = Jump(e.page); dialog = null }
+                            Modifier.fillMaxWidth().popupOption { jump = Jump(e.page); dialog = null }
                                 .padding(start = (8 + e.level * 16).dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

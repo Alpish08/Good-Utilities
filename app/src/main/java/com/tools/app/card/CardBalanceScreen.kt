@@ -1,5 +1,6 @@
 package com.tools.app.card
 
+import com.tools.app.ui.popupOption
 import com.tools.app.R
 import com.tools.app.ui.t
 import androidx.compose.foundation.background
@@ -275,7 +276,7 @@ fun CardBalanceScreen(onBack: () -> Unit) {
         Dialog.Switch -> OneUiDialog(t(R.string.card_switch_card), { dialog = null }, buttons = listOf(t(R.string.ui_cancel) to { dialog = null })) {
             state.cards.forEach { k ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { CardStore.switchTo(context, k.id); dialog = null }
+                    Modifier.fillMaxWidth().popupOption { CardStore.switchTo(context, k.id); dialog = null }
                         .padding(horizontal = 6.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

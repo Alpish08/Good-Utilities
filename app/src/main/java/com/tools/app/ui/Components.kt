@@ -1019,36 +1019,72 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
     )
 }
 
+/**
+ * One UI's selection check, measured from Reminder (120 fps recording): the outline gives way to a blue disc that
+ * fades in within ~50 ms while growing from 85 %, and the tick, a cutout through the disc (whatever is behind shows
+ * through it), draws itself left to right in ~190 ms, short arm first. Unchecking retracts the tick right to left
+ * (~100 ms), then the disc fades back into the outline.
+ */
 @Composable
 fun RoundCheck(checked: Boolean, modifier: Modifier = Modifier) {
     val c = OneUi.colors
-    // One UI's check: the blue fills out from the centre with a little bounce while the tick pops in; unchecking
-    // runs it back, the outline returning as the fill shrinks.
-    val p by animateFloatAsState(
-        if (checked) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f),
-        label = "check",
-    )
+    val fill = remember { androidx.compose.animation.core.Animatable(if (checked) 1f else 0f) }
+    val grow = remember { androidx.compose.animation.core.Animatable(1f) }
+    val tick = remember { androidx.compose.animation.core.Animatable(if (checked) 1f else 0f) }
+    LaunchedEffect(checked) {
+        if (checked) {
+            if (fill.value == 0f) grow.snapTo(0.85f)
+            launch { fill.animateTo(1f, tween(60)) }
+            launch { grow.animateTo(1f, tween(260, easing = OneUiEasing)) }
+            tick.animateTo(1f, tween(190, delayMillis = 15, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+        } else {
+            tick.animateTo(0f, tween(100, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+            fill.animateTo(0f, tween(80))
+        }
+    }
     val ring = c.textSecondary.copy(alpha = 0.7f)
     Box(
         modifier
             .size(20.dp)
+            // Offscreen, so the tick can be cut out of the disc.
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawBehind {
-                val r = size.minDimension / 2f
+                val d = size.minDimension
+                val r = d / 2f
                 val stroke = 1.3.dp.toPx()
-                drawCircle(ring.copy(alpha = ring.alpha * (1f - p).coerceIn(0f, 1f)), r - stroke / 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                if (p > 0f) drawCircle(c.accent, r * p.coerceAtMost(1.08f))
+                val f = fill.value
+                // The outline is gone by the time the disc is half in (Reminder drops it at once when checking).
+                val ringA = if (checked) (1f - f * 2f).coerceAtLeast(0f) else 1f - f
+                if (ringA > 0f) drawCircle(ring.copy(alpha = ring.alpha * ringA), r - stroke / 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                if (f <= 0f) return@drawBehind
+                drawCircle(c.accent.copy(alpha = c.accent.alpha * f), r * grow.value)
+                val k = tick.value
+                if (k <= 0f) return@drawBehind
+                // Reminder's tick, as fractions of the disc's diameter from its centre.
+                val s = d * grow.value
+                val o = center
+                fun pt(x: Float, y: Float) = Offset(o.x + x * s, o.y + y * s)
+                val start = pt(-0.256f, -0.05f); val corner = pt(-0.05f, 0.147f); val end = pt(0.254f, -0.139f)
+                val a = (corner - start).getDistance(); val b = (end - corner).getDistance()
+                val drawn = k * (a + b)
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(start.x, start.y)
+                    if (drawn <= a) {
+                        val q = start + (corner - start) * (drawn / a); lineTo(q.x, q.y)
+                    } else {
+                        lineTo(corner.x, corner.y)
+                        val q = corner + (end - corner) * ((drawn - a) / b); lineTo(q.x, q.y)
+                    }
+                }
+                drawPath(
+                    path, Color.Black,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = s * 0.089f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                    ),
+                    blendMode = BlendMode.Clear,
+                )
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            OneUiIcons.Check, null, tint = c.onAccent,
-            modifier = Modifier.size(14.dp).graphicsLayer {
-                val t = ((p - 0.25f) / 0.75f).coerceIn(0f, 1.15f)
-                scaleX = t; scaleY = t; alpha = t.coerceIn(0f, 1f)
-            },
-        )
-    }
+    )
 }
 
 @Composable
@@ -1756,6 +1792,40 @@ fun OneUiDialog(
     }
 }
 
+/** How far a popup option's press highlight reaches past the row on each side (into the popup's 24 dp margin). */
+internal val PopupOptionReach = 8.dp
+
+/** Lays this out [reach] wider on each side than it's given, without moving its neighbours. */
+fun Modifier.reachOut(reach: Dp): Modifier = layout { m, cs ->
+    val e = reach.roundToPx()
+    val p = m.measure(cs.copy(minWidth = cs.minWidth + 2 * e, maxWidth = if (cs.hasBoundedWidth) cs.maxWidth + 2 * e else cs.maxWidth))
+    layout((p.width - 2 * e).coerceAtLeast(0), p.height) { p.placeRelative(-e, 0) }
+}
+
+/**
+ * A tappable option inside a [OneUiDialog] (Color palette, Paper size, Switch card…): its highlight reaches a little past
+ * the row's content on both sides, and pressing shrinks the highlight and the content together, like the popup's bottom
+ * buttons and the ⋮ menu's items. The content stays where it was.
+ */
+fun Modifier.popupOption(shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp), enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    val scale by pressScale(source, enabled, to = 0.961f)
+    this.reachOut(PopupOptionReach)
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .clip(shape)
+        .clickable(source, LocalIndication.current, enabled = enabled, onClick = onClick)
+        .padding(horizontal = PopupOptionReach)
+}
+
+/**
+ * A popup's own scrolling list (Paper size, Printers, Contents, Tips), at most [maxHeight] tall: it fades at the top and
+ * bottom while there's more to scroll, and leaves room for [popupOption]'s wider highlights.
+ */
+fun Modifier.popupScroll(maxHeight: Dp): Modifier = composed {
+    val state = androidx.compose.foundation.rememberScrollState()
+    this.reachOut(PopupOptionReach).heightIn(max = maxHeight).fadingEdges(state).verticalScroll(state).padding(horizontal = PopupOptionReach)
+}
+
 /**
  * Fling behaviour for a page with a big title: a fling toward the top that starts below the folded title (header item
  * scrolled past [foldedPx]) stops exactly there, like Samsung Settings. Flings that start higher, flings down and
@@ -1997,7 +2067,7 @@ fun TipsMenu(tips: List<Tip>) = OverflowMenu(listOf(tipsItem(tips)))
 private fun TipsDialog(tips: List<Tip>, onDismiss: () -> Unit) {
     val c = OneUi.colors
     OneUiDialog(t(R.string.ui_tips), onDismiss, listOf(t(R.string.ui_close) to onDismiss)) {
-        Column(Modifier.heightIn(max = 440.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 2.dp)) {
+        Column(Modifier.popupScroll(440.dp).padding(top = 2.dp)) {
             tips.forEachIndexed { i, t ->
                 Text(
                     t.title, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text,

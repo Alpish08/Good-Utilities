@@ -1,5 +1,6 @@
 package com.tools.app.briefs
 
+import com.tools.app.ui.popupOption
 import com.tools.app.ui.tp
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -540,7 +541,7 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
         article?.headings?.forEach { (id, text) ->
             Text(
                 text, fontSize = 16.sp, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                modifier = Modifier.fillMaxWidth().popupOption {
                     contents = false
                     web?.evaluateJavascript("document.getElementById('$id').scrollIntoView({behavior:'smooth'})", null)
                 }.padding(horizontal = 6.dp, vertical = 11.dp),

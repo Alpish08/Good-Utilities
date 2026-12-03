@@ -1,5 +1,6 @@
 package com.tools.app.home
 
+import com.tools.app.ui.popupOption
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import com.tools.app.R
@@ -368,8 +369,7 @@ private fun GlowPicker(onDismiss: () -> Unit) {
         Text(t(R.string.home_color_palette_summary), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
         com.tools.app.ui.theme.GlowStyle.entries.forEach { g ->
             androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                    .clickable { com.tools.app.ui.theme.Glow.choose(context, g) }
+                Modifier.fillMaxWidth().popupOption { com.tools.app.ui.theme.Glow.choose(context, g) }
                     .padding(horizontal = 6.dp, vertical = 11.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
