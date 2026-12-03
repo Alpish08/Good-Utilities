@@ -1299,7 +1299,7 @@
     <string name="home_unpinned_toast">Désépinglé</string>
     <string name="about_support_on_kofi">Me soutenir sur Ko-fi</string>
     <string name="about_send_feedback">Envoyer un avis sur Discord</string>
-    <string name="about_meet_developers">Découvrir les développeurs</string>
+    <string name="about_get_updates_github">Mises à jour sur GitHub</string>
     <string name="about_details">Détails</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>

@@ -1,8 +1,11 @@
 # Changelog
 
+## 4.6.1 — 2026-12-03
+- About: the third button is now **Get updates on GitHub** (the latest release); the developers moved to the top of the ⓘ page, above Diagnostics and Open source. The name and the ⓘ are a little smaller, like Samsung Music's.
+
 ## 4.6 — 2026-12-03
 - **Pinned tools**: on Home, long-press a tool to pin it. Pinned tools come first, under "Pinned", in the order you pinned them (they leave their own group there; the tabs still list everything). Long-press again to unpin.
-- **About**, like Samsung's own apps: the icon, name and version, with Support me on Ko-fi, Send feedback on Discord and Meet the developers at the bottom (side by side with the name in landscape). The ⓘ at the top opens Details: the crash log and the open-source credits.
+- **About**, like Samsung's own apps: the icon, name and version, with Support me on Ko-fi, Send feedback on Discord and Get updates on GitHub at the bottom (side by side with the name in landscape). The ⓘ at the top opens Details: the crash log and the open-source credits.
 - Section labels sit closer to their cards, as in Samsung's apps.
 - Fixed: a short page that folds its title (Music downloader after a cold start, Developers) could show neither title, or leave the back button at the open position under a folded title.
 - Selection mode: the All check is a little smaller over "All" and grows back on the floating chip, and the chip's count now matches the "N selected" title exactly.

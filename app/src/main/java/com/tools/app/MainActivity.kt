@@ -39,7 +39,7 @@ import com.tools.app.music.MusicScreen
 import com.tools.app.music.MusicSettingsScreen
 import com.tools.app.ui.theme.OneUiTheme
 
-enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, AboutDevelopers }
+enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails }
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Back stack, e.g. "Home,Music". Kept as a string so it survives process recreation. */
@@ -159,9 +159,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         Route.AppLockPin -> com.tools.app.applock.PinSetupScreen(onDone = ::pop)
                         Route.ChargeLimit -> ChargeLimitScreen(onBack = ::pop)
                         Route.PrivateDns -> com.tools.app.dns.PrivateDnsScreen(onBack = ::pop)
-                        Route.About -> com.tools.app.home.AboutScreen(onBack = ::pop, onDetails = { push(Route.AboutDetails) }, onDevelopers = { push(Route.AboutDevelopers) })
+                        Route.About -> com.tools.app.home.AboutScreen(onBack = ::pop, onDetails = { push(Route.AboutDetails) })
                         Route.AboutDetails -> com.tools.app.home.AboutDetailsScreen(onBack = ::pop)
-                        Route.AboutDevelopers -> com.tools.app.home.AboutDevelopersScreen(onBack = ::pop)
                         Route.Battery -> com.tools.app.battery.BatteryScreen(onBack = ::pop, onGuide = { push(Route.GuideBattery) })
                         Route.GuideAppLock -> com.tools.app.home.GuideScreen(com.tools.app.home.GuideKind.AppLock, onBack = ::pop)
                         Route.GuideBattery -> com.tools.app.home.GuideScreen(com.tools.app.home.GuideKind.Battery, onBack = ::pop)

@@ -1299,7 +1299,7 @@
     <string name="home_unpinned_toast">Sabitleme kaldırıldı</string>
     <string name="about_support_on_kofi">Beni Ko-fi\'de destekle</string>
     <string name="about_send_feedback">Discord\'da geri bildirim gönder</string>
-    <string name="about_meet_developers">Geliştiricilerle tanışın</string>
+    <string name="about_get_updates_github">GitHub\'dan güncellemeleri al</string>
     <string name="about_details">Ayrıntılar</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>

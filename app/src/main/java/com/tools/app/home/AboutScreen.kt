@@ -81,21 +81,22 @@ private fun opener(): (String) -> Unit {
 
 /**
  * Samsung's About page (Samsung Music, Samsung Internet): the app's name and version near the top, an empty middle,
- * and grey pill buttons stacked at the bottom, all as wide as the widest. The ⓘ at the top opens [AboutDetailsScreen].
+ * and grey pill buttons stacked at the bottom (Ko-fi, the Discord, the GitHub repository), all as wide as the widest. The ⓘ at the top opens [AboutDetailsScreen].
  */
 @Composable
-fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit, onDevelopers: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit) {
     val context = LocalContext.current
     val c = OneUi.colors
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     val icon = remember { context.packageManager.getApplicationIcon(context.packageName).toBitmap(256, 256).asImageBitmap() }
     val open = opener()
-    ToolPage("", onBack, actions = { com.tools.app.ui.ToolbarIcon(OneUiIcons.Info, t(R.string.about_details), onDetails) }, expandable = false) {
+    ToolPage("", onBack, actions = { // A touch smaller than other toolbar icons, like Samsung Music's ⓘ.
+        com.tools.app.ui.ToolbarIcon(OneUiIcons.Info, t(R.string.about_details), iconSize = 21.dp, onClick = onDetails) }, expandable = false) {
         val identity: @Composable (Dp) -> Unit = { iconSize ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(icon, null, Modifier.size(iconSize))
                 Text(
-                    context.getString(R.string.app_name), fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold,
+                    context.getString(R.string.app_name), fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold,
                     color = c.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 18.dp),
                 )
                 Text(
@@ -111,7 +112,7 @@ fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit, onDevelopers: () -> U
             ) {
                 AboutPill(t(R.string.about_support_on_kofi)) { open("https://ko-fi.com/Alpish08") }
                 AboutPill(t(R.string.about_send_feedback)) { open("https://discord.gg/SWw2ZNF95") }
-                AboutPill(t(R.string.about_meet_developers), onDevelopers)
+                AboutPill(t(R.string.about_get_updates_github)) { open("https://github.com/Alpish08/Good-Utilities/releases/latest") }
             }
         }
         val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -157,7 +158,7 @@ private fun AboutPill(text: String, onClick: () -> Unit) {
     }
 }
 
-/** About › ⓘ: the crash log and the open-source credits. */
+/** About › ⓘ: the developers, the crash log and the open-source credits. */
 @Composable
 fun AboutDetailsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -165,7 +166,17 @@ fun AboutDetailsScreen(onBack: () -> Unit) {
     var crashes by remember { androidx.compose.runtime.mutableIntStateOf(com.tools.app.CrashLog.count(context)) }
     val open = opener()
     val libraries = libraries()
+    val developers = developers()
     com.tools.app.ui.OneUiScaffold(title = t(R.string.about_details), onBack = onBack) {
+        sectionLabel(t(R.string.about_developers))
+        cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
+            ListRow(
+                d.name, summary = d.role,
+                leading = { Avatar(d.image!!, d.imageBg) },
+                trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
+                onClick = { open(d.url) },
+            )
+        }
         sectionLabel(t(R.string.about_diagnostics))
         cardList(listOf(Unit), key = { "crash-log" }) {
             val n = crashes
@@ -188,24 +199,6 @@ fun AboutDetailsScreen(onBack: () -> Unit) {
             ListRow(l.name, summary = l.role, onClick = { open(l.url) })
         }
         item { Spacer(Modifier.height(24.dp)) }
-    }
-}
-
-/** About › Developers. */
-@Composable
-fun AboutDevelopersScreen(onBack: () -> Unit) {
-    val c = OneUi.colors
-    val open = opener()
-    val developers = developers()
-    com.tools.app.ui.OneUiScaffold(title = t(R.string.about_developers), onBack = onBack) {
-        cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
-            ListRow(
-                d.name, summary = d.role,
-                leading = { Avatar(d.image!!, d.imageBg) },
-                trailing = { Icon(OneUiIcons.OpenExternal, null, tint = c.textSecondary, modifier = Modifier.size(20.dp)) },
-                onClick = { open(d.url) },
-            )
-        }
     }
 }
 

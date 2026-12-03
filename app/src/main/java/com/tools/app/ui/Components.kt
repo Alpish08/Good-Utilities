@@ -1119,7 +1119,11 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-fun ToolbarIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+fun ToolbarIcon(icon: ImageVector, description: String, onClick: () -> Unit) = ToolbarIcon(icon, description, 24.dp, onClick)
+
+/** [ToolbarIcon] with the glyph drawn at [iconSize] (About's slightly smaller ⓘ). */
+@Composable
+fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, onClick: () -> Unit) {
     val slot = LocalToolbarSlot.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var label by remember { mutableStateOf(false) }
@@ -1139,7 +1143,7 @@ fun ToolbarIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
             Modifier.requiredSize(if (slot < 48.dp) 48.dp else 46.dp).clip(CircleShape).indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, description, tint = OneUi.colors.text, modifier = Modifier.size(24.dp))
+            Icon(icon, description, tint = OneUi.colors.text, modifier = Modifier.size(iconSize))
         }
     }
 }

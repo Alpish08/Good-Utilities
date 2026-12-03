@@ -177,6 +177,6 @@
     <string name="home_unpinned_toast">Unpinned</string>
     <string name="about_support_on_kofi">Support me on Ko-fi</string>
     <string name="about_send_feedback">Send feedback on Discord</string>
-    <string name="about_meet_developers">Meet the developers</string>
+    <string name="about_get_updates_github">Get updates on GitHub</string>
     <string name="about_details">Details</string>
 </resources>
