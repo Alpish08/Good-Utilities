@@ -1,6 +1,7 @@
 package com.tools.app.home
 
 import com.tools.app.ui.popupOption
+import androidx.compose.material.icons.rounded.Scanner
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import com.tools.app.R
@@ -134,8 +135,9 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         t(R.string.home_files) to listOf(
             Tool(Route.Reader, t(R.string.home_document_reader), t(R.string.home_pdfs_word_files_and_text_one_ui_style), Icons.AutoMirrored.Rounded.MenuBook, IconColors.Orange),
             Tool(Route.PdfEditor, t(R.string.home_pdf_editor), t(R.string.home_merge_split_reorder_sign_and_annotate), Icons.Rounded.PictureAsPdf, IconColors.Red),
-            Tool(Route.Converter, t(R.string.home_file_converter), t(R.string.home_images_documents_audio_and_video), Icons.Rounded.SwapHoriz, IconColors.Teal),
+            Tool(Route.Converter, t(R.string.home_file_converter), t(R.string.home_images_documents_audio_and_video), Icons.Rounded.SwapHoriz, IconColors.Pink),
             Tool(Route.Print, t(R.string.home_print), t(R.string.home_print_pdfs_photos_and_documents), Icons.Rounded.Print, IconColors.Blue),
+            Tool(Route.Scan, t(R.string.home_scan), t(R.string.home_scan_summary), Icons.Rounded.Scanner, IconColors.Teal),
             Tool(Route.Compressor, t(R.string.home_compressor), t(R.string.home_shrink_videos_audio_and_photos), Icons.Rounded.Compress, IconColors.Purple),
             Tool(Route.ApkExtractor, t(R.string.home_apk_extractor), t(R.string.home_save_apps_as_apk_merging_split_bundles), Icons.Rounded.Android, IconColors.Green),
         ),
@@ -149,7 +151,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         t(R.string.home_device) to listOf(
             Tool(
                 Route.AppLock, t(R.string.home_app_lock),
-                if (lock.enabled && lock.locked.isNotEmpty()) tp(R.plurals.home_apps_locked, lock.locked.size) else t(R.string.home_lock_apps_with_fingerprint_face_or_pin),
+                com.tools.app.applock.AppLock.lockedShownCount(context, lock.locked).let { n -> if (lock.enabled && n > 0) tp(R.plurals.home_apps_locked, n) else t(R.string.home_lock_apps_with_fingerprint_face_or_pin) },
                 Icons.Rounded.Lock, IconColors.Blue,
             ),
             Tool(

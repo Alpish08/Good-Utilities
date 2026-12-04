@@ -76,3 +76,33 @@ home_tip_tabs_title | Les onglets filtrent la liste | Sekmeler listeyi filtreler
 home_tip_tabs_text | Touchez un onglet en bas pour n'afficher que ses outils, puis touchez-le à nouveau pour tout revoir. Dans un onglet, les outils gardent leur ordre habituel ; les outils épinglés ne passent en tête que dans la liste complète. | Yalnızca o sekmenin araçlarını görmek için alttaki bir sekmeye dokunun, hepsini yeniden görmek için tekrar dokunun. Sekmelerde araçlar her zamanki sıralarında kalır; sabitlenen araçlar yalnızca tam listede en üstte yer alır.
 home_tip_search_title | Recherche | Arama
 home_tip_search_text | Touchez la loupe pour trouver un outil par son nom ou par ce qu'il fait. | Bir aracı adıyla ya da ne yaptığıyla bulmak için büyütece dokunun.
+home_scan | Numériser | Tara
+home_scan_summary | Numérisez depuis une imprimante ou un scanner Wi‑Fi en PDF ou JPEG | Wi‑Fi yazıcı veya tarayıcıdan PDF ya da JPEG olarak tarayın
+scan_scanner | Scanner | Tarayıcı
+scan_scanners | Scanners | Tarayıcılar
+scan_choose_a_scanner | Choisir un scanner | Tarayıcı seçin
+scan_unreachable | Scanner injoignable. Vérifiez qu'il est allumé et sur le même Wi‑Fi. | Tarayıcıya ulaşılamıyor. Açık ve aynı Wi‑Fi ağında olduğundan emin olun.
+scan_looking | Recherche de scanners… | Tarayıcılar aranıyor…
+scan_none_found | Aucun scanner trouvé. Vérifiez qu'il est allumé et sur le même Wi‑Fi. | Tarayıcı bulunamadı. Açık ve aynı Wi‑Fi ağında olduğundan emin olun.
+scan_add_by_ip | Ajouter un scanner par adresse IP | IP adresiyle tarayıcı ekle
+scan_add_scanner | Ajouter un scanner | Tarayıcı ekle
+scan_enter_ip | Saisissez l'adresse IP affichée sur l'écran de l'imprimante ou sur sa page de paramètres réseau. | Yazıcının ekranında veya ağ ayarları sayfasında gösterilen IP adresini girin.
+scan_not_found_at_ip | Aucun scanner trouvé à cette adresse. Il ne prend peut‑être pas en charge la numérisation Wi‑Fi (eSCL / AirScan). | Orada tarayıcı bulunamadı. Wi‑Fi üzerinden taramayı (eSCL / AirScan) desteklemiyor olabilir.
+scan_source | Source | Kaynak
+scan_glass | Vitre | Cam
+scan_feeder | Chargeur de documents | Belge besleyici
+scan_grayscale | Niveaux de gris | Gri tonlama
+scan_resolution | Résolution | Çözünürlük
+scan_dpi | %d ppp | %d dpi
+scan_save_as | Enregistrer en | Kayıt biçimi
+scan_scan | Numériser | Tara
+scan_scan_more | Numériser encore | Daha fazla tara
+scan_save_pdf | Enregistrer le PDF | PDF olarak kaydet
+scan_save_images | Enregistrer les images | Görüntüleri kaydet
+scan_scanning_page | Numérisation de la page %d… | Sayfa %d taranıyor…
+scan_busy | Le scanner est occupé. Réessayez dans un instant. | Tarayıcı meşgul. Birazdan yeniden deneyin.
+scan_feeder_empty | Le chargeur de documents est vide. | Belge besleyici boş.
+scan_failed | Numérisation impossible : %s | Taranamadı: %s
+scan_couldn_t_save | Enregistrement impossible : %s | Kaydedilemedi: %s
+scan_pages#one | %d page | %d sayfa
+scan_pages#other | %d pages | %d sayfa

@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
@@ -1026,7 +1027,12 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
  * (~100 ms), then the disc fades back into the outline.
  */
 @Composable
-fun RoundCheck(checked: Boolean, modifier: Modifier = Modifier) {
+fun RoundCheck(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    /** Draw the tick as if the disc were this size (the toolbar's bigger All check keeps the rows' tick size). */
+    tickFor: Dp? = null,
+) {
     val c = OneUi.colors
     val fill = remember { androidx.compose.animation.core.Animatable(if (checked) 1f else 0f) }
     val grow = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -1061,7 +1067,7 @@ fun RoundCheck(checked: Boolean, modifier: Modifier = Modifier) {
                 val k = tick.value
                 if (k <= 0f) return@drawBehind
                 // Reminder's tick, as fractions of the disc's diameter from its centre.
-                val s = d * grow.value
+                val s = (tickFor?.toPx() ?: d) * grow.value
                 val o = center
                 fun pt(x: Float, y: Float) = Offset(o.x + x * s, o.y + y * s)
                 val start = pt(-0.256f, -0.05f); val corner = pt(-0.05f, 0.147f); val end = pt(0.254f, -0.139f)
@@ -1726,8 +1732,12 @@ fun OneUiDialog(
             dialogWindow?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+        // The dialog's window fills the screen (the card sits at the bottom, above the keyboard), so the system never
+        // sees a tap "outside" it: a tap anywhere off the card closes it here instead. The card swallows its own taps.
+        val outside = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Box(
             Modifier.fillMaxSize()
+                .clickable(outside, indication = null, enabled = dismissible, onClick = onDismiss)
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
                 .padding(12.dp),
             contentAlignment = Alignment.BottomCenter,
@@ -1742,7 +1752,8 @@ fun OneUiDialog(
             val shot = snap
             // Portrait: edge to edge (12 dp margins). Landscape: a fixed width, centred, like Samsung's own popups.
             val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            Box(Modifier.then(if (landscape) Modifier.width(420.dp) else Modifier.fillMaxWidth()).clip(RoundedCornerShape(28.dp)).onGloballyPositioned { onScreen = it.positionOnScreen() }) {
+            Box(Modifier.then(if (landscape) Modifier.width(420.dp) else Modifier.fillMaxWidth()).clip(RoundedCornerShape(28.dp))
+                .pointerInput(Unit) { detectTapGestures { } }.onGloballyPositioned { onScreen = it.positionOnScreen() }) {
             if (shot != null) {
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize().blur(MenuBlurRadius, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)) {
                     val origin = pageView.locationOnScreen()
@@ -1932,7 +1943,7 @@ private fun SelectAllCheck(all: Boolean, count: Int, onToggle: () -> Unit) {
                 // Over the page: the circle a little above centre with "All" under it. On the chip the label fades
                 // and the circle settles into the chip's centre line.
                 // A touch smaller over "All" (≈19 dp, scaled about its own centre), full size on the chip.
-                RoundCheck(all, Modifier.size(22.dp).graphicsLayer {
+                RoundCheck(all, tickFor = 20.dp, modifier = Modifier.size(22.dp).graphicsLayer {
                     translationY = (1f - chip()) * -3.dp.toPx()
                     val s = 0.86f + 0.14f * chip(); scaleX = s; scaleY = s
                 })
@@ -2039,8 +2050,9 @@ fun SelectionCheck(selecting: Boolean, checked: Boolean) {
             androidx.compose.animation.fadeOut(tween(120)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundCheck(checked, Modifier.size(22.dp))
-            Spacer(Modifier.width(16.dp))
+            // 20 dp like Reminder's; the gap makes up the difference so the row's text stays put.
+            RoundCheck(checked, Modifier.size(20.dp))
+            Spacer(Modifier.width(18.dp))
         }
     }
 }

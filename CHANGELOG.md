@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.7 — 2026-12-04
+- **Scan** (Files): scan from a Wi‑Fi printer or scanner, like Windows' Scan app, to a PDF or JPEGs. It finds scanners on its own, over eSCL (AirScan / Mopria) or Microsoft's WSD Scan (older Brother, Epson, Canon…), or add one by IP address. Pick the glass or the document feeder (every sheet in one go), colour or grayscale and the resolution; scan more pages, remove any, then save to Good Utilities/Documents/Scans (PDF) or Pictures/Scans (JPEG).
+- Shizuku forks (thedjchi's, including stealth mode's renamed package) are now found: Good Utilities looks for Shizuku's API permission instead of the original package name (GitHub issue #2).
+- Popups close when you tap anywhere outside them.
+- App lock: the "N locked" count no longer includes apps you locked and later uninstalled (they stay locked if you reinstall them).
+- Selection circles beside rows are Reminder's 20 dp; the floating All check uses the rows' tick size.
+- File converter's icon is pink, so every tool in the Files tab has its own colour. Add printer by IP uses the popups' outlined text box.
+
 ## 4.6.3 — 2026-12-03
 - Selection checks, like Samsung's Reminder: the tick is cut out of the blue disc (bolder and rounder), drawing itself left to right as the disc fades in and grows; unchecking retracts it right to left before the disc fades back into the outline.
 - Popups: options press in (highlight and content together, like the bottom buttons), their highlights reach a little wider, and lists that scroll inside a popup (Paper size, Printers, Contents, Tips) fade at the top and bottom.

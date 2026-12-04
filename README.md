@@ -38,6 +38,7 @@ Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
 - **PDF editor**: merge, split, reorder, rotate, sign, annotate and password-protect PDFs, or create a PDF from images. Drawing with the S Pen: 20 colours, 5 brush sizes, marker, eraser (or hold the pen's button), undo and redo, pinch zoom.
 - **File converter**: images, documents, audio and video (PNG, JPG, WebP, PDF, DOCX, TXT, MP3, WAV, FLAC, M4A, MP4, WebM, GIF…).
 - **Print**: prints straight to network printers over IPP (AirPrint / Mopria / IPP Everywhere) with a live preview, page picker, two-sided printing and toner levels. No system print screen involved.
+- **Scan**: scans from Wi‑Fi printers and scanners (eSCL / AirScan / Mopria, or WSD like Windows' Scan app) to PDF or JPEG, from the glass or the document feeder.
 - **Compressor**: shrink videos with the phone's hardware encoder (H.264 / HEVC), audio files (MP3 / AAC / Opus), and photos (smaller dimensions, a quality level, or a size limit for websites that reject large uploads).
 - **APK extractor**: save installed apps as APKs, merging split bundles into one installable file. Search apps from the bottom pill.
 

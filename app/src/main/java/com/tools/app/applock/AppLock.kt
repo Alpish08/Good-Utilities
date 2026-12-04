@@ -67,6 +67,15 @@ object AppLock {
         appContext.sendBroadcast(android.content.Intent(ACTION_RELOAD).setPackage(appContext.packageName))
     }
 
+    /**
+     * How many locked apps are still on the phone with an app-drawer icon, the ones App lock's list shows. A package
+     * locked and later uninstalled stays in the set (so it's locked again if reinstalled) but isn't counted.
+     */
+    fun lockedShownCount(context: Context, locked: Set<String>): Int {
+        val pm = context.packageManager
+        return locked.count { it != context.packageName && pm.getLaunchIntentForPackage(it) != null }
+    }
+
     fun setEnabled(on: Boolean) = save(_config.value.copy(enabled = on))
     fun setRelock(r: Relock) = save(_config.value.copy(relock = r))
     fun setLocked(pkg: String, locked: Boolean) = save(

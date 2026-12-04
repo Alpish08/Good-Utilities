@@ -404,7 +404,7 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SegRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun SegRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
         Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text, modifier = Modifier.padding(bottom = 10.dp))
         SegmentedControl(options, selected, onSelect)
@@ -444,20 +444,33 @@ private fun PagesRow(doc: DocState, selected: Set<Int>) {
 }
 
 @Composable
-private fun OneUiField(
+internal fun OneUiField(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
     error: Boolean = false, keyboardType: KeyboardType = KeyboardType.Text,
+    /** In a popup: see-through with the popups' hairline, a capsule like Counter's and Card balance's boxes. */
+    popup: Boolean = false,
 ) {
     val c = OneUi.colors
+    val shape = if (popup) CircleShape else RoundedCornerShape(16.dp)
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.tonal)
-            .then(if (error) Modifier.border(1.5.dp, c.error, RoundedCornerShape(16.dp)) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+        modifier.fillMaxWidth()
+            .then(if (popup) Modifier.height(50.dp) else Modifier)
+            .clip(shape)
+            .background(if (popup) com.tools.app.ui.popupFieldFill(c.isDark) else c.tonal)
+            .then(
+                when {
+                    error -> Modifier.border(if (popup) 1.dp else 1.5.dp, c.error, shape)
+                    popup -> Modifier.border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), shape)
+                    else -> Modifier
+                }
+            )
+            .padding(horizontal = if (popup) 18.dp else 16.dp, vertical = if (popup) 0.dp else 13.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) Text(placeholder, fontSize = 16.sp, color = c.textSecondary)
+        if (value.isEmpty()) Text(placeholder, fontSize = 16.sp, color = c.textSecondary, maxLines = 1)
         BasicTextField(
             value, onChange, singleLine = true,
-            textStyle = TextStyle(color = c.text, fontSize = 16.sp), cursorBrush = SolidColor(c.accent),
+            textStyle = TextStyle(fontFamily = com.tools.app.ui.theme.SamsungFont, color = c.text, fontSize = 16.sp), cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -571,7 +584,7 @@ private fun AddByIp(state: AddState, onClose: () -> Unit, onAdded: () -> Unit) {
         listOf(t(R.string.ui_cancel) to onClose, (if (state is AddState.Trying) t(R.string.print_connecting) else t(R.string.pdf_add)) to { if (state !is AddState.Trying) PrintSession.addByIp(ip) }),
     ) {
         Text(t(R.string.print_enter_the_ip_address_shown_on_the_prin), fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(bottom = 12.dp))
-        OneUiField(ip, { ip = it }, "192.168.1.50", error = state is AddState.Failed, keyboardType = KeyboardType.Uri)
+        OneUiField(ip, { ip = it }, "192.168.1.50", error = state is AddState.Failed, keyboardType = KeyboardType.Uri, popup = true)
         if (state is AddState.Failed) Text(state.message, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(top = 8.dp))
         if (state is AddState.Trying) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             com.tools.app.ui.OneUiSpinner(Modifier.size(16.dp), color = c.accent, strokeWidth = 2.dp)

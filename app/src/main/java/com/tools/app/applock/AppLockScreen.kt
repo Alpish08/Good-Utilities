@@ -155,7 +155,7 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
 
         }
         sectionLabel(t(R.string.lock_apps), key = "apps-label", trailing = {
-            Text(t(R.string.lock_locked, config.locked.size), fontSize = 14.sp, color = c.textSecondary)
+            Text(t(R.string.lock_locked, apps?.count { it.pkg in config.locked } ?: AppLock.lockedShownCount(context, config.locked)), fontSize = 14.sp, color = c.textSecondary)
         })
         val list = apps
         if (list == null) item("loading") {

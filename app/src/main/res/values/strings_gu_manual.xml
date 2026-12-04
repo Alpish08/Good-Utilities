@@ -185,4 +185,36 @@
     <string name="home_tip_tabs_text">Tap a tab at the bottom to show only its tools, and tap it again to see everything. Inside a tab, tools stay in their usual order; pinned tools only lead the full list.</string>
     <string name="home_tip_search_title">Search</string>
     <string name="home_tip_search_text">Tap the magnifier to find a tool by its name or by what it does.</string>
+    <string name="home_scan">Scan</string>
+    <string name="home_scan_summary">Scan from a Wi‑Fi printer or scanner to PDF or JPEG</string>
+    <string name="scan_scanner">Scanner</string>
+    <string name="scan_scanners">Scanners</string>
+    <string name="scan_choose_a_scanner">Choose a scanner</string>
+    <string name="scan_unreachable">Can\'t reach the scanner. Make sure it\'s on and on the same Wi‑Fi.</string>
+    <string name="scan_looking">Looking for scanners…</string>
+    <string name="scan_none_found">No scanners found. Make sure it\'s on and on the same Wi‑Fi.</string>
+    <string name="scan_add_by_ip">Add scanner by IP address</string>
+    <string name="scan_add_scanner">Add scanner</string>
+    <string name="scan_enter_ip">Enter the IP address shown on the printer\'s screen or its network settings page.</string>
+    <string name="scan_not_found_at_ip">No scanner found there. It may not support Wi‑Fi scanning (eSCL / AirScan).</string>
+    <string name="scan_source">Source</string>
+    <string name="scan_glass">Glass</string>
+    <string name="scan_feeder">Document feeder</string>
+    <string name="scan_grayscale">Grayscale</string>
+    <string name="scan_resolution">Resolution</string>
+    <string name="scan_dpi">%d dpi</string>
+    <string name="scan_save_as">Save as</string>
+    <string name="scan_scan">Scan</string>
+    <string name="scan_scan_more">Scan more</string>
+    <string name="scan_save_pdf">Save PDF</string>
+    <string name="scan_save_images">Save images</string>
+    <string name="scan_scanning_page">Scanning page %d…</string>
+    <string name="scan_busy">The scanner is busy. Try again in a moment.</string>
+    <string name="scan_feeder_empty">The document feeder is empty.</string>
+    <string name="scan_failed">Couldn\'t scan: %s</string>
+    <string name="scan_couldn_t_save">Couldn\'t save: %s</string>
+    <plurals name="scan_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
 </resources>

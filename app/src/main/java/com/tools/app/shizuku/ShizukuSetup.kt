@@ -30,7 +30,13 @@ object ShizukuSetup {
     /** Done once the app holds WRITE_SECURE_SETTINGS (the card on Home shows until then). */
     fun isDone(c: Context) = c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    private fun installed(c: Context) = runCatching { c.packageManager.getPackageInfo(SHIZUKU, 0) }.isSuccess
+    /**
+     * The installed Shizuku's package. Forks (thedjchi's, stealth mode's renamed package…) use another name, but every
+     * one declares Shizuku's API permission, so the permission's owner is the Shizuku to open. Null if there's none.
+     */
+    private fun shizukuPackage(c: Context): String? =
+        runCatching { c.packageManager.getPermissionInfo(rikka.shizuku.ShizukuProvider.PERMISSION, 0).packageName }.getOrNull()
+            ?: SHIZUKU.takeIf { runCatching { c.packageManager.getPackageInfo(it, 0) }.isSuccess }
 
     /** The one-time setup: grant the adb-only permissions, and read battery health while it's there. */
     suspend fun setUp(c: Context) {
@@ -63,7 +69,8 @@ object ShizukuSetup {
      * afterwards. Returns null (after telling you why) if Shizuku isn't ready.
      */
     private suspend fun <T> withShell(c: Context, block: suspend (IShizukuShell) -> T): T? {
-        if (!installed(c)) {
+        val pkg = shizukuPackage(c)
+        if (pkg == null) {
             toast(c, t(R.string.shizuku_not_installed))
             runCatching {
                 c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$SHIZUKU")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -72,7 +79,7 @@ object ShizukuSetup {
         }
         if (!Shizuku.pingBinder()) {
             toast(c, t(R.string.shizuku_not_running))
-            c.packageManager.getLaunchIntentForPackage(SHIZUKU)?.let { runCatching { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            c.packageManager.getLaunchIntentForPackage(pkg)?.let { runCatching { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             return null
         }
         if (Shizuku.isPreV11()) { toast(c, t(R.string.shizuku_too_old)); return null }

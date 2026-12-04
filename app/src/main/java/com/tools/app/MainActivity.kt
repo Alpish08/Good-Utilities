@@ -39,7 +39,7 @@ import com.tools.app.music.MusicScreen
 import com.tools.app.music.MusicSettingsScreen
 import com.tools.app.ui.theme.OneUiTheme
 
-enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails }
+enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, Scan }
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Back stack, e.g. "Home,Music". Kept as a string so it survives process recreation. */
@@ -173,6 +173,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         Route.QrCode -> com.tools.app.qr.QrScreen(onBack = ::pop)
                         Route.Japanese -> com.tools.app.japanese.JapaneseReaderScreen(onBack = ::pop)
                         Route.Print -> com.tools.app.print.PrintScreen(onBack = ::pop)
+                        Route.Scan -> com.tools.app.scan.ScanScreen(onBack = ::pop)
                         Route.AudioMerge -> com.tools.app.audio.MergeScreen(onBack = ::pop)
                         Route.AudioTrim -> com.tools.app.audio.TrimScreen(onBack = ::pop)
                         Route.BackgroundRemover -> com.tools.app.cutout.BackgroundRemoverScreen(onBack = ::pop)

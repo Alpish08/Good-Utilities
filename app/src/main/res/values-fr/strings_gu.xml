@@ -1307,6 +1307,34 @@
     <string name="home_tip_tabs_text">Touchez un onglet en bas pour n\'afficher que ses outils, puis touchez-le à nouveau pour tout revoir. Dans un onglet, les outils gardent leur ordre habituel ; les outils épinglés ne passent en tête que dans la liste complète.</string>
     <string name="home_tip_search_title">Recherche</string>
     <string name="home_tip_search_text">Touchez la loupe pour trouver un outil par son nom ou par ce qu\'il fait.</string>
+    <string name="home_scan">Numériser</string>
+    <string name="home_scan_summary">Numérisez depuis une imprimante ou un scanner Wi‑Fi en PDF ou JPEG</string>
+    <string name="scan_scanner">Scanner</string>
+    <string name="scan_scanners">Scanners</string>
+    <string name="scan_choose_a_scanner">Choisir un scanner</string>
+    <string name="scan_unreachable">Scanner injoignable. Vérifiez qu\'il est allumé et sur le même Wi‑Fi.</string>
+    <string name="scan_looking">Recherche de scanners…</string>
+    <string name="scan_none_found">Aucun scanner trouvé. Vérifiez qu\'il est allumé et sur le même Wi‑Fi.</string>
+    <string name="scan_add_by_ip">Ajouter un scanner par adresse IP</string>
+    <string name="scan_add_scanner">Ajouter un scanner</string>
+    <string name="scan_enter_ip">Saisissez l\'adresse IP affichée sur l\'écran de l\'imprimante ou sur sa page de paramètres réseau.</string>
+    <string name="scan_not_found_at_ip">Aucun scanner trouvé à cette adresse. Il ne prend peut‑être pas en charge la numérisation Wi‑Fi (eSCL / AirScan).</string>
+    <string name="scan_source">Source</string>
+    <string name="scan_glass">Vitre</string>
+    <string name="scan_feeder">Chargeur de documents</string>
+    <string name="scan_grayscale">Niveaux de gris</string>
+    <string name="scan_resolution">Résolution</string>
+    <string name="scan_dpi">%d ppp</string>
+    <string name="scan_save_as">Enregistrer en</string>
+    <string name="scan_scan">Numériser</string>
+    <string name="scan_scan_more">Numériser encore</string>
+    <string name="scan_save_pdf">Enregistrer le PDF</string>
+    <string name="scan_save_images">Enregistrer les images</string>
+    <string name="scan_scanning_page">Numérisation de la page %d…</string>
+    <string name="scan_busy">Le scanner est occupé. Réessayez dans un instant.</string>
+    <string name="scan_feeder_empty">Le chargeur de documents est vide.</string>
+    <string name="scan_failed" formatted="false">Numérisation impossible : %s</string>
+    <string name="scan_couldn_t_save" formatted="false">Enregistrement impossible : %s</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>
@@ -1366,5 +1394,10 @@
         <item quantity="one">S\'entraîner sur %d mot</item>
         <item quantity="other">S\'entraîner sur %d mots</item>
         <item quantity="many">S\'entraîner sur %d mots</item>
+    </plurals>
+    <plurals name="scan_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+        <item quantity="many">%d pages</item>
     </plurals>
 </resources>

@@ -1307,6 +1307,34 @@
     <string name="home_tip_tabs_text">Yalnızca o sekmenin araçlarını görmek için alttaki bir sekmeye dokunun, hepsini yeniden görmek için tekrar dokunun. Sekmelerde araçlar her zamanki sıralarında kalır; sabitlenen araçlar yalnızca tam listede en üstte yer alır.</string>
     <string name="home_tip_search_title">Arama</string>
     <string name="home_tip_search_text">Bir aracı adıyla ya da ne yaptığıyla bulmak için büyütece dokunun.</string>
+    <string name="home_scan">Tara</string>
+    <string name="home_scan_summary">Wi‑Fi yazıcı veya tarayıcıdan PDF ya da JPEG olarak tarayın</string>
+    <string name="scan_scanner">Tarayıcı</string>
+    <string name="scan_scanners">Tarayıcılar</string>
+    <string name="scan_choose_a_scanner">Tarayıcı seçin</string>
+    <string name="scan_unreachable">Tarayıcıya ulaşılamıyor. Açık ve aynı Wi‑Fi ağında olduğundan emin olun.</string>
+    <string name="scan_looking">Tarayıcılar aranıyor…</string>
+    <string name="scan_none_found">Tarayıcı bulunamadı. Açık ve aynı Wi‑Fi ağında olduğundan emin olun.</string>
+    <string name="scan_add_by_ip">IP adresiyle tarayıcı ekle</string>
+    <string name="scan_add_scanner">Tarayıcı ekle</string>
+    <string name="scan_enter_ip">Yazıcının ekranında veya ağ ayarları sayfasında gösterilen IP adresini girin.</string>
+    <string name="scan_not_found_at_ip">Orada tarayıcı bulunamadı. Wi‑Fi üzerinden taramayı (eSCL / AirScan) desteklemiyor olabilir.</string>
+    <string name="scan_source">Kaynak</string>
+    <string name="scan_glass">Cam</string>
+    <string name="scan_feeder">Belge besleyici</string>
+    <string name="scan_grayscale">Gri tonlama</string>
+    <string name="scan_resolution">Çözünürlük</string>
+    <string name="scan_dpi">%d dpi</string>
+    <string name="scan_save_as">Kayıt biçimi</string>
+    <string name="scan_scan">Tara</string>
+    <string name="scan_scan_more">Daha fazla tara</string>
+    <string name="scan_save_pdf">PDF olarak kaydet</string>
+    <string name="scan_save_images">Görüntüleri kaydet</string>
+    <string name="scan_scanning_page">Sayfa %d taranıyor…</string>
+    <string name="scan_busy">Tarayıcı meşgul. Birazdan yeniden deneyin.</string>
+    <string name="scan_feeder_empty">Belge besleyici boş.</string>
+    <string name="scan_failed" formatted="false">Taranamadı: %s</string>
+    <string name="scan_couldn_t_save" formatted="false">Kaydedilemedi: %s</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>
@@ -1354,5 +1382,9 @@
     <plurals name="jp_practice_words">
         <item quantity="one">%d sözcük çalış</item>
         <item quantity="other">%d sözcük çalış</item>
+    </plurals>
+    <plurals name="scan_pages">
+        <item quantity="one">%d sayfa</item>
+        <item quantity="other">%d sayfa</item>
     </plurals>
 </resources>
