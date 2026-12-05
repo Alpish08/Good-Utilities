@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.8 — 2026-12-04
+- Page titles: tools that open on a file picker (PDF editor and others) now fold their title like the rest of the app, Samsung's way: the big title fades as it drifts up while the small one fades in beside the back arrow.
+- No pull-down title on tools with a picture above and controls below: Random, Color picker, Background remover, Image blur, Icon maker, Compressor, Audio merger and Audio trimmer, and PDF editor's page editor (so drawing can't pull it open).
+- Icon maker scrolls like the other pages: its controls fade under the top and the gallery button floats on a chip.
+- The top fade now runs up through the status bar, as in Samsung's apps (measured in Settings).
+- Selection ticks are a solid grey, like Reminder's, instead of a cutout that showed the page behind see-through cards.
+- PDF editor: Earlier / Later are now Move up / Move down. Audio trimmer's top button is the + Audio merger uses.
+
 ## 4.7 — 2026-12-04
 - **Scan** (Files): scan from a Wi‑Fi printer or scanner, like Windows' Scan app, to a PDF or JPEGs. It finds scanners on its own, over eSCL (AirScan / Mopria) or Microsoft's WSD Scan (older Brother, Epson, Canon…), or add one by IP address. Pick the glass or the document feeder (every sheet in one go), colour or grayscale and the resolution; scan more pages, remove any, then save to Good Utilities/Documents/Scans (PDF) or Pictures/Scans (JPEG).
 - Shizuku forks (thedjchi's, including stealth mode's renamed package) are now found: Good Utilities looks for Shizuku's API permission instead of the original package name (GitHub issue #2).

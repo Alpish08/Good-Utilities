@@ -183,11 +183,86 @@ fun IconMakerScreen(onBack: () -> Unit) {
     }
     val choose = { chooser.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    ToolPage(
-        t(R.string.home_icon_maker), onBack, expandable = logoSrc != null,
-        actions = { if (logoSrc != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.icon_choose_logo), choose) },
+    val list = packs
+    // The pack, look and save controls; in landscape beside the preview instead of under it.
+    val settings: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+    PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true })
+    Column(
+        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 14.dp),
     ) {
-        val list = packs
+        Text(t(R.string.home_background), fontSize = 15.sp, color = c.text, modifier = Modifier.padding(horizontal = 18.dp))
+        SegmentedControl(
+            Backdrop.entries.map { it.label }, backdrop.ordinal,
+            { backdrop = Backdrop.entries[it]; p.edit().putInt("backdrop", it).apply() },
+            modifier = Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 6.dp),
+        )
+        ListRow(t(R.string.icon_make_white), summary = t(R.string.icon_for_dark_one_colour_logos), trailing = { OneUiSwitch(white) }, onClick = { white = !white })
+        ListRow(t(R.string.icon_round_into_a_circle), summary = t(R.string.icon_keeps_the_whole_logo_rounded), trailing = { OneUiSwitch(round) }, onClick = { round = !round })
+        Row(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(t(R.string.reader_size), fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
+            Text("${(size * 100).roundToInt()}%", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
+        }
+        OneUiSlider(
+            size, { size = (it * 100).roundToInt() / 100f }, Modifier.padding(horizontal = 18.dp).padding(top = 4.dp),
+            valueRange = 0.3f..0.85f, onValueChangeFinished = { p.edit().putFloat("size", size).apply() },
+        )
+        Row(
+            Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(t(R.string.icon_position), fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
+            Nudge(Icons.Rounded.KeyboardArrowLeft, t(R.string.icon_left)) { dx-- }
+            Nudge(Icons.Rounded.KeyboardArrowUp, t(R.string.icon_up)) { dy-- }
+            Nudge(Icons.Rounded.KeyboardArrowDown, t(R.string.icon_down)) { dy++ }
+            Nudge(Icons.Rounded.KeyboardArrowRight, t(R.string.icon_right)) { dx++ }
+            Text(
+                t(R.string.icon_reset), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = if (dx != 0 || dy != 0) c.accent else c.textSecondary,
+                modifier = Modifier.clip(CircleShape).clickable { dx = 0; dy = 0 }.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+        }
+    }
+    PillButton(
+        if (saving) t(R.string.video_saving) else t(R.string.icon_save_icon),
+        enabled = result != null && logo != null && !saving,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CardMargin + 8.dp, vertical = 14.dp),
+        onClick = {
+            val out = result ?: return@PillButton
+            saving = true
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching {
+                        Storage.save(context, Storage.Folder.Icons, null, "${logoName.ifBlank { "icon" }} icon.png") {
+                            out.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                    }
+                }
+                saving = false
+                Toast.makeText(
+                    context,
+                    saved.fold({ t(R.string.icon_saved_to, Storage.label(Storage.Folder.Icons), it) }, { it.message ?: t(R.string.icon_couldn_t_save_the_icon) }),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        },
+    )
+    }
+    val actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        if (logoSrc != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.icon_choose_logo), choose)
+    }
+    val wideLoaded = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (logoSrc != null && !wideLoaded && !(list != null && list.isEmpty())) {
+        // Portrait with a logo: a scrolling page like the others, so the controls fade under the toolbar and its
+        // buttons float on chips. The title stays folded (pulling would fight the size slider).
+        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_icon_maker), onBack = onBack, actions = actions, expandable = false) {
+            item(key = "preview") { Preview(result, status) }
+            item(key = "settings") { Column { settings() } }
+        }
+    } else
+    ToolPage(
+        t(R.string.home_icon_maker), onBack, expandable = false,
+        actions = actions,
+    ) {
         if (list != null && list.isEmpty()) {
             EmptyState(
                 Icons.Rounded.Category, IconColors.Orange, t(R.string.icon_no_icon_packs_installed),
@@ -215,69 +290,6 @@ fun IconMakerScreen(onBack: () -> Unit) {
             androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
             }
         } else {
-            // The pack, look and save controls; in landscape beside the preview instead of under it.
-            val settings: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true })
-            Column(
-                Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 14.dp),
-            ) {
-                Text(t(R.string.home_background), fontSize = 15.sp, color = c.text, modifier = Modifier.padding(horizontal = 18.dp))
-                SegmentedControl(
-                    Backdrop.entries.map { it.label }, backdrop.ordinal,
-                    { backdrop = Backdrop.entries[it]; p.edit().putInt("backdrop", it).apply() },
-                    modifier = Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 6.dp),
-                )
-                ListRow(t(R.string.icon_make_white), summary = t(R.string.icon_for_dark_one_colour_logos), trailing = { OneUiSwitch(white) }, onClick = { white = !white })
-                ListRow(t(R.string.icon_round_into_a_circle), summary = t(R.string.icon_keeps_the_whole_logo_rounded), trailing = { OneUiSwitch(round) }, onClick = { round = !round })
-                Row(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.reader_size), fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
-                    Text("${(size * 100).roundToInt()}%", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
-                }
-                OneUiSlider(
-                    size, { size = (it * 100).roundToInt() / 100f }, Modifier.padding(horizontal = 18.dp).padding(top = 4.dp),
-                    valueRange = 0.3f..0.85f, onValueChangeFinished = { p.edit().putFloat("size", size).apply() },
-                )
-                Row(
-                    Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(t(R.string.icon_position), fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
-                    Nudge(Icons.Rounded.KeyboardArrowLeft, t(R.string.icon_left)) { dx-- }
-                    Nudge(Icons.Rounded.KeyboardArrowUp, t(R.string.icon_up)) { dy-- }
-                    Nudge(Icons.Rounded.KeyboardArrowDown, t(R.string.icon_down)) { dy++ }
-                    Nudge(Icons.Rounded.KeyboardArrowRight, t(R.string.icon_right)) { dx++ }
-                    Text(
-                        t(R.string.icon_reset), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (dx != 0 || dy != 0) c.accent else c.textSecondary,
-                        modifier = Modifier.clip(CircleShape).clickable { dx = 0; dy = 0 }.padding(horizontal = 10.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            PillButton(
-                if (saving) t(R.string.video_saving) else t(R.string.icon_save_icon),
-                enabled = result != null && logo != null && !saving,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = CardMargin + 8.dp, vertical = 14.dp),
-                onClick = {
-                    val out = result ?: return@PillButton
-                    saving = true
-                    scope.launch {
-                        val saved = withContext(Dispatchers.IO) {
-                            runCatching {
-                                Storage.save(context, Storage.Folder.Icons, null, "${logoName.ifBlank { "icon" }} icon.png") {
-                                    out.compress(Bitmap.CompressFormat.PNG, 100, it)
-                                }
-                            }
-                        }
-                        saving = false
-                        Toast.makeText(
-                            context,
-                            saved.fold({ t(R.string.icon_saved_to, Storage.label(Storage.Folder.Icons), it) }, { it.message ?: t(R.string.icon_couldn_t_save_the_icon) }),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-            )
-            }
             val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Preview(result, status) }

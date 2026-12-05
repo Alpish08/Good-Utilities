@@ -79,7 +79,7 @@ fun MergeScreen(onBack: () -> Unit) {
     val add = { picking = true }
     val running = work is Work.Running
 
-    ToolPage(t(R.string.home_audio_merger), onBack, expandable = clips.isNotEmpty(), actions = { if (clips.isNotEmpty() && !running) ToolbarIcon(OneUiIcons.Add, t(R.string.audio_add_audio), add) }) {
+    ToolPage(t(R.string.home_audio_merger), onBack, expandable = false, actions = { if (clips.isNotEmpty() && !running) ToolbarIcon(OneUiIcons.Add, t(R.string.audio_add_audio), add) }) {
         if (clips.isEmpty()) {
             EmptyState(
                 Icons.AutoMirrored.Rounded.QueueMusic, IconColors.Orange, t(R.string.audio_merge_songs),

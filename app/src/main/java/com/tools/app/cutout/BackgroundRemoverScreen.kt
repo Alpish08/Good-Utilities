@@ -145,7 +145,7 @@ fun BackgroundRemoverScreen(onBack: () -> Unit) {
     }
     val choose = { chooser.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    ToolPage(t(R.string.home_background_remover), onBack, expandable = original != null, actions = { if (original != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_background_remover), onBack, expandable = false, actions = { if (original != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
         val src = original
         if (src == null) {
             EmptyState(Icons.Rounded.AutoFixHigh, IconColors.Teal, t(R.string.cutout_remove_a_background), t(R.string.cutout_pick_a_photo_and_the_person_pet_or_obj), t(R.string.color_choose_image), choose)

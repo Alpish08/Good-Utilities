@@ -207,7 +207,7 @@ fun RandomScreen(onBack: () -> Unit) {
     val rollNow by rememberUpdatedState(::rollDice)
     if (st.mode == 1) ShakeEffect { rollNow() }
 
-    ToolPage(t(R.string.home_random), onBack) {
+    ToolPage(t(R.string.home_random), onBack, expandable = false) {
         val result: @Composable (Modifier) -> Unit = { m ->
         // ---------- Top 40%
         Column(m) {

@@ -414,10 +414,17 @@ fun OneUiScaffold(
                     val solid = Color.Black
                     drawRect(
                         Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            // The list runs right up under the status bar now, fading out just below it.
-                            f(fadeTopPx) to solid.copy(alpha = 1f - topFade),
-                            f(fadeTopPx + fadePx * (if (floatingToolbar) 1.6f else 1f)) to solid,
+                            *(if (floatingToolbar) arrayOf(
+                                // Samsung's (measured in Settings): the list shows through the status bar, fading evenly
+                                // from nothing at the very top of the screen to full about 80 dp down.
+                                0f to solid.copy(alpha = 1f - topFade),
+                                f(fadeTopPx + fadePx * 1.3f) to solid,
+                            ) else arrayOf(
+                                // Pinned title (Home): the list fades out just under it.
+                                0f to Color.Transparent,
+                                f(fadeTopPx) to solid.copy(alpha = 1f - topFade),
+                                f(fadeTopPx + fadePx) to solid,
+                            )),
                             // Under a floating bar (search pill etc.) the list keeps going, like Reminder and My Files:
                             // rows stay visible beside and below the pill, fading out slowly toward the bottom edge.
                             *(if (bottomBar != null && !fadeUnderBottomBar) arrayOf(
@@ -595,10 +602,14 @@ fun ToolPage(
                 content = content,
             )
         }
-        ExpandingTitle(
+        // The same fold as the list pages (Samsung's): the big title fades as it drifts up, the small one fades in
+        // beside the back arrow, which rides at the bottom of the header.
+        val expandedY = statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f
+        FadingTitles(
             title, null, hasBack = true, widthPx = constraints.maxWidth.toFloat(),
             t = { 1f - extra / rangePx },
-            centerY = { lerpF(statusTopPx + rangePx / 2f + toolbarHalfPx * 0.35f, statusTopPx + toolbarHalfPx, 1f - extra / rangePx) },
+            bigCenterY = { expandedY - (rangePx - extra) * 0.6f },
+            smallCenterY = { statusTopPx + toolbarHalfPx + extra },
         )
     }
 }
@@ -1022,8 +1033,8 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
 
 /**
  * One UI's selection check, measured from Reminder (120 fps recording): the outline gives way to a blue disc that
- * fades in within ~50 ms while growing from 85 %, and the tick, a cutout through the disc (whatever is behind shows
- * through it), draws itself left to right in ~190 ms, short arm first. Unchecking retracts the tick right to left
+ * fades in within ~50 ms while growing from 85 %, and the grey tick draws itself left to right in ~190 ms, short arm
+ * first. Unchecking retracts the tick right to left
  * (~100 ms), then the disc fades back into the outline.
  */
 @Composable
@@ -1049,11 +1060,12 @@ fun RoundCheck(
         }
     }
     val ring = c.textSecondary.copy(alpha = 0.7f)
+    // Solid, in the grey of Reminder's selected cards (#2F2F31; white in light mode): our cards are see-through, so a
+    // cutout showed the dark page behind them instead.
+    val tickColor = if (c.isDark) Color(0xFF2F2F31) else Color.White
     Box(
         modifier
             .size(20.dp)
-            // Offscreen, so the tick can be cut out of the disc.
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawBehind {
                 val d = size.minDimension
                 val r = d / 2f
@@ -1083,11 +1095,10 @@ fun RoundCheck(
                     }
                 }
                 drawPath(
-                    path, Color.Black,
+                    path, tickColor,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(
                         width = s * 0.089f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round,
                     ),
-                    blendMode = BlendMode.Clear,
                 )
             },
     )

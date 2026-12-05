@@ -116,7 +116,7 @@ fun BlurScreen(onBack: () -> Unit) {
         blurred = b; blurredImage = b?.asImageBitmap()
     }
 
-    ToolPage(t(R.string.home_image_blur), onBack, expandable = original != null, actions = { if (original != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_image_blur), onBack, expandable = false, actions = { if (original != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
         val src = original; val img = originalImage
         if (src == null || img == null) {
             EmptyState(Icons.Rounded.BlurOn, IconColors.Purple, t(R.string.blur_blur_a_photo), t(R.string.blur_blur_the_whole_image_or_paint_over_fac), t(R.string.color_choose_image), choose)

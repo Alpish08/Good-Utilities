@@ -101,7 +101,7 @@ fun CompressorScreen(onBack: () -> Unit) {
     val chooseLabel = t(when (mode) { 0 -> R.string.compress_choose_video; 1 -> R.string.compress_choose_audio; else -> R.string.compress_choose_photos })
 
     ToolPage(
-        t(R.string.home_compressor), onBack,
+        t(R.string.home_compressor), onBack, expandable = false,
         actions = { if (hasFile && !running) ToolbarIcon(if (mode == 1) OneUiIcons.Music else OneUiIcons.Gallery, chooseLabel, choose) },
     ) {
         ToolSplit(0.385f, top = { m ->

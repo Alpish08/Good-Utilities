@@ -305,8 +305,8 @@ private fun ActionCard(
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(t(R.string.pdf_rotate_left), { s.rotate(-90) }, tonal = true, enabled = on, height = 40.dp)
             PillButton(t(R.string.pdf_rotate_right), { s.rotate(90) }, tonal = true, enabled = on, height = 40.dp)
-            PillButton(t(R.string.pdf_earlier), { s.moveSelected(true) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronUp)
-            PillButton(t(R.string.pdf_later), { s.moveSelected(false) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronDown)
+            PillButton(t(R.string.audio_move_up), { s.moveSelected(true) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronUp)
+            PillButton(t(R.string.audio_move_down), { s.moveSelected(false) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronDown)
             PillButton(t(R.string.pdf_edit_page), onEdit, tonal = true, enabled = n == 1 && idle, height = 40.dp)
             PillButton(t(R.string.pdf_extract), onExtract, tonal = true, enabled = on, height = 40.dp)
             PillButton(t(R.string.pdf_delete), { s.deleteSelected() }, tonal = true, enabled = on, height = 40.dp)

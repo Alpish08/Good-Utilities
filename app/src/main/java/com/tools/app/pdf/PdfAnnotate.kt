@@ -187,7 +187,7 @@ fun PdfAnnotateScreen(
     }
 
     ToolPage(
-        t(R.string.pdf_edit_page_2, pageNumber), onCancel,
+        t(R.string.pdf_edit_page_2, pageNumber), onCancel, expandable = false, // the pens' drags would pull the title open
         actions = {
             if (pageCount > 1) {
                 if (pageNumber > 1) ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.pdf_previous_page)) { commitStroke(); onGo(annots.toList(), -1) }

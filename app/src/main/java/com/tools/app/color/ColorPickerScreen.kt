@@ -123,7 +123,7 @@ fun ColorPickerScreen(onBack: () -> Unit) {
         }
     }
 
-    ToolPage(t(R.string.home_color_picker), onBack, expandable = bitmap != null, actions = { if (bitmap != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_color_picker), onBack, expandable = false, actions = { if (bitmap != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
         val bmp = bitmap; val img = image
         if (bmp == null || img == null) {
             EmptyState(Icons.Rounded.Colorize, IconColors.Pink, t(R.string.color_pick_colors_from_any_image), t(R.string.color_drag_over_the_photo_to_sample_a_pixel), t(R.string.color_choose_image), choose)

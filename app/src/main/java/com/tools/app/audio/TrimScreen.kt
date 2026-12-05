@@ -98,7 +98,7 @@ fun TrimScreen(onBack: () -> Unit) {
         playhead = -1f
     }
 
-    ToolPage(t(R.string.home_audio_trimmer), onBack, expandable = clip != null, actions = { if (clip != null && !running) ToolbarIcon(OneUiIcons.Music, t(R.string.audio_choose_audio), choose) }) {
+    ToolPage(t(R.string.home_audio_trimmer), onBack, expandable = false, actions = { if (clip != null && !running) ToolbarIcon(OneUiIcons.Add, t(R.string.audio_choose_audio), choose) }) {
         val cl = clip
         if (cl == null) {
             EmptyState(
