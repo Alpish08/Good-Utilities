@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.8.1 — 2026-12-05
+- The top fade through the status bar starts a little lower: lists are fully gone over the status bar's top third (Home included).
+- Virtual cards: the page indicator is plain round dots, the current card's brighter, instead of a stretched capsule.
+- Document reader, single page: a zoomed page is sharp all the way to the screen's edges (it stayed blurry behind the bars, even with them hidden), and the page eases to the middle of the screen when the bars hide.
+- Long ⋮ menus that scroll (the reader's, in landscape) fade at the top and bottom, like the popups.
+
 ## 4.8 — 2026-12-04
 - Page titles: tools that open on a file picker (PDF editor and others) now fold their title like the rest of the app, Samsung's way: the big title fades as it drifts up while the small one fades in beside the back arrow.
 - No pull-down title on tools with a picture above and controls below: Random, Color picker, Background remover, Image blur, Icon maker, Compressor, Audio merger and Audio trimmer, and PDF editor's page editor (so drawing can't pull it open).

@@ -415,9 +415,10 @@ fun OneUiScaffold(
                     drawRect(
                         Brush.verticalGradient(
                             *(if (floatingToolbar) arrayOf(
-                                // Samsung's (measured in Settings): the list shows through the status bar, fading evenly
-                                // from nothing at the very top of the screen to full about 80 dp down.
+                                // Like Samsung's (measured in Settings), the list shows through the status bar, fading
+                                // evenly to full about 80 dp down; it's fully gone over the status bar's top third.
                                 0f to solid.copy(alpha = 1f - topFade),
+                                f(fadeTopPx / 3f) to solid.copy(alpha = 1f - topFade),
                                 f(fadeTopPx + fadePx * 1.3f) to solid,
                             ) else arrayOf(
                                 // Pinned title (Home): the list fades out just under it.
@@ -1566,11 +1567,14 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
             val maxH = with(density) {
                 (rootH - anchor.top.coerceAtMost(rootH - 220.dp.toPx()).coerceAtLeast(0f)).toDp() - 36.dp
             }
+            // A long menu that scrolls fades at its top and bottom, like the popups' lists (the card itself doesn't).
+            val menuScroll = androidx.compose.foundation.rememberScrollState()
+            Box(Modifier.background(if (snap != null) c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f) else c.popup)) {
             Column(
                 Modifier
-                    .background(if (snap != null) c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f) else c.popup)
                     .heightIn(max = maxH)
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .fadingEdges(menuScroll)
+                    .verticalScroll(menuScroll)
                     .padding(5.dp)
                     .widthIn(min = 150.dp)
                     .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
@@ -1591,6 +1595,7 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
                             .graphicsLayer { scaleX = scale; scaleY = scale },
                     )
                 }
+            }
             }
         }
     }

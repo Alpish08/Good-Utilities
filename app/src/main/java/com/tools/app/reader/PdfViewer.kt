@@ -282,7 +282,7 @@ internal fun PdfViewer(
                 },
             )
         } else {
-            SinglePages(doc, where, settings.night, search, jump, topPad, bottomPad, onScrolling = { scrolling = it }, onTap = toggleBars)
+            SinglePages(doc, where, settings.night, search, jump, topPad, bottomPad, bars || search.active, onScrolling = { scrolling = it }, onTap = toggleBars)
         }
         }
 
@@ -664,8 +664,11 @@ private fun ContinuousPages(
 private fun SinglePages(
     doc: PdfDoc, where: Where, night: Boolean, search: SearchState, jump: Jump?,
     topPad: androidx.compose.ui.unit.Dp, bottomPad: androidx.compose.ui.unit.Dp,
+    /** The top / bottom bars are showing: the page centres between them; hidden, it eases to the screen's centre. */
+    barsShown: Boolean,
     onScrolling: (Boolean) -> Unit, onTap: () -> Unit,
 ) {
+    val shift = androidx.compose.animation.core.animateFloatAsState(if (barsShown) 1f else 0f, tween(300, easing = OneUiEasing), label = "pageCentre")
     val pager = rememberPagerState(initialPage = where.first.coerceIn(0, doc.pageCount - 1)) { doc.pageCount }
     val density = LocalDensity.current
     // Swiping to the next page pauses while the current one is zoomed in (one finger pans it instead).
@@ -677,19 +680,22 @@ private fun SinglePages(
         pager, Modifier.fillMaxSize(),
         pageSpacing = 12.dp, beyondViewportPageCount = 1, userScrollEnabled = !zoomed,
     ) { i ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad), contentAlignment = Alignment.Center) {
+        // The whole screen, so a zoomed page is drawn (and sharpened) behind the bars too; it's sized to fit between them.
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val availH = (maxHeight - topPad - bottomPad).coerceAtLeast(1.dp)
             val ar = doc.pageW(i) / doc.pageH(i)
-            val fitWidth = maxWidth / maxHeight < ar
-            val w = if (fitWidth) maxWidth else maxHeight * ar
+            val fitWidth = maxWidth / availH < ar
+            val w = if (fitWidth) maxWidth else availH * ar
             val wPx = with(density) { w.roundToPx() }
             val hPx = (wPx / ar).roundToInt()
             val bw = constraints.maxWidth.toFloat()
             val bh = constraints.maxHeight.toFloat()
-            // The page's rectangle inside this box before zooming.
+            val topPx = with(density) { topPad.toPx() }
+            val botPx = with(density) { bottomPad.toPx() }
+            // The page's rectangle inside this box before zooming (laid out in the middle of the screen).
             val px0 = (bw - wPx) / 2f
             val py0 = (bh - hPx) / 2f
             val zs = remember(i) { ZoomState(1f) }
-            var ty by remember(i) { mutableFloatStateOf(0f) }
             var tile by remember(i) { mutableStateOf<Tile?>(null) }
             val scope = rememberCoroutineScope()
 
@@ -699,11 +705,25 @@ private fun SinglePages(
                 return if (scaled <= box) (box - scaled) / 2f - start * z
                 else t.coerceIn(box - (start + len) * z, -start * z)
             }
+            /** Vertically: while it fits, centred in the room between the bars (the whole screen once they hide). */
+            fun clampY(t: Float, z: Float): Float {
+                val k = shift.value
+                val areaTop = k * topPx
+                val areaH = bh - k * (topPx + botPx)
+                val scaled = hPx * z
+                return if (scaled <= areaH) areaTop + (areaH - scaled) / 2f - py0 * z
+                // Edges stop at the bars; this range is never empty once the page overflows the area.
+                else t.coerceIn(areaTop + areaH - (py0 + hPx) * z, areaTop - py0 * z)
+            }
+            var ty by remember(i) { mutableFloatStateOf(clampY(0f, 1f)) }
             fun set(z: Float, tx: Float, tyNew: Float) {
                 zs.z = z
                 zs.tx = clampAxis(tx, z, px0, wPx.toFloat(), bw)
-                ty = clampAxis(tyNew, z, py0, hPx.toFloat(), bh)
+                ty = clampY(tyNew, z)
             }
+            // The bars showing or hiding moves an unzoomed page with them.
+            LaunchedEffect(i, hPx, bh) { snapshotFlow { shift.value }.collect { ty = clampY(ty, zs.z) } }
+
             /** Keeps the page point under [prev] under [now] while the zoom becomes [newZoom]. */
             fun transformBy(prev: Offset, now: Offset, newZoom: Float) {
                 val old = zs.z

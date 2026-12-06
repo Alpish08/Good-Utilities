@@ -275,15 +275,14 @@ private fun FlipCard(card: IdCard, turns: Int, onSwipe: (down: Boolean) -> Unit)
     }
 }
 
-/** One UI's page indicator: dots, the current page a capsule that grows into place. */
+/** Page indicator: round dots, the current card's brighter (it eases across as you swipe). */
 @Composable
 private fun PageCapsules(count: Int, current: Int) {
     val c = OneUi.colors
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(count) { i ->
-            val on = i == current
-            val w by androidx.compose.animation.core.animateDpAsState(if (on) 18.dp else 6.dp, tween(260, easing = com.tools.app.ui.theme.OneUiEasing), label = "dot")
-            Box(Modifier.size(width = w, height = 6.dp).clip(CircleShape).background(if (on) c.text else c.text.copy(alpha = 0.3f)))
+            val a by androidx.compose.animation.core.animateFloatAsState(if (i == current) 1f else 0.3f, tween(260, easing = com.tools.app.ui.theme.OneUiEasing), label = "dot")
+            Box(Modifier.size(7.dp).clip(CircleShape).background(c.text.copy(alpha = a)))
         }
     }
 }
