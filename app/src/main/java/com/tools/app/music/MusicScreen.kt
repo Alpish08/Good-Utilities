@@ -1,7 +1,20 @@
 package com.tools.app.music
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+import androidx.compose.foundation.layout.height
+
+import androidx.compose.foundation.layout.aspectRatio
+
+import androidx.compose.foundation.layout.fillMaxHeight
+
+import androidx.compose.foundation.layout.heightIn
+
 import com.tools.app.ui.tp
 import com.tools.app.R
+import androidx.compose.foundation.layout.imePadding
 import com.tools.app.ui.t
 import androidx.compose.foundation.layout.widthIn
 import com.tools.app.ui.OneUiIcons
@@ -65,6 +78,7 @@ fun MusicScreen(listState: LazyListState, onBack: () -> Unit, onOpenSettings: ()
     androidx.compose.runtime.LaunchedEffect(Unit) { MusicDownloader.prepareEngine() }
     val s by MusicDownloader.state.collectAsState()
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         MusicDownloader.startDownload(context)
     }
@@ -78,13 +92,23 @@ fun MusicScreen(listState: LazyListState, onBack: () -> Unit, onOpenSettings: ()
     OneUiScaffold(
         title = t(R.string.home_music_downloader),
         onBack = onBack,
+        expandedTitle = true,
         listState = listState,
         actions = { com.tools.app.ui.OverflowMenu(listOf(t(R.string.music_settings) to onOpenSettings, com.tools.app.ui.tipsItem(MUSIC_TIPS))) },
-        bottomBar = bottomBar(s, onDownload = download, onRetry = { MusicDownloader.retryFailed(context) }),
+        bottomBar = bottomBar(s, onDownload = download, onRetry = { MusicDownloader.retryFailed(context) }, onOpen = { focus.clearFocus(); MusicDownloader.fetch(s.link) }),
     ) {
         item(key = "link") { LinkCard(s) }
-        item(key = "status") {
-            Text(subtitle(s), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp))
+        when (s.phase) {
+            Phase.Idle -> Unit
+            // Reading the link: a spinner and one line where the song's label will be (no card, no link repeated).
+            Phase.Fetching -> item(key = "status") {
+                Row(Modifier.padding(start = 26.dp, end = 24.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp)
+                    Text(t(R.string.music_reading_link), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.textSecondary, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+            // "Ready to download", "3 of 5 songs selected"…: a section label, as close to its card as the others.
+            else -> sectionLabel(subtitle(s), key = "status")
         }
 
         val error = s.error
@@ -111,15 +135,7 @@ fun MusicScreen(listState: LazyListState, onBack: () -> Unit, onOpenSettings: ()
 
         val playlist = s.playlist
         when {
-            s.phase == Phase.Fetching -> card("fetching") {
-                ListRow(
-                    t(R.string.music_reading_link),
-                    summary = s.link,
-                    leading = { com.tools.app.ui.OneUiSpinner(Modifier.size(28.dp), color = OneUi.colors.accent, strokeWidth = 3.dp) },
-                )
-            }
-
-            playlist == null -> Unit
+            s.phase == Phase.Fetching || playlist == null -> Unit
 
             else -> {
                 item(key = "playlist") { PlaylistCard(playlist, s) }
@@ -151,8 +167,7 @@ private val MUSIC_TIPS = listOf(
 )
 
 private fun subtitle(s: AppState): String = when (s.phase) {
-    Phase.Idle -> t(R.string.home_youtube_songs_and_playlists_to_mp3)
-    Phase.Fetching -> t(R.string.music_reading_link)
+    Phase.Idle, Phase.Fetching -> ""
     Phase.Ready -> s.playlist?.let { if (it.tracks.size == 1) t(R.string.music_ready_to_download) else t(R.string.music_of_songs_selected, s.selected.size, it.tracks.size) } ?: ""
     Phase.Downloading -> t(R.string.music_downloading_of, minOf(s.finishedCount + 1, s.totalQueued), s.totalQueued)
     Phase.Finished -> s.count(Status.Done).let { n -> tp(R.plurals.music_songs_saved, n) }
@@ -165,8 +180,7 @@ private fun LinkCard(s: AppState) {
     val focus = LocalFocusManager.current
     val busy = s.phase == Phase.Downloading
     RoundCard {
-        Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 6.dp)) {
-            Text(t(R.string.music_song_or_playlist_link), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
+        Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = s.link,
@@ -200,20 +214,26 @@ private fun LinkCard(s: AppState) {
 private fun PlaylistCard(playlist: Playlist, s: AppState) {
     val c = OneUi.colors
     RoundCard {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Like Video downloader's picture: the cover sits 10 dp from the card's left, top and bottom edges with
+        // corners concentric with the card's, and is as tall as the text beside it (92 dp at least; measured from the
+        // text, not the picture's own size).
+        val inset = 10.dp
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        var textHeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
+        Row(Modifier.padding(inset), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
                 model = playlist.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(92.dp).clip(RoundedCornerShape(20.dp)).background(c.divider),
+                modifier = Modifier.size(maxOf(92.dp, textHeight)).clip(RoundedCornerShape(OneUi.CardRadius - inset)).background(c.divider),
             )
-            Spacer(Modifier.width(18.dp))
-            Column(Modifier.weight(1f)) {
-                Text(playlist.title, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (playlist.uploader.isNotBlank()) Text(playlist.uploader, fontSize = 14.sp, color = c.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f).onSizeChanged { textHeight = with(density) { it.height.toDp() } }.padding(top = 10.dp, bottom = 10.dp, end = 10.dp)) {
+                Text(playlist.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (playlist.uploader.isNotBlank()) Text(playlist.uploader, fontSize = 14.sp, lineHeight = 18.sp, color = c.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
                 val n = playlist.tracks.size
                 Text(
                     if (n == 1) t(R.string.music_song, playlist.tracks[0].durationSec?.let(::formatDuration) ?: "").removeSuffix(" · ")
                     else t(R.string.music_songs_2, n, formatTotal(playlist.totalSeconds)),
-                    fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 14.sp, lineHeight = 18.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
@@ -266,17 +286,19 @@ private fun TrackRow(track: Track, s: AppState) {
         summary = summary,
         summaryColor = if (st?.status == Status.Failed) c.error else null,
         dimmed = (selecting && track.id !in s.selected) || (!selecting && st == null),
+        leadingMedia = true,
         onClick = if (selecting) ({ MusicDownloader.toggle(track.id) }) else null,
+        // The selection circle on the left, before the cover; progress stays on the right.
         leading = {
-            AsyncImage(
-                model = track.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selecting) { RoundCheck(track.id in s.selected); Spacer(Modifier.width(14.dp)) }
+                AsyncImage(
+                    model = track.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
+                )
+            }
         },
-        trailing = {
-            if (selecting) RoundCheck(track.id in s.selected)
-            else if (st != null) StatusIndicator(st)
-        },
+        trailing = { if (!selecting && st != null) StatusIndicator(st) },
     )
 }
 
@@ -296,7 +318,18 @@ private fun StatusIndicator(st: TrackState) {
     }
 }
 
-private fun bottomBar(s: AppState, onDownload: () -> Unit, onRetry: () -> Unit): (@Composable () -> Unit)? = when (s.phase) {
+private fun bottomBar(s: AppState, onDownload: () -> Unit, onRetry: () -> Unit, onOpen: () -> Unit): (@Composable () -> Unit)? = when (s.phase) {
+    // Always there before a song loads, greyed out until there's a link (the keyboard's Go does the same).
+    Phase.Idle, Phase.Fetching -> {
+        {
+            PillButton(
+                t(R.string.music_open_link), onClick = onOpen,
+                // Above the keyboard while you type a link.
+                modifier = Modifier.fillMaxWidth().imePadding(),
+                enabled = s.phase == Phase.Idle && s.link.isNotBlank() && s.engine is EngineState.Ready,
+            )
+        }
+    }
     Phase.Ready -> {
         {
             val n = s.selected.size

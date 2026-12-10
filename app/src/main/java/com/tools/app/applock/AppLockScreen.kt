@@ -62,7 +62,7 @@ import com.tools.app.ui.collapseHeader
 private class AppEntry(val pkg: String, val label: String, val icon: ImageBitmap)
 
 @Composable
-fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> Unit = {}) {
+fun AppLockScreen(onBack: () -> Unit, onSettings: () -> Unit = {}, onGuide: () -> Unit = {}) {
     val context = LocalContext.current
     val c = OneUi.colors
     val config by AppLock.config.collectAsState()
@@ -71,9 +71,6 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
     var serviceOn by remember { mutableStateOf(AppLock.isServiceEnabled(context)) }
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
-    var pinSet by remember { mutableStateOf(PinStore.isSet(context)) }
-    LaunchedEffect(Unit) { while (true) { pinSet = PinStore.isSet(context); delay(800) } }
-
     // The accessibility toggle lives in system Settings; re-check while this page is open.
     LaunchedEffect(Unit) {
         while (true) { serviceOn = AppLock.isServiceEnabled(context); delay(1000) }
@@ -105,7 +102,7 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
     OneUiScaffold(
         title = t(R.string.home_app_lock), onBack = onBack, listState = listState,
         actions = {
-            com.tools.app.ui.OverflowMenu(listOf(t(R.string.lock_setup_guide) to onGuide, com.tools.app.ui.tipsItem(listOf(com.tools.app.ui.Tip(t(R.string.lock_private_by_design), t(R.string.lock_locked_apps_ask_for_your_fingerprint_f))))))
+            com.tools.app.ui.OverflowMenu(listOf(t(R.string.lock_settings_title) to onSettings, t(R.string.lock_setup_guide) to onGuide, com.tools.app.ui.tipsItem(listOf(com.tools.app.ui.Tip(t(R.string.lock_private_by_design), t(R.string.lock_locked_apps_ask_for_your_fingerprint_f))))))
         },
         bottomBar = { com.tools.app.ui.PageSearch(searching, query, { query = it }, onOpen = { searching = true }, onClose = closeSearch) },
     ) {
@@ -133,26 +130,6 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
             )
         }
 
-        sectionLabel(t(R.string.lock_unlock_screen))
-        card("unlock-method") {
-            ListRow(
-                if (pinSet) t(R.string.lock_change_tools_pin) else t(R.string.lock_set_tools_pin),
-                summary = if (pinSet) t(R.string.lock_on_use_tools_pin_on_the_fingerprint_sh)
-                else t(R.string.lock_off_locked_apps_use_samsung_s_prompt_w),
-                summaryColor = if (pinSet) c.accent else null,
-                onClick = onSetPin,
-            )
-            if (pinSet) com.tools.app.ui.CardDivider()
-            if (pinSet) ListRow(t(R.string.lock_remove_tools_pin), summary = t(R.string.lock_go_back_to_samsung_s_prompt), onClick = {
-                PinStore.clear(context); pinSet = false
-            })
-        }
-
-        sectionLabel(t(R.string.lock_lock_again))
-        cardList(Relock.entries, key = { it.name }) { r ->
-            ListRow(r.label, leading = { RadioDot(config.relock == r) }, onClick = { AppLock.setRelock(r) })
-        }
-
         }
         sectionLabel(t(R.string.lock_apps), key = "apps-label", trailing = {
             Text(t(R.string.lock_locked, apps?.count { it.pkg in config.locked } ?: AppLock.lockedShownCount(context, config.locked)), fontSize = 14.sp, color = c.textSecondary)
@@ -178,6 +155,37 @@ fun AppLockScreen(onBack: () -> Unit, onSetPin: () -> Unit = {}, onGuide: () -> 
     }
 }
 
+
+/** App lock's settings (⋮ › App lock settings): the unlock screen's PIN and when apps lock again. */
+@Composable
+fun AppLockSettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
+    val context = LocalContext.current
+    val c = OneUi.colors
+    val config by AppLock.config.collectAsState()
+    var pinSet by remember { mutableStateOf(PinStore.isSet(context)) }
+    LaunchedEffect(Unit) { while (true) { pinSet = PinStore.isSet(context); delay(800) } }
+    OneUiScaffold(title = t(R.string.lock_settings_title), onBack = onBack) {
+        sectionLabel(t(R.string.lock_unlock_screen))
+        card("unlock-method") {
+            ListRow(
+                if (pinSet) t(R.string.lock_change_tools_pin) else t(R.string.lock_set_tools_pin),
+                summary = if (pinSet) t(R.string.lock_on_use_tools_pin_on_the_fingerprint_sh)
+                else t(R.string.lock_off_locked_apps_use_samsung_s_prompt_w),
+                summaryColor = if (pinSet) c.accent else null,
+                onClick = onSetPin,
+            )
+            if (pinSet) com.tools.app.ui.CardDivider()
+            if (pinSet) ListRow(t(R.string.lock_remove_tools_pin), summary = t(R.string.lock_go_back_to_samsung_s_prompt), onClick = {
+                PinStore.clear(context); pinSet = false
+            })
+        }
+
+        sectionLabel(t(R.string.lock_lock_again))
+        cardList(Relock.entries, key = { it.name }) { r ->
+            ListRow(r.label, leading = { RadioDot(config.relock == r) }, onClick = { AppLock.setRelock(r) })
+        }
+    }
+}
 
 /** Asks for your fingerprint or phone PIN (Samsung's sheet) before opening App lock's settings. */
 fun confirmIdentity(activity: androidx.fragment.app.FragmentActivity, title: String, onOk: () -> Unit) {

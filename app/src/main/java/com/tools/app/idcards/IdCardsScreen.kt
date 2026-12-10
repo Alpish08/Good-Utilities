@@ -1,5 +1,7 @@
 package com.tools.app.idcards
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.app.Activity
@@ -180,6 +182,7 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
 
     OneUiScaffold(
         title = t(R.string.home_virtual_cards),
+        expandedTitle = true, titleLocked = true, // always the big title, never folding
         subtitle = when (cards.size) { 0 -> null; 1 -> t(R.string.id_1_card); else -> t(R.string.id_cards, cards.size) },
         onBack = onBack,
         actions = {
@@ -438,11 +441,7 @@ private fun CardNameField(value: String, onChange: (String) -> Unit) {
 private fun NameField(value: String, onChange: (String) -> Unit, popup: Boolean = false) {
     val c = OneUi.colors
     Box(
-        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
-            .then(
-                if (popup) Modifier.background(com.tools.app.ui.popupFieldFill(c.isDark)).border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape)
-                else Modifier.background(c.tonal),
-            )
+        Modifier.fillMaxWidth().height(48.dp).textBox(popup = popup)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

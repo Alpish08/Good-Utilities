@@ -1,5 +1,7 @@
 package com.tools.app.briefs
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.ui.popupOption
 import com.tools.app.ui.tp
 import com.tools.app.R
@@ -202,11 +204,7 @@ private fun Field(
 ) {
     val c = OneUi.colors
     Box(
-        modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
-            .then(
-                if (popup) Modifier.background(com.tools.app.ui.popupFieldFill(c.isDark)).border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape)
-                else Modifier.background(c.tonal),
-            )
+        modifier.fillMaxWidth().height(48.dp).textBox(popup = popup)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

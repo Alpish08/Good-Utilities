@@ -116,7 +116,13 @@ fun BlurScreen(onBack: () -> Unit) {
         blurred = b; blurredImage = b?.asImageBitmap()
     }
 
-    ToolPage(t(R.string.home_image_blur), onBack, expandable = false, actions = { if (original != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_image_blur), onBack, expandable = false, actions = {
+        if (original != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Add, t(R.string.color_choose_image), choose)
+        com.tools.app.ui.TipsMenu(listOf(
+            com.tools.app.ui.Tip(t(R.string.blur_whole_image), t(R.string.blur_blur_the_whole_image_or_paint_over_fac)),
+            com.tools.app.ui.Tip(t(R.string.blur_brush), t(R.string.blur_paint_over_the_parts_you_want_to_hide)),
+        ))
+    }) {
         val src = original; val img = originalImage
         if (src == null || img == null) {
             EmptyState(Icons.Rounded.BlurOn, IconColors.Purple, t(R.string.blur_blur_a_photo), t(R.string.blur_blur_the_whole_image_or_paint_over_fac), t(R.string.color_choose_image), choose)
@@ -125,7 +131,28 @@ fun BlurScreen(onBack: () -> Unit) {
         val brushPx = brush * 0.12f * maxOf(src.width, src.height) + 8f
         val appear = com.tools.app.ui.rememberFadeIn(img)
 
-        EditorSplit(picture = { m ->
+        EditorSplit(bottomBar = {
+            PillButton(
+                if (saving) t(R.string.video_saving) else t(R.string.blur_save_image),
+                enabled = !saving && blurred != null && (mode == 0 || strokes.isNotEmpty()),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val b = blurred ?: return@PillButton
+                    saving = true
+                    val snapshot = strokes.toList(); val m = mode
+                    scope.launch {
+                        val ok = withContext(Dispatchers.Default) {
+                            runCatching {
+                                val out = render(src, b, m, snapshot)
+                                Images.saveJpeg(context, out, "blur_${System.currentTimeMillis()}")
+                            }.isSuccess
+                        }
+                        saving = false
+                        Toast.makeText(context, if (ok) t(R.string.video_saved_to, Images.FOLDER) else (com.tools.app.Storage.NoAccess().message.takeIf { !com.tools.app.Storage.hasAccess() } ?: t(R.string.blur_couldn_t_save_the_image)), Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }, picture = { m ->
         ComposeCanvas(
             m
                 .padding(horizontal = CardMargin, vertical = 4.dp)
@@ -191,28 +218,7 @@ fun BlurScreen(onBack: () -> Unit) {
                     TextAction(t(R.string.about_clear), strokes.isNotEmpty()) { strokes.clear() }
                 }
                 OneUiSlider(brush, { brush = it })
-                if (strokes.isEmpty()) Text(t(R.string.blur_paint_over_the_parts_you_want_to_hide), fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 4.dp))
             }
-            PillButton(
-                if (saving) t(R.string.video_saving) else t(R.string.blur_save_image),
-                enabled = !saving && blurred != null && (mode == 0 || strokes.isNotEmpty()),
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                onClick = {
-                    val b = blurred ?: return@PillButton
-                    saving = true
-                    val snapshot = strokes.toList(); val m = mode
-                    scope.launch {
-                        val ok = withContext(Dispatchers.Default) {
-                            runCatching {
-                                val out = render(src, b, m, snapshot)
-                                Images.saveJpeg(context, out, "blur_${System.currentTimeMillis()}")
-                            }.isSuccess
-                        }
-                        saving = false
-                        Toast.makeText(context, if (ok) t(R.string.video_saved_to, Images.FOLDER) else (com.tools.app.Storage.NoAccess().message.takeIf { !com.tools.app.Storage.hasAccess() } ?: t(R.string.blur_couldn_t_save_the_image)), Toast.LENGTH_SHORT).show()
-                    }
-                },
-            )
         }
         }
     }

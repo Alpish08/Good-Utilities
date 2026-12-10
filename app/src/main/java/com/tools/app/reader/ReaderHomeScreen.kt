@@ -66,8 +66,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Extensions = setOf("pdf", "docx", "txt", "md", "markdown")
-
 /** file:// URIs can't be passed in intents; serve app files (Good Utilities folder, cache) through our FileProvider. */
 fun contentUri(ctx: Context, uri: Uri): Uri =
     if (uri.scheme == "file") runCatching {
@@ -81,15 +79,22 @@ fun openInReader(ctx: Context, uri: Uri, kind: Kind) {
     )
 }
 
-/** Library page: open a file, recents, files saved by Good Utilities, and how to make One Reader the default. */
+/** Library page: recents, + to open a file, and how to make One Reader the default. */
 @Composable
 fun ReaderHomeScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var recents by remember { mutableStateOf(ReaderStore.recents(ctx)) }
-    var docs by remember { mutableStateOf<List<File>>(emptyList()) }
-    var docsLoaded by remember { mutableStateOf(false) }
     var broken by remember { mutableStateOf<Recent?>(null) }
+    // Back from the reader (its own screen): the document just opened joins the list.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recents = ReaderStore.recents(ctx)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     // Multi-select (long-press a recent), and what was just removed, for Undo.
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
@@ -108,15 +113,6 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
     // Leaving the page ends the Undo chance.
     val removedNow by androidx.compose.runtime.rememberUpdatedState(removed)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { removedNow.forEach { ReaderStore.release(ctx, it.uri) } } }
-
-    LaunchedEffect(Unit) {
-        docs = withContext(Dispatchers.IO) {
-            if (!Storage.hasAccess()) emptyList()
-            else Storage.dir(Storage.Folder.Documents).listFiles { f -> f.isFile && !f.name.startsWith(".") && f.extension.lowercase() in Extensions }
-                ?.sortedByDescending { it.lastModified() }?.take(100) ?: emptyList()
-        }
-        docsLoaded = true
-    }
 
     val picker = rememberLauncherForActivityResult(com.tools.app.ui.FilesPick()) { uri ->
         if (uri != null) {
@@ -140,12 +136,12 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
 
     // Nothing opened yet: the same picker page as Print, Corner crop and the other tools (folded title, one button).
     // The list (with the Open file card on top) takes over once there are recents or saved documents.
-    if (recents.isEmpty() && removed.isEmpty() && (docs.isEmpty() || !docsLoaded)) {
-        com.tools.app.ui.ToolPage(t(R.string.reader_documents), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(listOf(
+    if (recents.isEmpty() && removed.isEmpty()) {
+        com.tools.app.ui.ToolPage(t(R.string.home_document_reader), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(listOf(
                     com.tools.app.ui.Tip(t(R.string.reader_make_it_your_default), t(R.string.reader_open_any_pdf_in_my_files_choose_one_re)),
                     com.tools.app.ui.Tip(t(R.string.reader_clear_recents), t(R.string.reader_tap_the_bin_beside_a_document_to_take)),
                 )) }) {
-            if (docsLoaded) androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                 com.tools.app.ui.EmptyState(
                     androidx.compose.material.icons.Icons.AutoMirrored.Rounded.MenuBook, com.tools.app.ui.theme.IconColors.Orange, t(R.string.reader_empty_title), t(R.string.reader_empty_body),
                     t(R.string.reader_open_file), onAction = { picker.launch(SupportedMimes) },
@@ -157,7 +153,7 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
 
     val allUris = recents.map { it.uri }
     OneUiScaffold(
-        title = t(R.string.reader_documents), onBack = onBack,
+        title = t(R.string.home_document_reader), onBack = onBack,
         selection = if (selecting) com.tools.app.ui.Selection(
             count = selected.size,
             allSelected = allUris.isNotEmpty() && selected.size == allUris.size,
@@ -175,19 +171,14 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
             )
         }) else null,
         actions = {
+            // Open a file: + in the toolbar (the list is only recents).
+            com.tools.app.ui.ToolbarIcon(OneUiIcons.Add, t(R.string.reader_open_file)) { picker.launch(SupportedMimes) }
             com.tools.app.ui.TipsMenu(listOf(
                 com.tools.app.ui.Tip(t(R.string.reader_make_it_your_default), t(R.string.reader_open_any_pdf_in_my_files_choose_one_re)),
                 com.tools.app.ui.Tip(t(R.string.reader_clear_recents), t(R.string.reader_tap_the_bin_beside_a_document_to_take)),
             ))
         },
     ) {
-        card("open") {
-            ListRow(
-                t(R.string.reader_open_file), summary = t(R.string.reader_pdf_word_and_text_files),
-                onClick = { picker.launch(SupportedMimes) },
-            )
-        }
-
         if (removed.isNotEmpty()) {
             val gone = removed
             card("undo") {
@@ -227,18 +218,7 @@ fun ReaderHomeScreen(onBack: () -> Unit) {
             }
         }
 
-        if (docs.isNotEmpty()) {
-            sectionLabel(t(R.string.reader_good_utilities_documents))
-            cardList(docs, key = { "d-" + it.path }) { f ->
-                val kind = kindOfName(f.name)
-                ListRow(
-                    f.name, summary = Formatter.formatShortFileSize(ctx, f.length()) + " · " + relative(f.lastModified()),
-                    leading = { Thumb(Uri.fromFile(f).toString(), f.length(), kind) },
-                    onClick = { openInReader(ctx, Uri.fromFile(f), kind) },
-                )
-            }
-        }
-        if (recents.isEmpty() && docs.isEmpty()) description(t(R.string.reader_documents_you_open_show_up_here_with_t))
+        if (recents.isEmpty()) description(t(R.string.reader_documents_you_open_show_up_here_with_t))
     }
 
     broken?.let { r ->
@@ -265,10 +245,6 @@ private fun RemoveButton(onClick: () -> Unit) {
         if (label) com.tools.app.ui.IconLabel(t(R.string.reader_remove_from_recents)) { label = false }
         Icon(OneUiIcons.Delete, t(R.string.reader_remove_from_recents), tint = OneUi.colors.text, modifier = Modifier.size(22.dp))
     }
-}
-
-private fun kindOfName(n: String) = when (n.substringAfterLast('.', "").lowercase()) {
-    "pdf" -> Kind.Pdf; "docx" -> Kind.Docx; "md", "markdown" -> Kind.Markdown; else -> Kind.Text
 }
 
 private fun recentSummary(r: Recent): String {

@@ -181,7 +181,7 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
                 else -> Column(Modifier.padding(18.dp)) {
                     Text(t(R.string.jp_offline_dictionary), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text)
                     Text(t(R.string.jp_meanings_and_parts_of_speech_for_every), fontSize = 13.sp, lineHeight = 18.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
-                    SegmentedControl(
+                    com.tools.app.ui.ChoiceChips(
                         listOf(t(R.string.jp_everything), t(R.string.jp_common_only)), if (JpPrefs.variant == DictVariant.Full) 0 else 1,
                         { JpPrefs.changeVariant(if (it == 0) DictVariant.Full else DictVariant.Common) },
                     )

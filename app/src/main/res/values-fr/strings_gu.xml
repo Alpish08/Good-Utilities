@@ -1161,7 +1161,7 @@
     <string name="glow_ember">Braise</string>
     <string name="glow_rosewood">Bois de rose</string>
     <string name="glow_graphite">Graphite</string>
-    <string name="music_q_best">Meilleure</string>
+    <string name="music_q_best">Recommandée</string>
     <string name="music_q_best_summary">Débit variable, environ 245 kbps</string>
     <string name="music_q_320">320 kbps</string>
     <string name="music_q_320_summary">Débit constant, fichiers les plus gros</string>
@@ -1388,6 +1388,13 @@
     <string name="clone_reinstall">Réinstaller</string>
     <string name="clone_clone_and_install">Cloner et installer</string>
     <string name="clone_failed" formatted="false">Clonage impossible : %s</string>
+    <string name="music_open_link">Charger le lien</string>
+    <string name="music_update">Mettre à jour</string>
+    <string name="video_q_best_summary">Le maximum proposé par le site, jusqu\'à la 4K. Fichiers les plus lourds</string>
+    <string name="video_q_1080_summary">Full HD, net sur tous les téléphones. Recommandé</string>
+    <string name="video_q_720_summary">HD, environ un tiers de la taille</string>
+    <string name="video_q_480_summary">Fichiers les plus légers. Plus bas si la vidéo ne le propose pas</string>
+    <string name="video_n_of_m_selected">%1$d vidéos sélectionnées sur %2$d</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

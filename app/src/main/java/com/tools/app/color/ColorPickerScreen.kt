@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -123,7 +124,14 @@ fun ColorPickerScreen(onBack: () -> Unit) {
         }
     }
 
-    ToolPage(t(R.string.home_color_picker), onBack, expandable = false, actions = { if (bitmap != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_color_picker), onBack, expandable = false, actions = {
+        if (bitmap != null) ToolbarIcon(com.tools.app.ui.OneUiIcons.Add, t(R.string.color_choose_image), choose)
+        com.tools.app.ui.TipsMenu(listOf(
+            com.tools.app.ui.Tip(t(R.string.home_color_picker), t(R.string.color_drag_over_the_photo_to_sample_a_pixel)),
+            com.tools.app.ui.Tip(t(R.string.color_tip_copy_title), t(R.string.color_tip_copy)),
+            com.tools.app.ui.Tip(t(R.string.color_saved_label), t(R.string.color_tip_saved)),
+        ))
+    }) {
         val bmp = bitmap; val img = image
         if (bmp == null || img == null) {
             EmptyState(Icons.Rounded.Colorize, IconColors.Pink, t(R.string.color_pick_colors_from_any_image), t(R.string.color_drag_over_the_photo_to_sample_a_pixel), t(R.string.color_choose_image), choose)
@@ -132,7 +140,9 @@ fun ColorPickerScreen(onBack: () -> Unit) {
 
         // Image + crosshair + loupe
         val appear = com.tools.app.ui.rememberFadeIn(img)
-        EditorSplit(picture = { m ->
+        EditorSplit(bottomBar = {
+            PillButton(t(R.string.color_save_color), onClick = { saved = SavedColors.add(context, picked ?: 0) }, modifier = Modifier.fillMaxWidth())
+        }, picture = { m ->
         Box(
             m
                 .padding(horizontal = CardMargin, vertical = 4.dp)
@@ -208,12 +218,8 @@ fun ColorPickerScreen(onBack: () -> Unit) {
                     ValueLine(hsl(argb)) { copy(context, hsl(argb)) }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(t(R.string.color_copy_hex), onClick = { copy(context, hex(argb)) }, tonal = true, height = 44.dp, modifier = Modifier.weight(1f))
-                PillButton(t(R.string.color_save_color), onClick = { saved = SavedColors.add(context, argb) }, height = 44.dp, modifier = Modifier.weight(1f))
-            }
             if (palette.isNotEmpty()) Swatches(t(R.string.color_from_this_image), palette) { picked = it; PickerState.color = it }
-            if (saved.isNotEmpty()) Swatches(t(R.string.color_saved_hold_to_remove), saved, onLongClick = { saved = SavedColors.remove(context, it) }) { picked = it; PickerState.color = it }
+            if (saved.isNotEmpty()) Swatches(t(R.string.color_saved_label), saved, onLongClick = { saved = SavedColors.remove(context, it) }) { picked = it; PickerState.color = it }
         }
         }
     }
@@ -235,7 +241,12 @@ private fun Swatches(label: String, colors: List<Int>, onLongClick: ((Int) -> Un
     val c = OneUi.colors
     Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.textSecondary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
     val row = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyRow(state = row, modifier = Modifier.fadingEdges(row, horizontal = true, length = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Runs to the card's edges (the card's padding is undone), like the PDF editor's colours.
+    LazyRow(state = row, modifier = Modifier.layout { m, cs ->
+        val extra = 18.dp.roundToPx() * 2
+        val pl = m.measure(cs.copy(minWidth = cs.maxWidth + extra, maxWidth = cs.maxWidth + extra))
+        layout(cs.maxWidth, pl.height) { pl.place(-extra / 2, 0) }
+    }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(colors) { col ->
             Box(
                 Modifier

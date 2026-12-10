@@ -41,10 +41,12 @@ import com.tools.app.Storage
 import com.tools.app.audio.SmallIcon
 import com.tools.app.print.OneUiField
 import com.tools.app.ui.CardMargin
+import com.tools.app.ui.CardGap
+import com.tools.app.ui.card
+import com.tools.app.ui.sectionLabel
 import com.tools.app.ui.EditorSplit
 import com.tools.app.ui.EmptyState
 import com.tools.app.ui.OneUiIcons
-import com.tools.app.ui.OneUiSwitch
 import com.tools.app.ui.OverflowMenu
 import com.tools.app.ui.PillButton
 import com.tools.app.ui.SegmentedControl
@@ -84,52 +86,84 @@ fun BatchRenameScreen(onBack: () -> Unit) {
     }
     val add = { pick.launch(arrayOf("*/*")) }
 
-    ToolPage(
-        t(R.string.home_batch_rename), onBack, expandable = false,
+    val tips = listOf(
+        com.tools.app.ui.Tip(t(R.string.rename_mode_add), t(R.string.rename_tip_add)),
+        com.tools.app.ui.Tip(t(R.string.rename_mode_number), t(R.string.rename_number_note, Renamer.MARK.toString()) + " " + t(R.string.rename_tip_order)),
+        com.tools.app.ui.Tip(t(R.string.rename_mode_replace), t(R.string.rename_replace_note)),
+        com.tools.app.ui.Tip(t(R.string.rename_undo), t(R.string.rename_tip_undo)),
+    )
+    val undo = {
+        r.busy = true
+        scope.launch {
+            val n = r.undo(context)
+            r.busy = false
+            r.result = tp(R.plurals.rename_restored, n, n)
+        }
+        Unit
+    }
+
+    // Start pages: no list yet, so the usual folded picker page.
+    if (!access || r.files.isEmpty()) {
+        ToolPage(t(R.string.home_batch_rename), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(tips) }) {
+            if (!access) EmptyState(
+                Icons.Rounded.FolderOff, null, t(R.string.rename_access_title), Storage.NoAccess().message.orEmpty(),
+                t(R.string.video_open_settings), { context.startActivity(Storage.accessIntent(context)) },
+            ) else EmptyState(
+                Icons.Rounded.DriveFileRenameOutline, IconColors.Yellow, t(R.string.rename_empty_title),
+                t(R.string.rename_empty_summary), t(R.string.rename_choose_files), add,
+            )
+        }
+        return
+    }
+
+    val rows = r.preview()
+    val changes = rows.count { it.changed && it.problem == null }
+    val problems = rows.count { it.problem != null }
+
+    // One page: the files, then the controls card under them; only the Rename button stays at the bottom.
+    com.tools.app.ui.OneUiScaffold(
+        title = t(R.string.home_batch_rename), onBack = onBack,
         actions = {
-            if (access && r.files.isNotEmpty() && !r.busy) {
+            if (!r.busy) {
+                if (r.undo != null) ToolbarIcon(OneUiIcons.Undo, t(R.string.rename_undo), undo)
                 ToolbarIcon(OneUiIcons.Add, t(R.string.rename_add_files), add)
                 OverflowMenu(listOf(
                     t(R.string.rename_sort_by_name) to { r.sortByName() },
                     t(R.string.rename_sort_by_date) to { r.sortByDate() },
                     t(R.string.rename_reverse_order) to { r.reverse() },
                     t(R.string.rename_clear_list) to { r.clear() },
+                    com.tools.app.ui.tipsItem(tips),
                 ))
             }
         },
+        bottomBar = {
+            PillButton(
+                if (changes > 0) tp(R.plurals.rename_rename_n, changes, changes) else t(R.string.rename_rename),
+                enabled = !r.busy && changes > 0 && problems == 0,
+                // Above the keyboard while typing, like the downloaders.
+                modifier = Modifier.fillMaxWidth().imePadding(),
+                onClick = {
+                    keyboard?.hide(); focus.clearFocus()
+                    r.busy = true
+                    scope.launch {
+                        val n = r.rename(context, rows)
+                        r.busy = false
+                        r.result = if (n == changes) tp(R.plurals.rename_renamed, n, n)
+                        else t(R.string.rename_some_failed, n, changes)
+                    }
+                },
+            )
+        },
     ) {
-        if (!access) {
-            EmptyState(
-                Icons.Rounded.FolderOff, null, t(R.string.rename_access_title), Storage.NoAccess().message.orEmpty(),
-                t(R.string.video_open_settings), { context.startActivity(Storage.accessIntent(context)) },
-            )
-            return@ToolPage
-        }
-        if (r.files.isEmpty()) {
-            EmptyState(
-                Icons.Rounded.DriveFileRenameOutline, IconColors.Yellow, t(R.string.rename_empty_title),
-                t(R.string.rename_empty_summary), t(R.string.rename_choose_files), add,
-            )
-            return@ToolPage
-        }
+        // A folder line on top when they all live in the same place (the usual case).
+        val folder = rows.map { it.file.parentFile?.path }.distinct().singleOrNull()
+            ?.removePrefix(android.os.Environment.getExternalStorageDirectory().path)?.trim('/')
+        sectionLabel(listOfNotNull(tp(R.plurals.rename_files, rows.size, rows.size), folder?.ifEmpty { null }).joinToString(" · "), key = "files-label")
+        itemsIndexed(rows, key = { _, it -> it.file.path }) { i, row -> FileRow(row, i == 0, i == rows.lastIndex) }
 
-        val rows = r.preview()
-        val changes = rows.count { it.changed && it.problem == null }
-        val problems = rows.count { it.problem != null }
-
-        EditorSplit(
-            picture = { m -> FileList(rows, m) },
-        ) {
-            // Controls card: the way to rename, its text boxes, and the button. Rises above the keyboard.
-            Column(
-                Modifier
-                    .padding(horizontal = CardMargin, vertical = 6.dp)
-                    .fillMaxWidth()
-                    .clip(OneUi.CardShape)
-                    .background(c.card)
-                    .imePadding()
-                    .padding(18.dp),
-            ) {
+        sectionLabel(t(R.string.convert_options), key = "controls-label")
+        card("controls") {
+            Column(Modifier.padding(18.dp)) {
                 SegmentedControl(
                     listOf(t(R.string.rename_mode_add), t(R.string.rename_mode_number), t(R.string.rename_mode_replace)),
                     r.mode.ordinal, { r.mode = Renamer.Mode.entries[it]; r.edited() },
@@ -140,119 +174,63 @@ fun BatchRenameScreen(onBack: () -> Unit) {
                         OneUiField(r.before, { r.before = it; r.edited() }, t(R.string.rename_before), Modifier.weight(1f))
                         OneUiField(r.after, { r.after = it; r.edited() }, t(R.string.rename_after), Modifier.weight(1f))
                     }
-                    Renamer.Mode.Number -> {
-                        OneUiField(r.pattern, { r.pattern = it; r.edited() }, t(R.string.rename_pattern_hint))
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(t(R.string.rename_start_at), fontSize = 15.sp, color = c.text)
-                            Spacer(Modifier.width(10.dp))
-                            OneUiField(
-                                r.startText, { v -> r.startText = v.filter(Char::isDigit).take(5); r.edited() }, "1",
-                                Modifier.width(76.dp), keyboardType = KeyboardType.Number,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            Text(t(R.string.rename_leading_zeros), fontSize = 15.sp, color = c.text, modifier = Modifier.padding(end = 10.dp))
-                            OneUiSwitch(r.zeros, onCheckedChange = { r.zeros = it; r.edited() })
-                        }
-                    }
+                    // Numbers start at 1, without leading zeros.
+                    Renamer.Mode.Number -> OneUiField(r.pattern, { r.pattern = it; r.edited() }, t(R.string.rename_pattern_hint))
                     Renamer.Mode.Replace -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OneUiField(r.find, { r.find = it; r.edited() }, t(R.string.rename_find), Modifier.weight(1f))
                         OneUiField(r.replaceWith, { r.replaceWith = it; r.edited() }, t(R.string.rename_replace_with), Modifier.weight(1f))
                     }
                 }
-                val (note, noteColor) = when {
+                // Only what needs saying now: problems, or how the last rename went. The rest lives in Tips.
+                val note = when {
                     problems > 0 -> tp(R.plurals.rename_problems, problems, problems) to c.error
                     r.result != null -> r.result!! to c.success
-                    r.mode == Renamer.Mode.Number -> t(R.string.rename_number_note, Renamer.MARK.toString()) to c.textSecondary
-                    r.mode == Renamer.Mode.Replace -> t(R.string.rename_replace_note) to c.textSecondary
-                    else -> t(R.string.rename_add_note) to c.textSecondary
+                    else -> null
                 }
-                Text(note, fontSize = 13.sp, color = noteColor, lineHeight = 18.sp, modifier = Modifier.padding(top = 12.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (r.undo != null) PillButton(
-                        t(R.string.rename_undo), tonal = true, enabled = !r.busy, modifier = Modifier.weight(1f),
-                        onClick = {
-                            r.busy = true
-                            scope.launch {
-                                val n = r.undo(context)
-                                r.busy = false
-                                r.result = tp(R.plurals.rename_restored, n, n)
-                            }
-                        },
-                    )
-                    PillButton(
-                        if (changes > 0) tp(R.plurals.rename_rename_n, changes, changes) else t(R.string.rename_rename),
-                        enabled = !r.busy && changes > 0 && problems == 0,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            keyboard?.hide(); focus.clearFocus()
-                            r.busy = true
-                            scope.launch {
-                                val n = r.rename(context, rows)
-                                r.busy = false
-                                r.result = if (n == changes) tp(R.plurals.rename_renamed, n, n)
-                                else t(R.string.rename_some_failed, n, changes)
-                            }
-                        },
-                    )
-                }
+                if (note != null) Text(note.first, fontSize = 13.sp, color = note.second, lineHeight = 18.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
 }
 
-/** The files as one grouped card: the name they'll get, and underneath the name they have now (or what's wrong). */
+/** One file in the grouped files card: the name it'll get, and underneath the name it has now (or what's wrong). */
 @Composable
-private fun FileList(rows: List<Renamer.Row>, modifier: Modifier) {
+private fun FileRow(row: Renamer.Row, first: Boolean, last: Boolean) {
     val c = OneUi.colors
-    val list = rememberLazyListState()
-    // A folder line on top when they all live in the same place (the usual case).
-    val folder = rows.map { it.file.parentFile?.path }.distinct().singleOrNull()
-        ?.removePrefix(android.os.Environment.getExternalStorageDirectory().path)?.trim('/')
-    LazyColumn(modifier.fadingEdges(list), state = list) {
-        item(key = "head") {
+    val rad = OneUi.CardRadius
+    Row(
+        Modifier
+            // The same gap above and below the files card as any other card (RoundCard's), so its label sits right.
+            .padding(start = CardMargin, end = CardMargin, top = if (first) CardGap / 2 else 0.dp, bottom = if (last) CardGap / 2 else 0.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(
+                topStart = if (first) rad else 0.dp, topEnd = if (first) rad else 0.dp,
+                bottomStart = if (last) rad else 0.dp, bottomEnd = if (last) rad else 0.dp,
+            ))
+            .background(c.card)
+            .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                listOfNotNull(tp(R.plurals.rename_files, rows.size, rows.size), folder?.ifEmpty { null }).joinToString(" · "),
-                fontSize = 13.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 8.dp),
+                row.newName, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, // ListRow's title size
+                color = if (row.problem != null) c.error else c.text,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp,
+            )
+            val second = when (row.problem) {
+                Renamer.Problem.Empty -> t(R.string.rename_problem_empty)
+                Renamer.Problem.BadChar -> t(R.string.rename_problem_bad_char)
+                Renamer.Problem.Clash -> t(R.string.rename_problem_clash)
+                Renamer.Problem.Exists -> t(R.string.rename_problem_exists)
+                null -> if (row.changed) row.file.name else null
+            }
+            if (second != null) Text(
+                second, fontSize = 13.sp, lineHeight = 17.sp, color = if (row.problem != null) c.error else c.textSecondary,
+                maxLines = 1, modifier = Modifier.padding(top = 2.dp), overflow = TextOverflow.Ellipsis,
             )
         }
-        itemsIndexed(rows, key = { _, it -> it.file.path }) { i, row ->
-            val first = i == 0; val last = i == rows.lastIndex
-            val rad = OneUi.CardRadius
-            Row(
-                Modifier
-                    .padding(horizontal = CardMargin)
-                    .clip(RoundedCornerShape(
-                        topStart = if (first) rad else 0.dp, topEnd = if (first) rad else 0.dp,
-                        bottomStart = if (last) rad else 0.dp, bottomEnd = if (last) rad else 0.dp,
-                    ))
-                    .background(c.card)
-                    .padding(start = 18.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        row.newName, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (row.problem != null) c.error else c.text,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp,
-                    )
-                    val second = when (row.problem) {
-                        Renamer.Problem.Empty -> t(R.string.rename_problem_empty)
-                        Renamer.Problem.BadChar -> t(R.string.rename_problem_bad_char)
-                        Renamer.Problem.Clash -> t(R.string.rename_problem_clash)
-                        Renamer.Problem.Exists -> t(R.string.rename_problem_exists)
-                        null -> if (row.changed) row.file.name else null
-                    }
-                    if (second != null) Text(
-                        second, fontSize = 13.sp, color = if (row.problem != null) c.error else c.textSecondary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!Renamer.busy) SmallIcon(OneUiIcons.Close, t(R.string.audio_remove), true) {
-                    Renamer.files.remove(row.file); Renamer.edited()
-                }
-            }
+        if (!Renamer.busy) com.tools.app.ui.RemoveButton(t(R.string.audio_remove)) {
+            Renamer.files.remove(row.file); Renamer.edited()
         }
-        item(key = "end") { Spacer(Modifier.height(6.dp)) }
     }
 }

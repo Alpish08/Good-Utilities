@@ -1,5 +1,11 @@
 package com.tools.app.pdf
 
+import com.tools.app.ui.textBox
+
+import androidx.compose.foundation.layout.heightIn
+
+import androidx.compose.ui.focus.focusRequester
+
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.graphics.Bitmap
@@ -89,8 +95,9 @@ private val TextSizes = listOf(0.025f, 0.035f, 0.045f, 0.06f, 0.08f)
 private const val MarkerWidth = 3.2f
 private const val MarkerAlpha = 0x66
 
-private enum class Tool(private val labelRes: Int) {
-    Pen(R.string.pdf_tool_pen), Marker(R.string.pdf_tool_marker), Eraser(R.string.pdf_tool_eraser), Text(R.string.pdf_tool_text), Sign(R.string.pdf_tool_sign);
+private enum class Tool(private val labelRes: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Pen(R.string.pdf_tool_pen, OneUiIcons.Pen), Marker(R.string.pdf_tool_marker, OneUiIcons.Marker), Eraser(R.string.pdf_tool_eraser, OneUiIcons.Eraser),
+    Text(R.string.pdf_tool_text, OneUiIcons.TextT), Sign(R.string.pdf_tool_sign, OneUiIcons.Signature);
     val label get() = t(labelRes)
 }
 
@@ -189,10 +196,18 @@ fun PdfAnnotateScreen(
     ToolPage(
         t(R.string.pdf_edit_page_2, pageNumber), onCancel, expandable = false, // the pens' drags would pull the title open
         actions = {
-            if (pageCount > 1) {
-                if (pageNumber > 1) ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.pdf_previous_page)) { commitStroke(); onGo(annots.toList(), -1) }
-                if (pageNumber < pageCount) ToolbarIcon(OneUiIcons.ChevronDown, t(R.string.pdf_next_page)) { commitStroke(); onGo(annots.toList(), 1) }
+            // Gallery's editor: undo and redo at the top, so the buttons below keep room for their names.
+            ToolbarIcon(OneUiIcons.Undo, t(R.string.reader_undo), 24.dp, undo.isNotEmpty()) {
+                if (undo.isNotEmpty()) { redo += annots.toList(); val prev = undo.removeAt(undo.lastIndex); annots.clear(); annots.addAll(prev) }
             }
+            ToolbarIcon(OneUiIcons.Redo, t(R.string.pdf_redo), 24.dp, redo.isNotEmpty()) {
+                if (redo.isNotEmpty()) { undo += annots.toList(); val next = redo.removeAt(redo.lastIndex); annots.clear(); annots.addAll(next) }
+            }
+            // Done, as text beside undo / redo (Gallery's Save).
+            Box(
+                Modifier.height(48.dp).clip(CircleShape).clickable { commitStroke(); onDone(annots.toList()) }.padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(t(R.string.home_done), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.accent) }
         },
     ) {
         Box(
@@ -315,25 +330,26 @@ fun PdfAnnotateScreen(
             }
         }
 
+        // The chosen tool's options, in a card above the tools.
         Column(
-            Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.padding(horizontal = CardMargin, vertical = 4.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                SegmentedControl(Tool.entries.map { it.label }, tool.ordinal, { tool = Tool.entries[it] })
-            }
             if (tool != Tool.Eraser) Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 PenColors.forEach { col ->
                     val sel = col == color
+                    // The colour stays full size; the chosen one gets a blue ring around it, a small gap out.
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(Color(col))
-                            .border(1.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape)
-                            .then(if (sel) Modifier.border(3.dp, c.card, CircleShape).border(5.dp, c.accent, CircleShape) else Modifier)
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .then(if (sel) Modifier.border(2.dp, c.accent, CircleShape) else Modifier)
                             .clickable { color = col },
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(Color(col)).border(1.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape))
+                    }
                 }
             }
             if (tool != Tool.Sign) {
@@ -354,21 +370,29 @@ fun PdfAnnotateScreen(
                     }
                 }
             } else {
-                Text(
-                    if (PdfSession.signature == null) t(R.string.pdf_tap_the_page_to_draw_your_signature_th)
-                    else t(R.string.pdf_tap_the_page_to_place_your_signature),
-                    fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                Row(Modifier.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (PdfSession.signature == null) t(R.string.pdf_tap_the_page_to_draw_your_signature_th)
+                        else t(R.string.pdf_tap_the_page_to_place_your_signature),
+                        fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.weight(1f).padding(end = 10.dp),
+                    )
+                    if (PdfSession.signature != null) PillButton(t(R.string.pdf_redraw), { padOpen = true }, tonal = true, height = 36.dp)
+                }
             }
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(t(R.string.reader_undo), {
-                    if (undo.isNotEmpty()) { redo += annots.toList(); val prev = undo.removeAt(undo.lastIndex); annots.clear(); annots.addAll(prev) }
-                }, Modifier.weight(1f), tonal = true, enabled = undo.isNotEmpty())
-                PillButton(t(R.string.pdf_redo), {
-                    if (redo.isNotEmpty()) { undo += annots.toList(); val next = redo.removeAt(redo.lastIndex); annots.clear(); annots.addAll(next) }
-                }, Modifier.weight(1f), tonal = true, enabled = redo.isNotEmpty())
-                if (tool == Tool.Sign) PillButton(t(R.string.pdf_redraw), { padOpen = true }, Modifier.weight(1f), tonal = true)
-                PillButton(t(R.string.home_done), { commitStroke(); onDone(annots.toList()) }, Modifier.weight(1f))
+        }
+
+        // The tools along the bottom, like Gallery's editor: icon over name, the chosen one in the accent colour.
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 10.dp)) {
+            Tool.entries.forEach { tl ->
+                val sel = tl == tool
+                val tint = if (sel) c.accent else c.textSecondary
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { tool = tl }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    androidx.compose.material3.Icon(tl.icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                    Text(tl.label, fontSize = 12.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, color = tint, modifier = Modifier.padding(top = 4.dp))
+                }
             }
         }
     }
@@ -400,26 +424,37 @@ private fun distToSegment(p: Offset, a: Offset, b: Offset): Float {
     return (p - (a + ab * tt)).getDistance()
 }
 
+/** A text box inside a popup: outlined like the app's other popup fields, with the keyboard up straight away. */
 @Composable
 internal fun DialogField(
     value: String, onChange: (String) -> Unit, hint: String,
-    password: Boolean = false, singleLine: Boolean = true,
+    password: Boolean = false, singleLine: Boolean = true, autoFocus: Boolean = true,
 ) {
     val c = OneUi.colors
-    androidx.compose.foundation.text.BasicTextField(
-        value, onChange,
-        textStyle = androidx.compose.ui.text.TextStyle(color = c.text, fontSize = 16.sp),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
-        singleLine = singleLine,
-        visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = if (password) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Text,
-        ),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.tonal).padding(14.dp),
-        decorationBox = { inner ->
-            Box { if (value.isEmpty()) Text(hint, color = c.textSecondary, fontSize = 16.sp); inner() }
-        },
-    )
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Print's, Counter's and Card balance's popup boxes: a 50 dp see-through capsule with the popups' hairline.
+    val shape = RoundedCornerShape(25.dp)
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).textBox(shape, popup = true)
+            .padding(horizontal = 18.dp, vertical = 13.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) Text(hint, fontSize = 16.sp, color = c.textSecondary, maxLines = 1)
+        androidx.compose.foundation.text.BasicTextField(
+            value, onChange,
+            textStyle = androidx.compose.ui.text.TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else 5,
+            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = if (password) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Text,
+                capitalization = if (password) androidx.compose.ui.text.input.KeyboardCapitalization.None else androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
+            ),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+    }
 }
 
 @Composable
@@ -443,7 +478,9 @@ private fun SignaturePadDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
         ),
     ) {
         Canvas(
-            Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(18.dp)).background(Color.White)
+            // The popup text box's look: see-through with the same hairline; the pen is the text colour (white in dark mode).
+            Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(25.dp))
+                .background(com.tools.app.ui.popupFieldFill(c.isDark)).border(0.6.dp, com.tools.app.ui.popupFieldEdge(c.isDark), RoundedCornerShape(25.dp))
                 .onSizeChanged { size = it }
                 .pointerInput(Unit) {
                     detectDragGestures(
@@ -455,13 +492,13 @@ private fun SignaturePadDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
                 },
         ) {
             val line = size.height * 0.78f
-            drawLine(Color(0xFFBBBBBB), Offset(24f, line), Offset(this.size.width - 24f, line), 2f)
+            drawLine(c.textSecondary.copy(alpha = 0.4f), Offset(24f, line), Offset(this.size.width - 24f, line), 2f)
             fun draw(pts: List<Offset>) {
                 if (pts.isEmpty()) return
                 val p = Path(); p.moveTo(pts[0].x, pts[0].y)
                 if (pts.size == 1) p.lineTo(pts[0].x + 0.1f, pts[0].y)
                 for (i in 1 until pts.size) p.lineTo(pts[i].x, pts[i].y)
-                drawPath(p, Color(0xFF111111), style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(p, c.text, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             strokes.forEach { draw(it) }
             draw(cur.toList())

@@ -198,14 +198,16 @@ fun ApkScreen(onBack: () -> Unit) {
                     t(R.string.apk_merge_apk) to { ApkJob.run(context, app, 1) },
                 ) else listOf(t(R.string.ui_cancel) to close, t(R.string.apk_save_apk) to { ApkJob.run(context, app, 0) })
                 OneUiDialog(app.label, onDismiss = close, buttons = buttons) {
-                    Text(
-                        if (app.isSplit)
-                            t(R.string.apk_installed_as_parts_n_n, app.splits.size + 1, size(app.sizeBytes)) +
-                                t(R.string.apk_merge_apk_one_installable_apk_re_signe) +
-                                t(R.string.apk_save_apks_all_parts_zipped_with_the_or)
-                        else t(R.string.apk_single_apk_it_is_copied_with_its_origi, size(app.sizeBytes)),
-                        fontSize = 15.sp, lineHeight = 21.sp, color = c.text,
-                    )
+                    // Each choice as its button's name over one line, like the Tips popups.
+                    if (app.isSplit) {
+                        listOf(
+                            t(R.string.apk_merge_apk) to t(R.string.apk_popup_merge),
+                            t(R.string.apk_save_apks) to t(R.string.apk_popup_apks, app.splits.size + 1),
+                        ).forEachIndexed { i, (name, line) ->
+                            Text(name, fontSize = 15.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = c.text, modifier = Modifier.padding(top = if (i == 0) 0.dp else 14.dp))
+                            Text(line, fontSize = 14.sp, lineHeight = 20.sp, color = c.textSecondary, modifier = Modifier.padding(top = 3.dp))
+                        }
+                    } else Text(t(R.string.apk_popup_single), fontSize = 15.sp, lineHeight = 21.sp, color = c.text)
                 }
             }
         }

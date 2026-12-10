@@ -302,6 +302,7 @@ internal fun PdfViewer(
                         else -> t(R.string.reader_of, search.current + 1, search.hits.size) + if (search.running) "+" else ""
                     },
                     onPrev = { step(-1) }, onNext = { step(1) }, onClose = { search.active = false },
+                    haze = haze,
                 )
             } else {
                 ReaderBar(doc.info.name, onBack, haze = haze) {
@@ -374,7 +375,7 @@ internal fun PdfViewer(
                     )
                     .clip(shape)
                     .then(blurBehind(haze, c.background))
-                    .background(c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f))
+                    .background(c.popup.copy(alpha = com.tools.app.ui.MenuAlpha(c.isDark)))
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

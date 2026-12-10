@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,22 +78,25 @@ fun QrScreen(onBack: () -> Unit) {
     OneUiScaffold(
         title = t(R.string.home_qr_code),
         onBack = onBack,
+        expandedTitle = true,
         actions = { com.tools.app.ui.TipsMenu(listOf(com.tools.app.ui.Tip(t(R.string.qr_share_to_qr_code), t(R.string.qr_share_a_link_or_text_from_any_app_and)))) },
-        bottomBar = if (bitmap != null) ({
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(t(R.string.dns_save), tonal = true, modifier = Modifier.weight(1f), onClick = {
-                    val r = runCatching { com.tools.app.ui.Images.saveJpeg(context, QrCode.padded(bitmap), "qr_${System.currentTimeMillis()}") }
+        // Like the downloaders: always there, greyed until there's a code, and above the keyboard while typing.
+        bottomBar = {
+            Row(Modifier.imePadding(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(t(R.string.dns_save), tonal = true, enabled = bitmap != null, modifier = Modifier.weight(1f), onClick = {
+                    val b = bitmap ?: return@PillButton
+                    val r = runCatching { com.tools.app.ui.Images.saveJpeg(context, QrCode.padded(b), "qr_${System.currentTimeMillis()}") }
                     Toast.makeText(context, if (r.isSuccess) t(R.string.video_saved_to, com.tools.app.ui.Images.FOLDER) else r.exceptionOrNull()?.message ?: t(R.string.qr_couldn_t_save), Toast.LENGTH_SHORT).show()
                 })
-                PillButton(t(R.string.video_share), icon = OneUiIcons.Share, modifier = Modifier.weight(1f), onClick = { QrCode.share(context, QrCode.padded(bitmap)) })
+                PillButton(t(R.string.video_share), icon = OneUiIcons.Share, enabled = bitmap != null, modifier = Modifier.weight(1f), onClick = { bitmap?.let { QrCode.share(context, QrCode.padded(it)) } })
             }
-        }) else null,
+        },
     ) {
         item(key = "input") {
             RoundCard {
-                Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 6.dp)) {
-                    Text(t(R.string.qr_link_or_text), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
-                    Row(verticalAlignment = Alignment.Top) {
+                // The downloaders' link card: just the box (its hint says what goes in), with Paste / Clear.
+                Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicTextField(
                             value = text,
                             onValueChange = { text = it },
@@ -123,13 +127,12 @@ fun QrScreen(onBack: () -> Unit) {
                 enter = fadeIn(tween(220)) + scaleIn(tween(320, easing = com.tools.app.ui.theme.OneUiEasing), initialScale = 0.92f),
                 exit = fadeOut(tween(150)),
             ) {
-                RoundCard {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.fillMaxWidth(0.82f).aspectRatio(1f).clip(RoundedCornerShape(22.dp))
-                                .background(Color.White).padding(16.dp),
-                        ) { image?.let { Image(it, t(R.string.home_qr_code), Modifier.fillMaxSize(), filterQuality = FilterQuality.None) } }
-                    }
+                // Just the code on its white tile, straight on the page.
+                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth(0.78f).aspectRatio(1f).clip(RoundedCornerShape(22.dp))
+                            .background(Color.White).padding(16.dp),
+                    ) { image?.let { Image(it, t(R.string.home_qr_code), Modifier.fillMaxSize(), filterQuality = FilterQuality.None) } }
                 }
             }
         }

@@ -171,3 +171,11 @@ clone_open | Ouvrir | Aç
 clone_reinstall | Réinstaller | Tekrar yükle
 clone_clone_and_install | Cloner et installer | Klonla ve yükle
 clone_failed | Clonage impossible : %s | Klonlanamadı: %s
+music_open_link | Charger le lien | Bağlantıyı getir
+music_update | Mettre à jour | Güncelle
+
+video_q_best_summary | Le maximum proposé par le site, jusqu'à la 4K. Fichiers les plus lourds | Sitenin sunduğu en yüksek kalite, 4K'ya kadar. En büyük dosyalar
+video_q_1080_summary | Full HD, net sur tous les téléphones. Recommandé | Full HD, her telefonda net. Önerilen
+video_q_720_summary | HD, environ un tiers de la taille | HD, yaklaşık üçte bir boyut
+video_q_480_summary | Fichiers les plus légers. Plus bas si la vidéo ne le propose pas | En küçük dosyalar. Video sunmuyorsa daha düşük
+video_n_of_m_selected | %1$d vidéos sélectionnées sur %2$d | %2$d videodan %1$d tanesi seçildi

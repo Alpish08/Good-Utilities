@@ -1,5 +1,7 @@
 package com.tools.app.print
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.ui.popupOption
 import com.tools.app.ui.popupScroll
 import com.tools.app.ui.tp
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -129,7 +132,7 @@ fun PrintScreen(onBack: () -> Unit) {
     val choosePhotos = { pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     if (doc.pages.isEmpty()) {
-        ToolPage(t(R.string.home_print), onBack, expandable = false) {
+        ToolPage(t(R.string.home_print), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(printTips()) }) {
             if (doc.loading) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { com.tools.app.ui.OneUiSpinner(color = c.accent) }
             } else {
@@ -153,17 +156,29 @@ fun PrintScreen(onBack: () -> Unit) {
     val mono = !(opts.color && (caps?.supportsColor ?: true))
     val nSel = selected.size
 
+    // Done or failed: say so in a toast, then clear it.
+    val toastContext = LocalContext.current
+    LaunchedEffect(job.phase) {
+        if (job.phase == JobPhase.Done || job.phase == JobPhase.Failed) {
+            android.widget.Toast.makeText(toastContext, job.text, if (job.phase == JobPhase.Failed) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
+            PrintSession.dismissJob()
+        }
+    }
+
     OneUiScaffold(
-        title = t(R.string.home_print), onBack = onBack, expandedTitle = false,
+        title = t(R.string.home_print), onBack = onBack,
         actions = {
-            ToolbarIcon(OneUiIcons.Gallery, t(R.string.print_add_photos), choosePhotos)
+            // + takes PDFs and pictures alike, so no separate photos button.
             ToolbarIcon(OneUiIcons.Add, t(R.string.print_add_files), chooseFiles)
+            com.tools.app.ui.TipsMenu(printTips())
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (job.phase != JobPhase.Idle) JobCard(job)
+            // Above the keyboard while typing page numbers, like the downloaders.
+            Column(Modifier.fillMaxWidth().imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val canPrint = caps != null && nSel > 0 && !job.active
-                PillButton(
+                // While printing the button cancels; how it went is a toast (no card floating over the page).
+                if (job.active) PillButton(t(R.string.ui_cancel), onClick = { PrintSession.cancel() }, tonal = true, modifier = Modifier.fillMaxWidth())
+                else PillButton(
                     when {
                         job.active -> t(R.string.print_printing)
                         printer.address == null -> t(R.string.print_choose_a_printer)
@@ -189,11 +204,7 @@ fun PrintScreen(onBack: () -> Unit) {
                     if (i > 0) CardDivider()
                     ListRow(
                         f.name, summary = if (f.isPdf) tp(R.plurals.print_pages, f.pages) else t(R.string.print_image),
-                        trailing = {
-                            Box(Modifier.size(36.dp).clip(CircleShape).clickable { PrintSession.removeFile(i) }, contentAlignment = Alignment.Center) {
-                                Icon(OneUiIcons.Close, t(R.string.audio_remove), tint = c.textSecondary, modifier = Modifier.size(20.dp))
-                            }
-                        },
+                        trailing = { com.tools.app.ui.RemoveButton(t(R.string.audio_remove)) { PrintSession.removeFile(i) } },
                     )
                 }
             }
@@ -407,7 +418,8 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 internal fun SegRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
         Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text, modifier = Modifier.padding(bottom = 10.dp))
-        SegmentedControl(options, selected, onSelect)
+        // Option buttons, not tabs: picking one changes nothing else on the page.
+        com.tools.app.ui.ChoiceChips(options, selected, onSelect)
     }
 }
 
@@ -417,28 +429,42 @@ private fun PagesRow(doc: DocState, selected: Set<Int>) {
     val total = doc.pages.size
     val all = selected.size == total
     var rangeMode by remember { mutableStateOf(!all) }
-    var text by remember { mutableStateOf(PrintModels.formatRanges(selected)) }
+    // Range: a start page and an end page.
+    var start by remember { mutableStateOf((selected.minOrNull()?.plus(1) ?: 1).toString()) }
+    var end by remember { mutableStateOf((selected.maxOrNull()?.plus(1) ?: total).toString()) }
     var focused by remember { mutableStateOf(false) }
-    val valid = PrintModels.parseRanges(text, total) != null
-    // Checking / unchecking pages in the preview moves us to "Range" and keeps the text in sync.
+    val s0 = start.toIntOrNull(); val e0 = end.toIntOrNull()
+    val valid = s0 != null && e0 != null && s0 in 1..total && e0 in 1..total && s0 <= e0
+    fun apply(ns: String, ne: String) {
+        val a = ns.toIntOrNull(); val b = ne.toIntOrNull()
+        if (a != null && b != null && a in 1..total && b in 1..total && a <= b) PrintSession.selectRange("$a-$b")
+    }
+    // Checking / unchecking pages in the preview moves us to "Range" and shows its first and last page.
     LaunchedEffect(selected) {
         if (!all) rangeMode = true
-        if (!focused || PrintModels.parseRanges(text, total) == selected) {
-            if (!focused) text = PrintModels.formatRanges(selected)
-        }
+        if (!focused && selected.isNotEmpty()) { start = (selected.min() + 1).toString(); end = (selected.max() + 1).toString() }
     }
     Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
         Text(t(R.string.reader_pages), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.padding(bottom = 10.dp))
         SegmentedControl(listOf(t(R.string.print_all, total), t(R.string.print_range)), if (rangeMode) 1 else 0, { i ->
-            if (i == 0) { rangeMode = false; PrintSession.selectAll() } else { rangeMode = true; if (all) text = "1-$total" }
+            if (i == 0) { rangeMode = false; PrintSession.selectAll() } else { rangeMode = true; if (all) { start = "1"; end = "$total" } }
         })
         if (rangeMode) {
             Spacer(Modifier.height(10.dp))
-            OneUiField(
-                text, { t -> text = t; PrintSession.selectRange(t) }, "e.g. 1-3, 5",
-                error = text.isNotBlank() && !valid, modifier = Modifier.onFocusChanged { focused = it.isFocused },
-            )
-            if (text.isNotBlank() && !valid) Text(t(R.string.print_use_page_numbers_and_ranges_like_1_3_5), fontSize = 12.5.sp, color = c.error, modifier = Modifier.padding(top = 6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OneUiField(
+                    start, { v -> start = v.filter(Char::isDigit).take(4); apply(start, end) }, t(R.string.audio_start),
+                    error = start.isNotBlank() && !valid, keyboardType = KeyboardType.Number,
+                    modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                )
+                Text("–", fontSize = 16.sp, color = c.textSecondary, modifier = Modifier.padding(horizontal = 10.dp))
+                OneUiField(
+                    end, { v -> end = v.filter(Char::isDigit).take(4); apply(start, end) }, t(R.string.audio_end),
+                    error = end.isNotBlank() && !valid, keyboardType = KeyboardType.Number,
+                    modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                )
+            }
+            if (start.isNotBlank() && end.isNotBlank() && !valid) Text(t(R.string.print_pages_between, total), fontSize = 12.5.sp, color = c.error, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -451,26 +477,19 @@ internal fun OneUiField(
     popup: Boolean = false,
 ) {
     val c = OneUi.colors
-    val shape = if (popup) CircleShape else RoundedCornerShape(16.dp)
+    // The app's text box: outline capsule, blue while typing (same on the page and in popups).
     Box(
-        modifier.fillMaxWidth()
-            .then(if (popup) Modifier.height(50.dp) else Modifier)
-            .clip(shape)
-            .background(if (popup) com.tools.app.ui.popupFieldFill(c.isDark) else c.tonal)
-            .then(
-                when {
-                    error -> Modifier.border(if (popup) 1.dp else 1.5.dp, c.error, shape)
-                    popup -> Modifier.border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), shape)
-                    else -> Modifier
-                }
-            )
-            .padding(horizontal = if (popup) 18.dp else 16.dp, vertical = if (popup) 0.dp else 13.dp),
+        modifier.fillMaxWidth().height(if (popup) 50.dp else 48.dp)
+            .textBox(error = error, popup = popup)
+            .padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) Text(placeholder, fontSize = 16.sp, color = c.textSecondary, maxLines = 1)
         BasicTextField(
             value, onChange, singleLine = true,
-            textStyle = TextStyle(fontFamily = com.tools.app.ui.theme.SamsungFont, color = c.text, fontSize = 16.sp), cursorBrush = SolidColor(c.accent),
+            textStyle = TextStyle(
+                fontFamily = com.tools.app.ui.theme.SamsungFont, color = c.text, fontSize = 16.sp,
+            ), cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -478,35 +497,6 @@ internal fun OneUiField(
 }
 
 // ---- job card -----------------------------------------------------------------------------------------------------
-
-@Composable
-private fun JobCard(job: JobState) {
-    val c = OneUi.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(horizontal = 18.dp, vertical = 14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            when (job.phase) {
-                JobPhase.Done -> Icon(OneUiIcons.CheckCircle, null, tint = c.success, modifier = Modifier.size(22.dp).padding(end = 0.dp))
-                JobPhase.Failed -> Icon(OneUiIcons.ErrorOutline, null, tint = c.error, modifier = Modifier.size(22.dp))
-                else -> com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), color = c.accent, strokeWidth = 2.5.dp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                job.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                color = when (job.phase) { JobPhase.Done -> c.success; JobPhase.Failed -> c.error; else -> c.text },
-                modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis,
-            )
-            val label = if (job.active) t(R.string.ui_cancel) else "OK"
-            Text(
-                label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                modifier = Modifier.clip(CircleShape).clickable { if (job.active) PrintSession.cancel() else PrintSession.dismissJob() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-        }
-        if (job.active && (job.phase != JobPhase.Printing || job.progress > 0f)) ThinProgress(job.progress, Modifier.padding(top = 10.dp))
-    }
-}
 
 // ---- printer picker -------------------------------------------------------------------------------------------------
 
@@ -521,6 +511,8 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
         return
     }
     val context = LocalContext.current
+    // Like Scan: opening the list looks for printers right away; no Search again button.
+    LaunchedEffect(Unit) { PrinterDiscovery.start(context) }
     OneUiDialog(t(R.string.print_printers), onClose, listOf(t(R.string.ui_close) to onClose)) {
         Column(Modifier.popupScroll(400.dp)) {
             current.address?.let { a ->
@@ -539,12 +531,8 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
                     com.tools.app.ui.OneUiSpinner(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
                     Text(if (found.isEmpty()) t(R.string.print_looking_for_printers) else t(R.string.print_still_looking), fontSize = 14.sp, color = c.textSecondary)
-                } else {
-                    Text(
-                        if (found.isEmpty() && current.address == null) t(R.string.print_no_printers_found_make_sure_the_printe) else t(R.string.print_search_again),
-                        fontSize = 14.sp, color = if (found.isEmpty()) c.textSecondary else c.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { PrinterDiscovery.start(context) }.padding(vertical = 2.dp),
-                    )
+                } else if (found.isEmpty() && current.address == null) {
+                    Text(t(R.string.print_no_printers_found_make_sure_the_printe), fontSize = 14.sp, color = c.textSecondary)
                 }
             }
             Text(
@@ -594,3 +582,9 @@ private fun AddByIp(state: AddState, onClose: () -> Unit, onAdded: () -> Unit) {
         Spacer(Modifier.height(6.dp))
     }
 }
+
+private fun printTips() = listOf(
+    com.tools.app.ui.Tip(t(R.string.home_print), t(R.string.print_choose_pdfs_or_images_here_you_can_als)),
+    com.tools.app.ui.Tip(t(R.string.print_printer), t(R.string.print_tip_printer)),
+    com.tools.app.ui.Tip(t(R.string.reader_pages), t(R.string.print_tip_pages)),
+)

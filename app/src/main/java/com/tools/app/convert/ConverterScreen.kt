@@ -135,7 +135,11 @@ fun ConverterScreen(onBack: () -> Unit) {
     OneUiScaffold(
         title = t(R.string.home_file_converter),
         onBack = onBack,
-        actions = { com.tools.app.ui.TipsMenu(CONVERT_TIPS) },
+        actions = {
+            // Add more files: + at the top (while choosing, not during or after a run).
+            if (!inRun) com.tools.app.ui.ToolbarIcon(OneUiIcons.Add, t(R.string.convert_add_more_files)) { picker.launch(arrayOf("*/*")) }
+            com.tools.app.ui.TipsMenu(CONVERT_TIPS)
+        },
         bottomBar = {
             when {
                 running -> PillButton(t(R.string.ui_cancel), onClick = { jobs.cancel() }, tonal = true, modifier = Modifier.fillMaxWidth())
@@ -187,22 +191,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
         val context = LocalContext.current
         ListRow(
             s.name,
-            summary = (if (s.ext.isEmpty()) s.kind.label else t(R.string.convert_ext_kind, s.ext.uppercase(), s.kind.label.lowercase())) +
+            // "PNG image", but just "PDF" (not "PDF pdf") when the format is the kind.
+            summary = (if (s.ext.isEmpty() || s.ext.equals(s.kind.label, ignoreCase = true)) s.kind.label else t(R.string.convert_ext_kind, s.ext.uppercase(), s.kind.label.lowercase())) +
                 if (s.size > 0) " · ${Formatter.formatShortFileSize(context, s.size)}" else "",
-            trailing = {
-                Box(Modifier.size(36.dp).clip(CircleShape).clickable { jobs.remove(s) }, contentAlignment = Alignment.Center) {
-                    Icon(OneUiIcons.Close, t(R.string.audio_remove), tint = OneUi.colors.textSecondary, modifier = Modifier.size(20.dp))
-                }
-            },
+            trailing = { com.tools.app.ui.RemoveButton(t(R.string.audio_remove)) { jobs.remove(s) } },
         )
     }
-    card("add") { ListRow(t(R.string.convert_add_more_files), onClick = pick) }
 
     val choices = jobs.choices
     sectionLabel(t(R.string.convert_convert_to))
     card("choices") {
         choices.forEachIndexed { i, ch ->
-            ListRow(ch.title, summary = ch.summary, trailing = { RadioDot(ch.fmt == target) }, onClick = { jobs.target.value = ch.fmt })
+            ListRow(ch.title, summary = ch.summary, leading = { RadioDot(ch.fmt == target) }, onClick = { jobs.target.value = ch.fmt })
             if (i != choices.lastIndex) CardDivider()
         }
     }
@@ -213,7 +213,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
         val showGif = target == Fmt.Gif
         val showCombine = kind == Kind.Image && target == Fmt.Pdf && sources.size > 1
         if (showQuality || showResolution || showGif || showCombine) {
-            sectionLabel(t(R.string.convert_options))
+            // No title: a settings card under the list, like Audio merger's crossfade.
             card("options") {
                 val c = OneUi.colors
                 if (showQuality) {
@@ -260,7 +260,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
                 }
             }
         }
-        note(kind, target, sources)?.let { description(it, key = "note") }
     }
 }
 
@@ -270,28 +269,6 @@ private fun qualityLabel(fmt: Fmt, q: Int, image: Boolean): String = when {
     fmt == Fmt.M4a -> "$q% · ${(64 + q * 1.7).roundToInt()} kbps"
     fmt == Fmt.Opus -> "$q% · ${(48 + q * 1.07).roundToInt()} kbps"
     else -> "$q%"
-}
-
-/** Honest limits for the chosen conversion. */
-private fun note(kind: Kind?, fmt: Fmt, sources: List<Source>): String? = when {
-    kind == Kind.Docx && fmt == Fmt.Pdf ->
-        t(R.string.convert_this_is_a_text_and_basic_formatting_co)
-    kind == Kind.Docx -> t(R.string.convert_pictures_and_complex_layout_are_left_o)
-    kind == Kind.Text && fmt == Fmt.Pdf -> t(R.string.convert_markdown_is_lightly_formatted_headings)
-    kind == Kind.Pdf && fmt == Fmt.Txt -> t(R.string.convert_only_selectable_text_is_extracted_scan)
-    kind == Kind.Pdf -> t(R.string.convert_each_page_becomes_a_picture_at_about_1)
-    kind == Kind.Image && fmt == Fmt.Jpg -> t(R.string.convert_jpg_has_no_transparency_so_transparent)
-    kind == Kind.Image && fmt == Fmt.Pdf -> t(R.string.convert_images_are_fitted_onto_a4_pages_and_re)
-    kind == Kind.Image -> t(R.string.convert_gifs_convert_their_first_frame_only_ph)
-    kind == Kind.Video && fmt == Fmt.WebM -> t(R.string.convert_webm_vp9_is_slow_to_encode_often_sever)
-    kind == Kind.Video && fmt == Fmt.Mp4 -> t(R.string.convert_uses_the_phone_s_hardware_encoder_when)
-    kind == Kind.Video && fmt == Fmt.Gif -> t(R.string.convert_gifs_are_large_and_limited_to_the_firs)
-    kind == Kind.Video -> t(R.string.convert_extracts_the_sound_track_videos_withou)
-    fmt == Fmt.Wav || fmt == Fmt.Flac -> t(R.string.convert_lossless_output_is_much_larger_than_mp)
-    kind == Kind.Audio && fmt.lossyAudio && sources.any { it.ext in setOf("flac", "wav", "alac") } ->
-        t(R.string.convert_converting_lossless_audio_to_a_lossy_f)
-    kind == Kind.Audio -> t(R.string.convert_tags_and_cover_art_are_kept_where_the)
-    else -> null
 }
 
 // ---- Running / results ----------------------------------------------------------------------

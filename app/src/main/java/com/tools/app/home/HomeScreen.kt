@@ -365,20 +365,34 @@ private fun homeTips() = listOf(
     com.tools.app.ui.Tip(t(R.string.home_tip_search_title), t(R.string.home_tip_search_text)),
 )
 
-/** Home → Background: the glow choices, applied live behind this dialog. */
+/**
+ * Home › ⋮ › Color palette. Picking only previews it in the popup (each choice's circle in its own colour, the Done
+ * button in the picked one); Done applies it. Applying changes the Home screen icon, and the launcher closes the app
+ * when an icon changes, so it happens once, on Done, not on every tap. Back or a tap outside keeps the old one.
+ */
 @Composable
 private fun GlowPicker(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    com.tools.app.ui.OneUiDialog(t(R.string.home_color_palette), onDismiss, buttons = listOf(t(R.string.home_done) to onDismiss)) {
-        Text(t(R.string.home_color_palette_summary), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
-        com.tools.app.ui.theme.GlowStyle.entries.forEach { g ->
-            androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().popupOption { com.tools.app.ui.theme.Glow.choose(context, g) }
-                    .padding(horizontal = 6.dp, vertical = 11.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                com.tools.app.ui.RadioDot(com.tools.app.ui.theme.Glow.style == g)
-                Text(t(g.label), fontSize = 16.sp, color = OneUi.colors.text, modifier = Modifier.padding(start = 14.dp).weight(1f))
+    val Glow = com.tools.app.ui.theme.Glow
+    var picked by remember { mutableStateOf(Glow.style) }
+    com.tools.app.ui.theme.PalettePreview(picked) {
+        com.tools.app.ui.OneUiDialog(
+            t(R.string.home_color_palette), onDismiss,
+            buttons = listOf(t(R.string.home_done) to {
+                onDismiss()
+                if (picked != Glow.style) Glow.choose(context, picked)
+            }),
+        ) {
+            Text(t(R.string.home_color_palette_summary), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
+            com.tools.app.ui.theme.GlowStyle.entries.forEach { g ->
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().popupOption { picked = g }
+                        .padding(horizontal = 6.dp, vertical = 11.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    com.tools.app.ui.theme.PalettePreview(g) { com.tools.app.ui.RadioDot(picked == g, tinted = true) }
+                    Text(t(g.label), fontSize = 16.sp, color = OneUi.colors.text, modifier = Modifier.padding(start = 14.dp).weight(1f))
+                }
             }
         }
     }

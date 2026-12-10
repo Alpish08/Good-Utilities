@@ -6,7 +6,7 @@ glow_moss | Mousse | Yosun
 glow_ember | Braise | Kor
 glow_rosewood | Bois de rose | Gül ağacı
 glow_graphite | Graphite | Grafit
-music_q_best | Meilleure | En iyi
+music_q_best | Recommandée | Önerilen
 music_q_best_summary | Débit variable, environ 245 kbps | Değişken bit hızı, yaklaşık 245 kbps
 music_q_320 | 320 kbps | 320 kbps
 music_q_320_summary | Débit constant, fichiers les plus gros | Sabit bit hızı, en büyük dosyalar

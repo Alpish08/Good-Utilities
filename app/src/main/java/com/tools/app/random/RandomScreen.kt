@@ -1,5 +1,7 @@
 package com.tools.app.random
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.ui.tp
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -88,6 +90,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tools.app.ui.CardMargin
+import com.tools.app.ui.card
+import com.tools.app.ui.cardList
+import com.tools.app.ui.sectionLabel
 import com.tools.app.ui.Chip
 import com.tools.app.ui.OneUiSwitch
 import com.tools.app.ui.PillButton
@@ -207,41 +212,41 @@ fun RandomScreen(onBack: () -> Unit) {
     val rollNow by rememberUpdatedState(::rollDice)
     if (st.mode == 1) ShakeEffect { rollNow() }
 
-    ToolPage(t(R.string.home_random), onBack, expandable = false) {
-        val result: @Composable (Modifier) -> Unit = { m ->
-        // ---------- Top 40%
-        Column(m) {
-            Box(
-                Modifier.weight(1f).fillMaxWidth()
-                    .then(
-                        if (st.mode == 1) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { rollDice() } else Modifier,
-                    )
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (st.mode == 0) NumberResult(
-                    values = if (rolling) liveNumbers else st.numbers,
-                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-                ) else DiceResult(rolling, rollId, liveTotal, pop.value, view)
+    val history = if (st.mode == 0) st.numberHistory else st.diceHistory
+    com.tools.app.ui.OneUiScaffold(
+        title = t(R.string.home_random), onBack = onBack, expandable = false,
+        actions = {
+            com.tools.app.ui.TipsMenu(listOf(
+                com.tools.app.ui.Tip(t(R.string.random_dice), t(R.string.random_tap_the_dice_or_shake_your_phone_to_ro)),
+                com.tools.app.ui.Tip(t(R.string.random_history), t(R.string.random_tip_history)),
+            ))
+        },
+        bottomBar = {
+            PillButton(
+                if (st.mode == 0) t(R.string.random_generate) else t(R.string.random_roll),
+                onClick = { if (st.mode == 0) generate() else rollDice() },
+                enabled = !rolling && error == null,
+                modifier = Modifier.fillMaxWidth().imePadding(),
+            )
+        },
+    ) {
+        // The result: a card for numbers; the dice sit on the page itself (tap them to roll).
+        item(key = "result") {
+            val inner: @Composable (Modifier) -> Unit = { m ->
+                Box(m.fillMaxWidth().height(if (st.mode == 0) 190.dp else 210.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                    if (st.mode == 0) NumberResult(
+                        values = if (rolling) liveNumbers else st.numbers,
+                        modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                    ) else DiceResult(rolling, rollId, liveTotal, pop.value, view)
+                }
             }
-            HistoryRow(if (st.mode == 0) st.numberHistory else st.diceHistory)
-            Spacer(Modifier.height(8.dp))
-        }
+            if (st.mode == 0) com.tools.app.ui.RoundCard { inner(Modifier) }
+            else inner(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { rollDice() })
         }
 
-        val controls: @Composable (Modifier) -> Unit = { m ->
-        // ---------- Bottom 60%
-        Column(
-            m
-                .padding(horizontal = CardMargin, vertical = 6.dp)
-                .fillMaxWidth()
-                .clip(OneUi.CardShape)
-                .background(c.card)
-                .imePadding()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        sectionLabel(t(R.string.convert_options), key = "options-label")
+        card("options") {
+            Column(Modifier.padding(18.dp)) {
                 SegmentedControl(listOf(t(R.string.random_number), t(R.string.random_dice)), st.mode, { if (!rolling) st.mode = it })
                 Spacer(Modifier.height(16.dp))
                 if (st.mode == 0) {
@@ -251,36 +256,36 @@ fun RandomScreen(onBack: () -> Unit) {
                     }
                     SettingRow(t(R.string.random_how_many)) { Stepper(st.count, 1, 10) { st.count = it } }
                     androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
-                    // A check rather than a switch: it's an option of this draw, not a setting that turns something on.
+                    // A switch on the right, like Print's Fit to page.
                     Row(
-                        Modifier.fillMaxWidth().height(48.dp).clickable(interactionSource = null, indication = null) { st.noRepeats = !st.noRepeats },
+                        Modifier.fillMaxWidth().height(52.dp).clickable(interactionSource = null, indication = null) { st.noRepeats = !st.noRepeats },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(t(R.string.random_no_repeats), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.weight(1f))
-                        com.tools.app.ui.RoundCheck(st.noRepeats, Modifier.padding(end = 4.dp))
+                        OneUiSwitch(st.noRepeats, onCheckedChange = { st.noRepeats = it })
                     }
                     if (error != null) Text(error, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(top = 2.dp))
                 } else {
                     SettingRow(t(R.string.random_dice)) { Stepper(st.diceCount, 1, 6) { st.diceCount = it } }
                     androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
+                    // Six short options: they share the row's width instead of scrolling past the card's edge.
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SideOptions.forEach { s ->
-                            Chip("d$s", st.sides == s, { st.sides = s }, Modifier.weight(1f), horizontalPadding = 2.dp)
-                        }
+                        SideOptions.forEach { n -> Chip("d$n", st.sides == n, { st.sides = n }, Modifier.weight(1f), horizontalPadding = 2.dp) }
                     }
-                    Text(t(R.string.random_tap_the_dice_or_shake_your_phone_to_ro), fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 12.dp))
                 }
             }
-            PillButton(
-                if (st.mode == 0) t(R.string.random_generate) else t(R.string.random_roll),
-                onClick = { if (st.mode == 0) generate() else rollDice() },
-                enabled = !rolling && error == null,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            )
-        }
         }
 
-        ToolSplit(0.4f, result, controls)
+        if (history.isNotEmpty()) {
+            sectionLabel(t(R.string.random_history), key = "history-label")
+            cardList(history.withIndex().toList(), key = { it.index }) { (_, e) ->
+                com.tools.app.ui.ListRow(e.label, onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText(t(R.string.random_random_result), e.copy))
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, t(R.string.reader_copied), Toast.LENGTH_SHORT).show()
+                })
+            }
+        }
     }
 }
 
@@ -307,7 +312,7 @@ private fun NumberResult(values: List<Long>, modifier: Modifier) {
                 ) {
                     values.forEach { v ->
                         Box(
-                            Modifier.clip(RoundedCornerShape(18.dp)).background(c.card).padding(horizontal = 16.dp, vertical = 8.dp),
+                            Modifier.clip(RoundedCornerShape(18.dp)).background(c.tonal).padding(horizontal = 16.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) { RollText(fmt(v), size.sp, c.text) }
                     }
@@ -367,34 +372,6 @@ private fun RollText(text: String, size: androidx.compose.ui.unit.TextUnit, colo
     }
 }
 
-@Composable
-private fun HistoryRow(items: List<HistoryEntry>) {
-    val c = OneUi.colors
-    val context = LocalContext.current
-    if (items.isEmpty()) { Spacer(Modifier.height(36.dp)); return }
-    LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = CardMargin + 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        items(items) { e ->
-            Box(
-                Modifier.height(36.dp).clip(CircleShape).background(c.card)
-                    .clickable {
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText(t(R.string.random_random_result), e.copy))
-                        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, t(R.string.reader_copied), Toast.LENGTH_SHORT).show()
-                    }
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(e.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-
 // ============================================================ controls
 
 @Composable
@@ -412,7 +389,7 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
     Column(modifier) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (invalid) c.error else c.textSecondary, modifier = Modifier.padding(start = 14.dp, bottom = 4.dp))
         Row(
-            Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(18.dp)).background(c.tonal).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(50.dp).textBox().padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(

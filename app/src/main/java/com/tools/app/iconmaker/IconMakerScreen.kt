@@ -1,5 +1,7 @@
 package com.tools.app.iconmaker
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.ui.popupOption
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -184,14 +186,42 @@ fun IconMakerScreen(onBack: () -> Unit) {
     val choose = { chooser.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     val list = packs
+    val saveButton: @Composable (Modifier) -> Unit = { m ->
+        PillButton(
+            if (saving) t(R.string.video_saving) else t(R.string.icon_save_icon),
+            enabled = result != null && logo != null && !saving,
+            modifier = m,
+            onClick = {
+                val out = result ?: return@PillButton
+                saving = true
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching {
+                            Storage.save(context, Storage.Folder.Icons, null, "${logoName.ifBlank { "icon" }} icon.png") {
+                                out.compress(Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                        }
+                    }
+                    saving = false
+                    Toast.makeText(
+                        context,
+                        saved.fold({ t(R.string.icon_saved_to, Storage.label(Storage.Folder.Icons), it) }, { it.message ?: t(R.string.icon_couldn_t_save_the_icon) }),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+        )
+    }
     // The pack, look and save controls; in landscape beside the preview instead of under it.
+    // Portrait with a logo has the Save button fixed at the bottom; elsewhere it ends the settings.
+    val inSettings = !(logoSrc != null && androidx.compose.ui.platform.LocalConfiguration.current.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE && !(list != null && list.isEmpty()))
     val settings: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
     PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true })
     Column(
         Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 14.dp),
     ) {
-        Text(t(R.string.home_background), fontSize = 15.sp, color = c.text, modifier = Modifier.padding(horizontal = 18.dp))
-        SegmentedControl(
+        Text(t(R.string.home_background), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.padding(horizontal = 18.dp))
+        com.tools.app.ui.ChoiceChips(
             Backdrop.entries.map { it.label }, backdrop.ordinal,
             { backdrop = Backdrop.entries[it]; p.edit().putInt("backdrop", it).apply() },
             modifier = Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 6.dp),
@@ -222,39 +252,23 @@ fun IconMakerScreen(onBack: () -> Unit) {
             )
         }
     }
-    PillButton(
-        if (saving) t(R.string.video_saving) else t(R.string.icon_save_icon),
-        enabled = result != null && logo != null && !saving,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = CardMargin + 8.dp, vertical = 14.dp),
-        onClick = {
-            val out = result ?: return@PillButton
-            saving = true
-            scope.launch {
-                val saved = withContext(Dispatchers.IO) {
-                    runCatching {
-                        Storage.save(context, Storage.Folder.Icons, null, "${logoName.ifBlank { "icon" }} icon.png") {
-                            out.compress(Bitmap.CompressFormat.PNG, 100, it)
-                        }
-                    }
-                }
-                saving = false
-                Toast.makeText(
-                    context,
-                    saved.fold({ t(R.string.icon_saved_to, Storage.label(Storage.Folder.Icons), it) }, { it.message ?: t(R.string.icon_couldn_t_save_the_icon) }),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        },
-    )
+    if (inSettings) saveButton(Modifier.fillMaxWidth().padding(horizontal = CardMargin + 8.dp, vertical = 14.dp))
     }
     val actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        if (logoSrc != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.icon_choose_logo), choose)
+        if (logoSrc != null) ToolbarIcon(OneUiIcons.Add, t(R.string.icon_choose_logo), choose)
+        com.tools.app.ui.TipsMenu(listOf(
+            com.tools.app.ui.Tip(t(R.string.home_icon_maker), t(R.string.icon_pick_a_logo_and_it_s_placed_on_your_ic)),
+            com.tools.app.ui.Tip(t(R.string.home_background), t(R.string.icon_tip_background)),
+        ))
     }
     val wideLoaded = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     if (logoSrc != null && !wideLoaded && !(list != null && list.isEmpty())) {
         // Portrait with a logo: a scrolling page like the others, so the controls fade under the toolbar and its
         // buttons float on chips. The title stays folded (pulling would fight the size slider).
-        com.tools.app.ui.OneUiScaffold(title = t(R.string.home_icon_maker), onBack = onBack, actions = actions, expandable = false) {
+        com.tools.app.ui.OneUiScaffold(
+            title = t(R.string.home_icon_maker), onBack = onBack, actions = actions, expandable = false,
+            bottomBar = { saveButton(Modifier.fillMaxWidth()) },
+        ) {
             item(key = "preview") { Preview(result, status) }
             item(key = "settings") { Column { settings() } }
         }
@@ -271,24 +285,12 @@ fun IconMakerScreen(onBack: () -> Unit) {
             return@ToolPage
         }
         if (logoSrc == null) {
-            val wideStart = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            // Landscape has no room for both stacked (the button got squashed): the intro beside the pack card.
-            if (wideStart) Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                EmptyState(
-                    Icons.Rounded.Category, IconColors.Orange, t(R.string.icon_make_a_matching_icon),
-                    t(R.string.icon_pick_a_logo_and_it_s_placed_on_your_ic), t(R.string.icon_choose_logo), choose,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-                Box(Modifier.weight(1f)) { Column { PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true }) } }
-            } else {
+            // Just the picker page, centred like the other tools'; the pack and its tile are set after a logo is picked.
             EmptyState(
                 Icons.Rounded.Category, IconColors.Orange, t(R.string.icon_make_a_matching_icon),
                 t(R.string.icon_pick_a_logo_and_it_s_placed_on_your_ic), t(R.string.icon_choose_logo), choose,
                 modifier = Modifier.weight(1f),
             )
-            PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true })
-            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
-            }
         } else {
             val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -373,8 +375,7 @@ private fun BasePicker(pkg: String, current: String?, onPick: (String) -> Unit, 
     val thumbs = remember(pkg) { android.util.LruCache<String, Bitmap>(120) }
     OneUiDialog(t(R.string.icon_base_icon), onDismiss, buttons = listOf(t(R.string.ui_cancel) to onDismiss)) {
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(com.tools.app.ui.popupFieldFill(c.isDark))
-                .border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape)
+            Modifier.fillMaxWidth().textBox(popup = true)
                 .clickable(interactionSource = null, indication = null) { focus.requestFocus() }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

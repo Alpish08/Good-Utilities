@@ -424,7 +424,7 @@
     <string name="convert_markdown_is_lightly_formatted_headings">Markdown is lightly formatted (headings, lists, bold, italic). Everything else is plain text on A4 pages.</string>
     <string name="convert_only_selectable_text_is_extracted_scan">Only selectable text is extracted. Scanned PDFs have none. Layout, tables and pictures are not kept.</string>
     <string name="convert_each_page_becomes_a_picture_at_about_1">Each page becomes a picture at about 144 dpi. Files with several pages are saved in their own folder.</string>
-    <string name="convert_jpg_has_no_transparency_so_transparent">JPG has no transparency, so transparent areas turn white. GIFs convert their first frame only.</string>
+    <string name="convert_jpg_has_no_transparency_so_transparent">JPG has no transparency, so transparent areas turn white.</string>
     <string name="convert_images_are_fitted_onto_a4_pages_and_re">Images are fitted onto A4 pages and reduced to about 200 dpi.</string>
     <string name="convert_gifs_convert_their_first_frame_only_ph">GIFs convert their first frame only. Photo metadata other than orientation is not kept.</string>
     <string name="convert_webm_vp9_is_slow_to_encode_often_sever">WebM (VP9) is slow to encode, often several times longer than the video itself. Keep the screen on and expect your phone to get warm.</string>

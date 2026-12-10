@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,10 @@ import androidx.compose.ui.unit.sp
 import com.tools.app.Storage
 import com.tools.app.audio.AudioPicker
 import com.tools.app.ui.CardMargin
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.tools.app.ui.sectionLabel
+import com.tools.app.ui.card
 import com.tools.app.ui.Chip
 import com.tools.app.ui.OneUiIcons
 import com.tools.app.ui.OneUiSwitch
@@ -84,13 +89,14 @@ fun CompressorScreen(onBack: () -> Unit) {
 
     val videoPicker = rememberLauncherForActivityResult(com.tools.app.ui.GalleryPick()) { it?.let { u -> jobs.pickVideo(context, u) } }
     val photoPicker = rememberLauncherForActivityResult(com.tools.app.ui.GalleryPickMultiple()) { jobs.pickPhotos(context, it) }
-    val choose = {
-        when (mode) {
+    fun chooseKind(m: Int) {
+        when (m) {
             0 -> videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             2 -> photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             else -> pickingAudio = true
         }
     }
+    val choose = { chooseKind(mode) }
     if (pickingAudio) AudioPicker(
         multiple = false,
         onPicked = { pickingAudio = false; it.firstOrNull()?.let { u -> jobs.pickAudio(context, u) } },
@@ -99,104 +105,110 @@ fun CompressorScreen(onBack: () -> Unit) {
 
     val hasFile = when (mode) { 0 -> video != null; 1 -> audio != null; else -> photos != null }
     val chooseLabel = t(when (mode) { 0 -> R.string.compress_choose_video; 1 -> R.string.compress_choose_audio; else -> R.string.compress_choose_photos })
+    fun chooseFor(m: Int) { jobs.mode.intValue = m; chooseKind(m) }
 
-    ToolPage(
-        t(R.string.home_compressor), onBack, expandable = false,
-        actions = { if (hasFile && !running) ToolbarIcon(if (mode == 1) OneUiIcons.Music else OneUiIcons.Gallery, chooseLabel, choose) },
+    val tips = listOf(
+        com.tools.app.ui.Tip(t(R.string.video_video), t(R.string.compress_re_encode_with_the_phone_s_hardware_en)),
+        com.tools.app.ui.Tip(t(R.string.convert_audio), t(R.string.compress_convert_to_mp3_aac_or_opus_at_a_lower)),
+        com.tools.app.ui.Tip(t(R.string.compress_photo), t(R.string.compress_saved_as_jpeg_to_location_and_camera_d, Storage.label(Storage.Folder.Pictures, "Compressed"))),
+    )
+
+    // + brings the start page back to pick another file (of any kind); a new pick, or back, returns to the options.
+    var startOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(video, audio, photos) { startOpen = false }
+    val anyFile = video != null || audio != null || photos != null
+    val closeStart = {
+        startOpen = false
+        // Picking was cancelled: show a kind that has a file.
+        if (!hasFile) jobs.mode.intValue = when { video != null -> 0; audio != null -> 1; else -> 2 }
+    }
+    androidx.activity.compose.BackHandler(enabled = startOpen && anyFile) { closeStart() }
+
+    // Start page: one button per kind, stacked like Print's.
+    if (!anyFile || startOpen) {
+        ToolPage(t(R.string.home_compressor), { if (startOpen && anyFile) closeStart() else onBack() }, expandable = false, actions = { com.tools.app.ui.TipsMenu(tips) }) {
+            Box(Modifier.weight(1f)) {
+                com.tools.app.ui.EmptyState(
+                    Icons.Rounded.Compress, IconColors.Teal, t(R.string.compress_empty_title),
+                    pickError ?: t(R.string.compress_empty_summary),
+                    if (loading) t(R.string.audio_opening) else t(R.string.compress_choose_photos), { if (!loading) chooseFor(2) },
+                    secondary = t(R.string.compress_choose_video) to { if (!loading) chooseFor(0) },
+                    more = listOf(t(R.string.compress_choose_audio) to { if (!loading) chooseFor(1) }),
+                )
+            }
+        }
+        return
+    }
+
+    com.tools.app.ui.OneUiScaffold(
+        title = t(R.string.home_compressor), onBack = onBack,
+        actions = {
+            if (!running) ToolbarIcon(OneUiIcons.Add, t(R.string.compress_empty_title)) { startOpen = true }
+            com.tools.app.ui.TipsMenu(tips)
+        },
+        bottomBar = {
+            if (running) PillButton(
+                t(R.string.ui_cancel), tonal = true, modifier = Modifier.fillMaxWidth(),
+                onClick = when (mode) { 0 -> jobs::cancelVideo; 1 -> jobs::cancelAudio; else -> jobs::cancelPhotos },
+            ) else PillButton(
+                t(R.string.compress_compress), modifier = Modifier.fillMaxWidth(), enabled = hasFile,
+                onClick = { when (mode) { 0 -> jobs.startVideo(context); 1 -> jobs.startAudio(context); else -> jobs.startPhotos(context) } },
+            )
+        },
     ) {
-        ToolSplit(0.385f, top = { m ->
-        // Top ~40%: the picked file.
-        Column(
-            m.padding(horizontal = 28.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        card("file") {
             when (mode) {
                 0 -> video?.let { VideoHeader(it) }
                 1 -> audio?.let { AudioHeader(it) }
                 else -> photos?.let { PhotoHeader(it) }
             }
-            if (!hasFile) {
-                Text(
-                    when (mode) { 0 -> t(R.string.compress_shrink_a_video); 1 -> t(R.string.compress_shrink_an_audio_file); else -> t(R.string.compress_shrink_photos) },
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.text,
-                )
-                Text(
-                    when (mode) {
-                        0 -> t(R.string.compress_re_encode_with_the_phone_s_hardware_en)
-                        1 -> t(R.string.compress_convert_to_mp3_aac_or_opus_at_a_lower)
-                        else -> t(R.string.compress_smaller_photos_for_sites_with_upload_l)
-                    },
-                    fontSize = 14.sp, color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
-                )
-                PillButton(
-                    if (loading) t(R.string.audio_opening) else chooseLabel, onClick = choose, enabled = !loading,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-            }
-            pickError?.let { Text(it, fontSize = 14.sp, color = c.error, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)) }
+            // A tab with nothing picked yet: its picker, in the file's place.
+            if (!hasFile) com.tools.app.ui.ListRow(if (loading) t(R.string.audio_opening) else chooseLabel, onClick = { if (!loading) choose() })
         }
-        }, bottom = { m ->
-        // Bottom ~60% (a little more, so the video options fit without scrolling): mode + options + action.
-        Column(
-            m
-                .padding(horizontal = CardMargin, vertical = 6.dp)
-                .fillMaxWidth()
-                .clip(OneUi.CardShape)
-                .background(c.card)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f)) {
-                SegmentedControl(listOf(t(R.string.video_video), t(R.string.convert_audio), t(R.string.compress_photo)), jobs.mode.intValue, { if (!running) jobs.mode.intValue = it })
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    when (mode) {
-                        0 -> VideoOptions(video, !running)
-                        1 -> AudioOptions(audio, !running)
-                        else -> PhotoOptions(photos, !running)
-                    }
+        pickError?.let { e -> item(key = "pick-error") { Text(e, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(horizontal = 28.dp)) } }
+        if (work !is CWork.Idle) card("status") { Box(Modifier.padding(18.dp)) { Status(work) } }
+        sectionLabel(t(R.string.convert_options), key = "options-label")
+        card("options") {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (mode) {
+                    0 -> VideoOptions(video, !running)
+                    1 -> AudioOptions(audio, !running)
+                    else -> PhotoOptions(photos, !running)
                 }
             }
-            Column {
-                Status(work, onCancel = when (mode) { 0 -> jobs::cancelVideo; 1 -> jobs::cancelAudio; else -> jobs::cancelPhotos })
-                PillButton(
-                    if (running) t(R.string.compress_compressing) else t(R.string.compress_compress),
-                    enabled = hasFile && !running,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    onClick = { when (mode) { 0 -> jobs.startVideo(context); 1 -> jobs.startAudio(context); else -> jobs.startPhotos(context) } },
-                )
-            }
         }
-        })
+    }
+}
+
+/** The picked file as one row: a small picture (video, photos), its name, and the facts that matter for size. */
+@Composable
+private fun FileRow(thumb: android.graphics.Bitmap?, showThumb: Boolean, name: String, facts: String) {
+    val c = OneUi.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (showThumb) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(c.tonal)) {
+                thumb?.let { Image(it.asImageBitmap(), null, Modifier.size(56.dp), contentScale = ContentScale.Crop) }
+            }
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(facts, fontSize = 13.sp, lineHeight = 17.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 
 @Composable
-private fun VideoHeader(v: VideoSource) {
-    val c = OneUi.colors
-    val ratio = (v.width.toFloat() / v.height).coerceIn(0.6f, 1.9f)
-    Box(Modifier.height(130.dp).aspectRatio(ratio).clip(RoundedCornerShape(16.dp)).background(c.tonal)) {
-        v.thumb?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    }
-    Text(v.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
-    Text(
-        listOf(formatDuration((v.durationMs / 1000).toInt()), "${v.width}×${v.height}", size(v.sizeBytes), mbps(v.bitrate)).joinToString(" · "),
-        fontSize = 13.sp, color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp),
-    )
-}
-
-private fun Modifier.fillMaxSize() = this.fillMaxWidth().height(130.dp)
+private fun VideoHeader(v: VideoSource) = FileRow(
+    v.thumb, true, v.name,
+    listOf(formatDuration((v.durationMs / 1000).toInt()), "${v.width}×${v.height}", size(v.sizeBytes), mbps(v.bitrate)).joinToString(" · "),
+)
 
 @Composable
-private fun AudioHeader(a: AudioSource) {
-    val c = OneUi.colors
-    Text(a.clip.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    Text(size(a.sizeBytes), fontSize = 40.sp, fontWeight = FontWeight.Bold, color = c.accent, modifier = Modifier.padding(top = 8.dp))
-    Text(
-        t(R.string.compress_kbps, formatDuration((a.clip.durationMs / 1000).toInt()), (a.bitrate / 1000.0).roundToInt(), a.clip.ext.uppercase()),
-        fontSize = 14.sp, color = c.textSecondary,
-    )
-}
+private fun AudioHeader(a: AudioSource) = FileRow(
+    null, false, a.clip.name,
+    size(a.sizeBytes) + " · " + t(R.string.compress_kbps, formatDuration((a.clip.durationMs / 1000).toInt()), (a.bitrate / 1000.0).roundToInt(), a.clip.ext.uppercase()),
+)
 
 @Composable
 private fun VideoOptions(v: VideoSource?, enabled: Boolean) {
@@ -222,23 +234,15 @@ private fun VideoOptions(v: VideoSource?, enabled: Boolean) {
     }
     SwitchRow(t(R.string.compress_remove_audio), jobs.removeAudio.value) { if (enabled) { jobs.removeAudio.value = it; jobs.resetDone() } }
     if (v != null) Estimate(jobs.estimateVideoBytes(v), v.sizeBytes)
-    else Text(t(R.string.compress_choose_a_video_to_see_the_estimated_si), fontSize = 13.sp, color = c.textSecondary)
 }
 
 @Composable
 private fun PhotoHeader(p: PhotoSource) {
-    val c = OneUi.colors
     val first = p.items.first()
-    Box(Modifier.height(130.dp).aspectRatio((first.width.toFloat() / first.height.coerceAtLeast(1)).coerceIn(0.6f, 1.9f)).clip(RoundedCornerShape(16.dp)).background(c.tonal)) {
-        p.thumb?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    }
-    Text(
+    FileRow(
+        p.thumb, true,
         if (p.items.size == 1) first.name else t(R.string.compress_photos, p.items.size),
-        fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
-    )
-    Text(
         (if (p.items.size == 1) "${first.width}×${first.height} · " else "") + size(p.totalBytes),
-        fontSize = 13.sp, color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp),
     )
 }
 
@@ -264,11 +268,6 @@ private fun PhotoOptions(p: PhotoSource?, enabled: Boolean) {
             Chip(label, jobs.photoLimit.intValue == kb, { if (enabled) { jobs.photoLimit.intValue = kb; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
-    Text(
-        if (p == null) t(R.string.compress_choose_photos_to_compress_saved_as_jpe)
-        else t(R.string.compress_saved_as_jpeg_to_location_and_camera_d, Storage.label(Storage.Folder.Pictures, "Compressed")),
-        fontSize = 13.sp, color = c.textSecondary,
-    )
 }
 
 @Composable
@@ -291,7 +290,6 @@ private fun AudioOptions(a: AudioSource?, enabled: Boolean) {
     SwitchRow(t(R.string.compress_mono), jobs.mono.value) { if (enabled) { jobs.mono.value = it; jobs.resetDone() } }
     SwitchRow(if (jobs.format.value == AudioFormat.Opus) t(R.string.compress_keep_tags) else t(R.string.compress_keep_tags_and_cover_art), jobs.keepMeta.value) { if (enabled) { jobs.keepMeta.value = it; jobs.resetDone() } }
     if (a != null) Estimate(jobs.estimateAudioBytes(a), a.sizeBytes)
-    else Text(t(R.string.compress_choose_a_file_to_see_the_estimated_siz), fontSize = 13.sp, color = c.textSecondary)
 }
 
 @Composable
@@ -307,7 +305,7 @@ private fun Estimate(est: Long, original: Long) {
 }
 
 @Composable
-private fun OptionLabel(text: String) = Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 0.dp))
+private fun OptionLabel(text: String) = Text(text, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text, modifier = Modifier.padding(bottom = 0.dp))
 
 @Composable
 private fun ChipRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
@@ -325,21 +323,12 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun Status(work: CWork, onCancel: () -> Unit) {
+private fun Status(work: CWork) {
     val c = OneUi.colors
     val context = LocalContext.current
     when (work) {
         is CWork.Running -> Column(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    (work.note ?: t(R.string.compress_compressing)) + " ${(work.progress * 100).roundToInt()}%", fontSize = 14.sp, color = c.textSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    t(R.string.ui_cancel), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                    modifier = Modifier.clip(CircleShape).clickable(onClick = onCancel).padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
+            Text((work.note ?: t(R.string.compress_compressing)) + " ${(work.progress * 100).roundToInt()}%", fontSize = 14.sp, color = c.textSecondary)
             ThinProgress(work.progress, Modifier.padding(top = 8.dp))
         }
         is CWork.Done -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

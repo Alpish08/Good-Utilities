@@ -74,7 +74,7 @@ fun CornerCropScreen(onBack: () -> Unit) {
 
     val src = picture
     if (src == null) {
-        ToolPage(t(R.string.home_corner_crop), onBack, expandable = false) {
+        ToolPage(t(R.string.home_corner_crop), onBack, expandable = false, actions = { com.tools.app.ui.TipsMenu(listOf(com.tools.app.ui.Tip(t(R.string.home_corner_crop), t(R.string.crop_empty_body)), com.tools.app.ui.Tip(t(R.string.crop_auto), t(R.string.crop_tip_auto)))) }) {
             Box(Modifier.weight(1f)) {
                 EmptyState(Icons.Rounded.Crop, IconColors.Green, t(R.string.crop_empty_title), t(R.string.crop_empty_body), t(R.string.color_choose_image), choose)
             }
@@ -83,7 +83,10 @@ fun CornerCropScreen(onBack: () -> Unit) {
     }
     CornerCropPage(
         title = t(R.string.home_corner_crop), picture = src, onBack = onBack,
-        actions = { ToolbarIcon(com.tools.app.ui.OneUiIcons.Gallery, t(R.string.color_choose_image), choose) },
+        actions = {
+            ToolbarIcon(com.tools.app.ui.OneUiIcons.Add, t(R.string.color_choose_image), choose)
+            com.tools.app.ui.TipsMenu(listOf(com.tools.app.ui.Tip(t(R.string.home_corner_crop), t(R.string.crop_empty_body)), com.tools.app.ui.Tip(t(R.string.crop_auto), t(R.string.crop_tip_auto))))
+        },
         doneLabel = if (saving) t(R.string.video_saving) else t(R.string.blur_save_image), busy = saving,
     ) { flat ->
         saving = true
@@ -171,7 +174,7 @@ fun CornerCropPage(
             }
         } else {
             CornerCropEditor(image, corners, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), drag)
-            save(Modifier.padding(horizontal = 18.dp, vertical = 10.dp).fillMaxWidth())
+            save(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp).fillMaxWidth())
         }
     }
 }

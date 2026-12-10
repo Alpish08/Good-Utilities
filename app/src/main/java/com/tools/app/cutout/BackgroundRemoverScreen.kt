@@ -28,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -145,7 +147,12 @@ fun BackgroundRemoverScreen(onBack: () -> Unit) {
     }
     val choose = { chooser.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    ToolPage(t(R.string.home_background_remover), onBack, expandable = false, actions = { if (original != null) ToolbarIcon(OneUiIcons.Gallery, t(R.string.color_choose_image), choose) }) {
+    ToolPage(t(R.string.home_background_remover), onBack, expandable = false, actions = {
+        if (original != null) ToolbarIcon(OneUiIcons.Add, t(R.string.color_choose_image), choose)
+        com.tools.app.ui.TipsMenu(listOf(com.tools.app.ui.Tip(t(R.string.home_background_remover), t(R.string.cutout_pick_a_photo_and_the_person_pet_or_obj)),
+            com.tools.app.ui.Tip(t(R.string.convert_original), t(R.string.cutout_tip_hold)),
+            com.tools.app.ui.Tip(t(R.string.cutout_crop_to_subject), t(R.string.cutout_tip_crop)),))
+    }) {
         val src = original
         if (src == null) {
             EmptyState(Icons.Rounded.AutoFixHigh, IconColors.Teal, t(R.string.cutout_remove_a_background), t(R.string.cutout_pick_a_photo_and_the_person_pet_or_obj), t(R.string.color_choose_image), choose)
@@ -154,10 +161,37 @@ fun BackgroundRemoverScreen(onBack: () -> Unit) {
         val shown = if (showOriginal || cutout == null) src else cutout!!
         val image = remember(shown) { shown.asImageBitmap() }
 
-        EditorSplit(picture = { m ->
+        EditorSplit(bottomBar = {
+            PillButton(
+                if (saving) t(R.string.video_saving) else t(R.string.cutout_save_png),
+                enabled = cutout != null && !saving,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val out = cutout ?: return@PillButton
+                    saving = true
+                    scope.launch {
+                        val ok = withContext(Dispatchers.Default) {
+                            runCatching {
+                                Images.savePng(context, if (crop) Cutout.cropToSubject(out) else out, "cutout_${System.currentTimeMillis()}")
+                            }.isSuccess
+                        }
+                        saving = false
+                        Toast.makeText(context, if (ok) t(R.string.video_saved_to, Images.FOLDER) else (com.tools.app.Storage.NoAccess().message.takeIf { !com.tools.app.Storage.hasAccess() } ?: t(R.string.blur_couldn_t_save_the_image)), Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }, picture = { m ->
         Box(
             m
-                .padding(horizontal = CardMargin, vertical = 4.dp),
+                .padding(horizontal = CardMargin, vertical = 4.dp)
+                // Hold the picture to see the original, let go for the cut-out (like the photo editors' compare).
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        showOriginal = true
+                        tryAwaitRelease()
+                        showOriginal = false
+                    })
+                },
             contentAlignment = Alignment.Center,
         ) {
             val appear = com.tools.app.ui.rememberFadeIn(image)
@@ -203,31 +237,10 @@ fun BackgroundRemoverScreen(onBack: () -> Unit) {
                 .padding(horizontal = CardMargin, vertical = 6.dp)
                 .fillMaxWidth()
                 .clip(OneUi.CardShape)
-                .background(c.card)
-                .padding(18.dp),
+                .background(c.card),
         ) {
-            SegmentedControl(listOf(t(R.string.cutout_cut_out), t(R.string.convert_original)), if (showOriginal) 1 else 0, { showOriginal = it == 1 })
-            SegmentedControl(
-                listOf(t(R.string.cutout_crop_to_subject), t(R.string.cutout_keep_size)), if (crop) 0 else 1, { crop = it == 0 },
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            PillButton(
-                if (saving) t(R.string.video_saving) else t(R.string.cutout_save_png),
-                enabled = cutout != null && !saving,
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                onClick = {
-                    val out = cutout ?: return@PillButton
-                    saving = true
-                    scope.launch {
-                        val ok = withContext(Dispatchers.Default) {
-                            runCatching {
-                                Images.savePng(context, if (crop) Cutout.cropToSubject(out) else out, "cutout_${System.currentTimeMillis()}")
-                            }.isSuccess
-                        }
-                        saving = false
-                        Toast.makeText(context, if (ok) t(R.string.video_saved_to, Images.FOLDER) else (com.tools.app.Storage.NoAccess().message.takeIf { !com.tools.app.Storage.hasAccess() } ?: t(R.string.blur_couldn_t_save_the_image)), Toast.LENGTH_SHORT).show()
-                    }
-                },
+            com.tools.app.ui.ListRow(
+                t(R.string.cutout_crop_to_subject), trailing = { com.tools.app.ui.OneUiSwitch(crop) }, onClick = { crop = !crop },
             )
         }
         }

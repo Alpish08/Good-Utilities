@@ -1,5 +1,8 @@
 package com.tools.app.video
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.content.Context
@@ -123,14 +126,19 @@ object VideoDownloader {
         fetchJob = scope.launch {
             try {
                 val ctx = context.await()
+                VideoSettings.load(ctx)
                 awaitEngine()
                 val info = readInfo(ctx, url)
                 val heights = info.heights
                 val keys = heights.map { it.height to it.shortSide }
-                // Default: best up to 1080p (judged by the short side so portrait clips count right).
-                val quality = keys.filter { it.second <= 1080 }.maxByOrNull { it.second }?.first ?: 0
+                // The quality chosen in Settings, or the best below it (judged by the short side so portrait clips count
+                // right); the lowest offered if all are above it.
+                val cap = VideoSettings.maxQuality
+                val quality = if (cap == 0) 0
+                else keys.filter { it.second <= cap }.maxByOrNull { it.second }?.first ?: keys.minByOrNull { it.second }?.first ?: 0
                 _state.update {
-                    it.copy(phase = VPhase.Ready, info = info, selected = info.items.map { i -> i.index }.toSet(), quality = quality)
+                    it.copy(phase = VPhase.Ready, info = info, selected = info.items.map { i -> i.index }.toSet(), quality = quality,
+                        audioOnly = false, compatible = VideoSettings.compatible)
                 }
             } catch (e: YoutubeDL.CanceledException) {
                 // superseded by a newer fetch
@@ -148,6 +156,16 @@ object VideoDownloader {
 
     fun selectAll(all: Boolean) = _state.update { it.copy(selected = if (all) it.info?.items?.map { i -> i.index }?.toSet().orEmpty() else emptySet()) }
     fun setAudioOnly(v: Boolean) = _state.update { it.copy(audioOnly = v) }
+
+    /** A loaded video takes changed Settings straight away (quality picked again from what it offers). */
+    fun applySettings() = _state.update { st ->
+        val info = st.info
+        if (st.phase != VPhase.Ready || info == null) return@update st.copy(compatible = VideoSettings.compatible)
+        val keys = info.heights.map { it.height to it.shortSide }
+        val cap = VideoSettings.maxQuality
+        val q = if (cap == 0) 0 else keys.filter { it.second <= cap }.maxByOrNull { it.second }?.first ?: keys.minByOrNull { it.second }?.first ?: 0
+        st.copy(quality = q, compatible = VideoSettings.compatible)
+    }
     fun setQuality(h: Int) = _state.update { it.copy(quality = h) }
     fun setCompatible(v: Boolean) = _state.update { it.copy(compatible = v) }
     fun setAudioFormat(f: String) = _state.update { it.copy(audioFormat = f) }
@@ -456,4 +474,25 @@ private fun JSONObject.thumb(): String? {
     str("thumbnail")?.let { return it }
     val t = optJSONArray("thumbnails") ?: return null
     return (t.length() - 1 downTo 0).firstNotNullOfOrNull { t.optJSONObject(it)?.str("url") }
+}
+
+/** Video downloader › ⋮ › Settings: choices that apply to every site, kept between uses. */
+object VideoSettings {
+    /** Highest quality to download, by the short side (1080 = 1080p); 0 = the best the site offers. */
+    var maxQuality by androidx.compose.runtime.mutableIntStateOf(1080)
+        private set
+    /** H.264 + AAC in MP4, which plays everywhere (Samsung Gallery included). */
+    var compatible by androidx.compose.runtime.mutableStateOf(true)
+        private set
+    private var loaded = false
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("video", Context.MODE_PRIVATE)
+
+    fun load(c: Context) {
+        if (loaded) return
+        loaded = true
+        maxQuality = prefs(c).getInt("maxQuality", 1080)
+        compatible = prefs(c).getBoolean("compatible", true)
+    }
+    fun setMaxQuality(c: Context, v: Int) { maxQuality = v; prefs(c).edit().putInt("maxQuality", v).apply(); VideoDownloader.applySettings() }
+    fun setCompatible(c: Context, v: Boolean) { compatible = v; prefs(c).edit().putBoolean("compatible", v).apply(); VideoDownloader.applySettings() }
 }

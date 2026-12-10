@@ -1,6 +1,15 @@
 package com.tools.app.video
 
+import androidx.compose.foundation.layout.height
+
+import androidx.compose.foundation.layout.aspectRatio
+
+import androidx.compose.foundation.layout.fillMaxHeight
+
+import androidx.compose.foundation.layout.heightIn
+
 import com.tools.app.R
+import androidx.compose.foundation.layout.imePadding
 import com.tools.app.ui.t
 import androidx.compose.foundation.layout.widthIn
 import android.content.ClipboardManager
@@ -51,21 +60,24 @@ import com.tools.app.ui.theme.OneUi
 import java.util.Locale
 
 @Composable
-fun VideoDownloaderScreen(onBack: () -> Unit) {
+fun VideoDownloaderScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         VideoDownloader.attach(context)
+        VideoSettings.load(context)
         MusicDownloader.prepareEngine()
     }
     val s by VideoDownloader.state.collectAsState()
     val engine by MusicDownloader.state.collectAsState()
     val busy = s.phase == VPhase.Downloading
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
 
     OneUiScaffold(
         title = t(R.string.home_video_downloader),
         onBack = onBack,
-        actions = { com.tools.app.ui.TipsMenu(VIDEO_TIPS) },
-        bottomBar = bottomBar(s, engine.engine is EngineState.Ready),
+        expandedTitle = true,
+        actions = { com.tools.app.ui.OverflowMenu(listOf(t(R.string.music_settings) to onOpenSettings, com.tools.app.ui.tipsItem(VIDEO_TIPS))) },
+        bottomBar = bottomBar(s, engine.engine is EngineState.Ready, onOpen = { focus.clearFocus(); VideoDownloader.fetch(s.link) }),
     ) {
         item(key = "link") { LinkCard(s) }
 
@@ -101,18 +113,27 @@ fun VideoDownloaderScreen(onBack: () -> Unit) {
 
         val info = s.info
         when {
-            s.phase == VPhase.Fetching -> card("fetching") {
-                ListRow(
-                    t(R.string.music_reading_link),
-                    summary = s.link,
-                    leading = { com.tools.app.ui.OneUiSpinner(Modifier.size(28.dp), color = OneUi.colors.accent, strokeWidth = 3.dp) },
-                )
+            // Reading the link: a spinner and one line under the link card (no card, no link repeated), as in Music downloader.
+            s.phase == VPhase.Fetching -> item(key = "fetching") {
+                Row(Modifier.padding(start = 26.dp, end = 24.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp)
+                    Text(t(R.string.music_reading_link), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.textSecondary, modifier = Modifier.padding(start = 12.dp))
+                }
             }
 
             info == null -> Unit
 
             else -> {
-                item(key = "preview") { PreviewCard(info) }
+                // As in Music downloader: what's happening, as a label close to the card.
+                sectionLabel(
+                    when (s.phase) {
+                        VPhase.Downloading -> t(R.string.video_downloading) + "…"
+                        VPhase.Finished -> t(R.string.music_saved)
+                        else -> if (info.multi && info.items.size > 1) t(R.string.video_n_of_m_selected, s.selected.size, info.items.size) else t(R.string.music_ready_to_download)
+                    },
+                    key = "status",
+                )
+                item(key = "preview") { PreviewCard(info, s) }
                 when (s.phase) {
                     VPhase.Downloading -> item(key = "progress") { ProgressCard(s) }
                     VPhase.Finished -> item(key = "finished") { FinishedCard(s) }
@@ -131,7 +152,6 @@ fun VideoDownloaderScreen(onBack: () -> Unit) {
                     } else null)
                     cardList(info.items, key = { "item-${it.index}" }, dividerStart = 86.dp) { ItemRow(it, s) }
                 }
-                if (s.phase == VPhase.Ready) optionCards(s, info)
             }
         }
     }
@@ -141,7 +161,6 @@ private val VIDEO_TIPS get() = listOf(
     com.tools.app.ui.Tip(t(R.string.video_supported_sites), t(R.string.video_youtube_tiktok_instagram_x_reddit_face)),
     com.tools.app.ui.Tip(t(R.string.video_share_from_any_app), t(R.string.video_tap_share_video_downloader_on_a_video)),
     com.tools.app.ui.Tip(t(R.string.video_saved_to, Storage.label(Storage.Folder.Videos)), t(R.string.video_ready_in_samsung_gallery_and_any_playe)),
-    com.tools.app.ui.Tip(t(R.string.video_audio_only), t(R.string.video_m4a_and_mp3_get_the_cover_art_embedded, Storage.label(Storage.Folder.Audio))),
 )
 
 @Composable
@@ -151,8 +170,7 @@ private fun LinkCard(s: VState) {
     val focus = LocalFocusManager.current
     val busy = s.phase == VPhase.Downloading
     RoundCard {
-        Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 6.dp)) {
-            Text(t(R.string.video_video_link), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
+        Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = s.link,
@@ -182,28 +200,45 @@ private fun LinkCard(s: VState) {
     }
 }
 
+/**
+ * The video: its picture across the top (16:9, inset evenly from the card's edges with concentric corners), then the
+ * title, channel, and what will be saved (site, length, quality and size).
+ */
 @Composable
-private fun PreviewCard(info: VInfo) {
+private fun PreviewCard(info: VInfo, s: VState) {
     val c = OneUi.colors
+    val inset = 10.dp
     RoundCard {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = info.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 124.dp, height = 78.dp).clip(RoundedCornerShape(16.dp)).background(c.divider),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(info.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (info.uploader.isNotBlank()) Text(info.uploader, fontSize = 14.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                val meta = listOfNotNull(
-                    info.site.ifBlank { null },
-                    if (info.multi && info.items.size > 1) t(R.string.video_videos_2, info.items.size) else null,
-                    info.durationSec?.takeIf { it > 0 }?.let(::formatDuration),
-                ).joinToString(" · ")
-                if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
-            }
+        AsyncImage(
+            model = info.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.padding(inset).fillMaxWidth().aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(OneUi.CardRadius - inset)).background(c.divider),
+        )
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 18.dp)) {
+            Text(info.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (info.uploader.isNotBlank()) Text(info.uploader, fontSize = 14.sp, lineHeight = 18.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            val meta = listOfNotNull(
+                info.site.ifBlank { null },
+                if (info.multi && info.items.size > 1) t(R.string.video_videos_2, info.items.size) else null,
+                info.durationSec?.takeIf { it > 0 }?.let(::formatDuration),
+                qualityLabel(info, s),
+            ).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, lineHeight = 18.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
         }
     }
+}
+
+/** "1080p ~115 MB": the quality that will be saved and its size, when the site says. */
+private fun qualityLabel(info: VInfo, s: VState): String? {
+    val heights = info.heights
+    if (heights.isEmpty()) return null
+    val fmt = heights.firstOrNull { it.height == s.quality } ?: heights.first()
+    val sizes = info.items.filter { it.index in s.selected }.map { item ->
+        val f = item.formats.filter { it.height == fmt.height }.maxByOrNull { it.size ?: 0L }
+        f?.size?.let { it + if (f.hasAudio) 0L else (item.audioSize ?: 0L) }
+    }
+    val size = if (sizes.isNotEmpty() && sizes.all { it != null }) "~" + formatSize(sizes.sumOf { it!! }) else null
+    return listOfNotNull("${fmt.shortSide}p", size).joinToString(" ")
 }
 
 @Composable
@@ -214,65 +249,19 @@ private fun ItemRow(item: VItem, s: VState) {
         title = item.title,
         summary = listOfNotNull(item.uploader.ifBlank { null }, item.durationSec?.takeIf { it > 0 }?.let(::formatDuration)).joinToString(" · ").ifBlank { null },
         dimmed = selecting && item.index !in s.selected,
+        leadingMedia = true,
         onClick = if (selecting) ({ VideoDownloader.toggle(item.index) }) else null,
+        // The selection circle on the left, before the thumbnail.
         leading = {
-            AsyncImage(
-                model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
-            )
-        },
-        trailing = { if (selecting) RoundCheck(item.index in s.selected) },
-    )
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.optionCards(s: VState, info: VInfo) {
-    sectionLabel(t(R.string.video_type))
-    card("type") {
-        Box(Modifier.padding(14.dp)) {
-            SegmentedControl(listOf(t(R.string.video_video), t(R.string.video_audio_only)), selected = if (s.audioOnly) 1 else 0, onSelect = { VideoDownloader.setAudioOnly(it == 1) })
-        }
-    }
-    if (s.audioOnly) {
-        sectionLabel(t(R.string.video_format))
-        card("audioFormat") {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((id, label) in listOf("m4a" to "M4A", "mp3" to "MP3", "opus" to "Opus")) {
-                    Chip(label, s.audioFormat == id, { VideoDownloader.setAudioFormat(id) })
-                }
-            }
-        }
-    } else {
-        val heights = info.heights
-        if (heights.isNotEmpty()) {
-            sectionLabel(t(R.string.video_quality))
-            val rows = listOf(0) + heights.map { it.height }
-            cardList(rows, key = { "q-$it" }, dividerStart = 16.dp) { h ->
-                val fmt = heights.firstOrNull { it.height == h } ?: heights.first()
-                val selected = info.items.filter { it.index in s.selected }
-                val sizes = selected.map { item ->
-                    val f = item.formats.filter { it.height == fmt.height }.maxByOrNull { it.size ?: 0L }
-                    f?.size?.let { it + if (f.hasAudio) 0L else (item.audioSize ?: 0L) }
-                }
-                val size = if (sizes.isNotEmpty() && sizes.all { it != null }) "~" + formatSize(sizes.sumOf { it!! }) else null
-                val fps = if (fmt.fps >= 50) "${fmt.fps} fps" else null
-                ListRow(
-                    title = if (h == 0) t(R.string.video_best_available) else "${fmt.shortSide}p",
-                    summary = (if (h == 0) listOfNotNull(t(R.string.video_up_to_p, fmt.shortSide), size, fps) else listOfNotNull(size, fps)).joinToString(" · ").ifBlank { null },
-                    onClick = { VideoDownloader.setQuality(h) },
-                    trailing = { RadioDot(s.quality == h) },
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selecting) { RoundCheck(item.index in s.selected); Spacer(Modifier.width(14.dp)) }
+                AsyncImage(
+                    model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
                 )
             }
-        }
-        card("compatible") {
-            ListRow(
-                t(R.string.video_compatible_format),
-                summary = if (s.compatible) t(R.string.video_h_264_aac_in_mp4_plays_everywhere_incl)
-                else t(R.string.video_best_quality_in_any_codec_vp9_av1_some),
-                onClick = { VideoDownloader.setCompatible(!s.compatible) },
-                trailing = { OneUiSwitch(s.compatible) },
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -324,7 +313,18 @@ private fun FinishedCard(s: VState) {
     }
 }
 
-private fun bottomBar(s: VState, engineReady: Boolean): (@Composable () -> Unit)? = when (s.phase) {
+private fun bottomBar(s: VState, engineReady: Boolean, onOpen: () -> Unit): (@Composable () -> Unit)? = when (s.phase) {
+    // Always there before a video loads, greyed out until there's a link (the keyboard's Go does the same).
+    VPhase.Idle, VPhase.Fetching -> {
+        {
+            PillButton(
+                t(R.string.music_open_link), onClick = onOpen,
+                // Above the keyboard while you type a link.
+                modifier = Modifier.fillMaxWidth().imePadding(),
+                enabled = s.phase == VPhase.Idle && s.link.isNotBlank() && engineReady,
+            )
+        }
+    }
     VPhase.Ready -> {
         {
             val n = s.selected.size
@@ -341,7 +341,6 @@ private fun bottomBar(s: VState, engineReady: Boolean): (@Composable () -> Unit)
     VPhase.Finished -> {
         { PillButton(t(R.string.music_new_link), onClick = VideoDownloader::reset, modifier = Modifier.fillMaxWidth()) }
     }
-    else -> null
 }
 
 private fun formatSize(bytes: Long): String {

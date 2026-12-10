@@ -301,16 +301,28 @@ fun ScanScreen(onBack: () -> Unit) {
     val caps = s.caps
     val sc = caps?.sources?.get(s.source)
     val scanning = s.status is ScanStatus.Scanning
+    LaunchedEffect(s.status) {
+        when (val st = s.status) {
+            is ScanStatus.Scanning -> android.widget.Toast.makeText(context, t(R.string.scan_scanning_page, st.page), android.widget.Toast.LENGTH_SHORT).show()
+            is ScanStatus.Failed -> { android.widget.Toast.makeText(context, st.message, android.widget.Toast.LENGTH_LONG).show(); ScanSession.dismiss() }
+            else -> {}
+        }
+    }
     OneUiScaffold(
         title = t(R.string.home_scan), onBack = onBack, expandedTitle = false,
         actions = {
             if (s.pages.isNotEmpty() && !scanning) com.tools.app.ui.ToolbarIcon(OneUiIcons.Delete, t(R.string.about_clear)) { s.clear() }
+            com.tools.app.ui.TipsMenu(listOf(
+                com.tools.app.ui.Tip(t(R.string.scan_scanner), t(R.string.scan_tip_scanner)),
+                com.tools.app.ui.Tip(t(R.string.scan_scan_more), t(R.string.scan_tip_more)),
+            ))
         },
         bottomBar = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatusCard(s.status)
                 val canScan = sc != null && !scanning && !s.saving
-                if (s.scanner == null) PillButton(t(R.string.scan_choose_a_scanner), { picker = true }, Modifier.fillMaxWidth())
+                // While scanning the button cancels; the page count and errors are toasts (no floating card).
+                if (scanning) PillButton(t(R.string.ui_cancel), { ScanSession.cancel(context) }, Modifier.fillMaxWidth(), tonal = true)
+                else if (s.scanner == null) PillButton(t(R.string.scan_choose_a_scanner), { picker = true }, Modifier.fillMaxWidth())
                 else if (s.pages.isEmpty()) PillButton(t(R.string.scan_scan), { s.scan(context) }, Modifier.fillMaxWidth(), enabled = canScan)
                 else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(t(R.string.scan_scan_more), { s.scan(context) }, Modifier.weight(1f), enabled = canScan, tonal = true)
@@ -417,35 +429,6 @@ private fun PageThumb(index: Int, page: ScanPage) {
                 .clickable { ScanSession.remove(index) },
             contentAlignment = Alignment.Center,
         ) { Icon(OneUiIcons.Close, t(R.string.audio_remove), tint = Color.White, modifier = Modifier.size(16.dp)) }
-    }
-}
-
-@Composable
-private fun StatusCard(status: ScanStatus) {
-    if (status is ScanStatus.Idle) return
-    val c = OneUi.colors
-    val context = LocalContext.current
-    Row(
-        Modifier.fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (status is ScanStatus.Failed) Icon(OneUiIcons.ErrorOutline, null, tint = c.error, modifier = Modifier.size(22.dp))
-        else com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), color = c.accent, strokeWidth = 2.5.dp)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            when (status) {
-                is ScanStatus.Scanning -> t(R.string.scan_scanning_page, status.page)
-                is ScanStatus.Failed -> status.message
-                else -> ""
-            },
-            fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (status is ScanStatus.Failed) c.error else c.text,
-            modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            if (status is ScanStatus.Scanning) t(R.string.ui_cancel) else "OK", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-            modifier = Modifier.clip(CircleShape).clickable { if (status is ScanStatus.Scanning) ScanSession.cancel(context) else ScanSession.dismiss() }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-        )
     }
 }
 

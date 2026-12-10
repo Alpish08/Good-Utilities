@@ -1161,7 +1161,7 @@
     <string name="glow_ember">Kor</string>
     <string name="glow_rosewood">Gül ağacı</string>
     <string name="glow_graphite">Grafit</string>
-    <string name="music_q_best">En iyi</string>
+    <string name="music_q_best">Önerilen</string>
     <string name="music_q_best_summary">Değişken bit hızı, yaklaşık 245 kbps</string>
     <string name="music_q_320">320 kbps</string>
     <string name="music_q_320_summary">Sabit bit hızı, en büyük dosyalar</string>
@@ -1388,6 +1388,13 @@
     <string name="clone_reinstall">Tekrar yükle</string>
     <string name="clone_clone_and_install">Klonla ve yükle</string>
     <string name="clone_failed" formatted="false">Klonlanamadı: %s</string>
+    <string name="music_open_link">Bağlantıyı getir</string>
+    <string name="music_update">Güncelle</string>
+    <string name="video_q_best_summary">Sitenin sunduğu en yüksek kalite, 4K\'ya kadar. En büyük dosyalar</string>
+    <string name="video_q_1080_summary">Full HD, her telefonda net. Önerilen</string>
+    <string name="video_q_720_summary">HD, yaklaşık üçte bir boyut</string>
+    <string name="video_q_480_summary">En küçük dosyalar. Video sunmuyorsa daha düşük</string>
+    <string name="video_n_of_m_selected">%2$d videodan %1$d tanesi seçildi</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

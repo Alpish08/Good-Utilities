@@ -75,34 +75,29 @@ fun MusicSettingsScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
             }
         }
 
-        sectionLabel(t(R.string.music_download_engine))
-        card("engine") {
+        sectionLabel(t(R.string.home_about))
+        card("about") {
+            ListRow(t(R.string.music_save_location), summary = t(R.string.music_internal_storage_good_utilities_music))
+            com.tools.app.ui.CardDivider()
+            // The download engine: its version, with Update beside it (YouTube changes often).
             val engine = s.engine
             ListRow(
                 "yt-dlp",
-                summary = when (engine) {
+                summary = s.engineMessage ?: when (engine) {
                     is EngineState.Ready -> engine.version ?: t(R.string.music_bundled_version)
                     EngineState.Updating -> t(R.string.music_updating)
                     EngineState.Preparing -> t(R.string.music_preparing)
                     is EngineState.Failed -> engine.message
                 },
+                summaryColor = if (s.engineMessage != null) OneUi.colors.accent else if (engine is EngineState.Failed) OneUi.colors.error else null,
+                trailing = {
+                    if (engine == EngineState.Updating) com.tools.app.ui.OneUiSpinner(Modifier.size(24.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp)
+                    else com.tools.app.ui.PillButton(
+                        t(R.string.music_update), onClick = MusicDownloader::updateEngine, tonal = true,
+                        enabled = engine is EngineState.Ready, height = 36.dp,
+                    )
+                },
             )
-            com.tools.app.ui.CardDivider()
-            ListRow(
-                t(R.string.music_update_yt_dlp),
-                summary = s.engineMessage ?: t(R.string.music_youtube_changes_often_update_if_downlo),
-                summaryColor = if (s.engineMessage != null) OneUi.colors.accent else null,
-                enabled = engine is EngineState.Ready,
-                onClick = MusicDownloader::updateEngine,
-                trailing = if (engine == EngineState.Updating) {
-                    { com.tools.app.ui.OneUiSpinner(Modifier.size(24.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp) }
-                } else null,
-            )
-        }
-
-        sectionLabel(t(R.string.home_about))
-        card("about") {
-            ListRow(t(R.string.music_save_location), summary = t(R.string.music_internal_storage_good_utilities_music))
             com.tools.app.ui.CardDivider()
             ListRow(t(R.string.music_for_personal_use), summary = t(R.string.music_only_download_content_you_have_the_rig))
         }

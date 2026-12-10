@@ -1,5 +1,7 @@
 package com.tools.app.card
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.ui.popupOption
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -296,7 +298,7 @@ fun CardBalanceScreen(onBack: () -> Unit) {
             OneUiDialog(t(R.string.card_add_card), { dialog = null }, buttons = listOf(t(R.string.ui_cancel) to { dialog = null }, t(R.string.pdf_add) to {
                 CardStore.addCard(context, name, CardStore.parse(start) ?: 0L, primary); dialog = null
             })) {
-                com.tools.app.ui.SegmentedControl(listOf(t(R.string.card_primary), t(R.string.card_secondary)), if (primary) 0 else 1, { primary = it == 0 }, popup = true)
+                com.tools.app.ui.ChoiceChips(listOf(t(R.string.card_primary), t(R.string.card_secondary)), if (primary) 0 else 1, { primary = it == 0 }, popup = true)
                 Text(
                     if (primary) t(R.string.card_shown_on_home_and_in_the_widget) else t(R.string.card_open_it_from_switch_card),
                     fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
@@ -451,10 +453,11 @@ private fun NoteField(value: String, onChange: (String) -> Unit, modifier: Modif
     val c = OneUi.colors
     val focus = remember { FocusRequester() }
     Box(
-        modifier.heightIn(min = 92.dp).clip(RoundedCornerShape(22.dp)).fieldBackground(false)
+        // One line tall like the other boxes (a capsule), growing if the note wraps.
+        modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(23.dp)).fieldBackground(false)
             .clickable(interactionSource = null, indication = null) { focus.requestFocus() }
-            .padding(horizontal = 18.dp, vertical = 13.dp),
-        contentAlignment = Alignment.TopStart,
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) Text(t(R.string.card_note_optional), fontSize = 16.sp, color = c.textSecondary)
         BasicTextField(
@@ -472,9 +475,7 @@ private fun NoteField(value: String, onChange: (String) -> Unit, modifier: Modif
  *  sit better on the popup's grey. */
 @Composable
 private fun Modifier.fieldBackground(popup: Boolean): Modifier {
-    val c = OneUi.colors
-    return if (popup) background(com.tools.app.ui.popupFieldFill(c.isDark)).border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape)
-    else background(c.tonal)
+    return this.then(Modifier.textBox(popup = popup)) // the app's text box, on the page and in popups
 }
 
 private fun centsText(cents: Long) = String.format(Locale.US, "%d.%02d", cents / 100, cents % 100)

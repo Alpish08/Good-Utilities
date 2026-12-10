@@ -106,7 +106,13 @@ fun AppClonerScreen(onBack: () -> Unit) {
 
     ToolPage(
         t(R.string.home_app_cloner), onBack, expandable = false,
-        actions = { if (s.src != null && !busy) ToolbarIcon(OneUiIcons.Folder, t(R.string.clone_choose_another), choose) },
+        actions = {
+            if (s.src != null && !busy) ToolbarIcon(OneUiIcons.Add, t(R.string.clone_choose_another), choose)
+            com.tools.app.ui.TipsMenu(listOf(
+                com.tools.app.ui.Tip(t(R.string.home_app_cloner), t(R.string.clone_empty_summary)),
+                com.tools.app.ui.Tip(t(R.string.clone_tip_split_title), t(R.string.clone_tip_split)),
+            ))
+        },
     ) {
         val src = s.src
         if (src == null) {

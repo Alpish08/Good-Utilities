@@ -91,24 +91,6 @@ fun PrivateDnsScreen(onBack: () -> Unit) {
             ListRow(t(R.string.dns_one_time_setup_needed), summary = t(R.string.dns_run_the_adb_grant_command_shown_on_the), summaryColor = c.accent)
         }
 
-        sectionLabel(t(R.string.dns_provider_hostname))
-        card("host") {
-            Column(Modifier.padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                        if (draft.isEmpty()) Text("dns.example.com", fontSize = 16.sp, color = c.textSecondary)
-                        BasicTextField(
-                            draft, { draft = it }, singleLine = true, enabled = canWrite,
-                            textStyle = TextStyle(fontFamily = SamsungFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.text),
-                            cursorBrush = SolidColor(c.accent),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); saveHost(draft) }),
-                        )
-                    }
-                    if (draft.trim() != host && draft.isNotBlank()) PillButton(t(R.string.dns_save), onClick = { focus.clearFocus(); saveHost(draft) }, height = 40.dp)
-                }
-            }
-        }
         sectionLabel(t(R.string.dns_presets))
         cardList(PrivateDns.PRESETS, key = { it.first }) { (h, label) ->
             ListRow(h, summary = label, leading = { RadioDot(host == h) }, enabled = canWrite, onClick = { saveHost(h) })

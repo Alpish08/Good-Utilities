@@ -1,5 +1,29 @@
 package com.tools.app.pdf
 
+import dev.chrisbanes.haze.hazeSource
+
+import com.tools.app.ui.card
+
+import androidx.compose.material3.Icon
+
+import com.tools.app.ui.ListRow
+
+import com.tools.app.ui.RoundCard
+
+import com.tools.app.ui.cardList
+
+import com.tools.app.ui.sectionLabel
+
+import com.tools.app.ui.OneUiScaffold
+
+import androidx.compose.foundation.layout.width
+
+import androidx.compose.foundation.layout.RowScope
+
+import androidx.compose.foundation.lazy.itemsIndexed
+
+import androidx.compose.foundation.lazy.LazyRow
+
 import com.tools.app.ui.tp
 import com.tools.app.R
 import com.tools.app.ui.t
@@ -91,6 +115,13 @@ fun PdfEditorScreen(onBack: () -> Unit) {
     val openMany = rememberLauncherForActivityResult(com.tools.app.ui.FilesPickMultiple()) { l -> s.open(context, l, append = true) }
     val pickImages = rememberLauncherForActivityResult(com.tools.app.ui.GalleryPickMultiple()) { l -> if (l.isNotEmpty()) pendingImages = l }
     val pdfMime = arrayOf("application/pdf")
+    // + : PDFs and pictures in one pick; PDFs join the document, pictures go through the Add images popup.
+    val addAny = rememberLauncherForActivityResult(com.tools.app.ui.FilesPickMultiple()) { l ->
+        if (l.isEmpty()) return@rememberLauncherForActivityResult
+        val (images, pdfs) = l.partition { (context.contentResolver.getType(it) ?: "").startsWith("image/") }
+        if (pdfs.isNotEmpty()) s.open(context, pdfs, append = true)
+        if (images.isNotEmpty()) pendingImages = images
+    }
 
     BackHandler(editing != null) { editing = null }
 
@@ -125,19 +156,8 @@ fun PdfEditorScreen(onBack: () -> Unit) {
 
     val running = export is ExportState.Running
     val loaded = s.pages.isNotEmpty()
-    ToolPage(
-        t(R.string.home_pdf_editor), onBack, expandable = loaded,
-        actions = {
-            if (loaded) {
-                ToolbarIcon(OneUiIcons.Share, t(R.string.video_share)) { s.export(context, s.pages.toList(), "edited", share = true) }
-                OverflowMenu(listOf(
-                    t(R.string.pdf_open_another_pdf) to { openOne.launch(pdfMime) },
-                    t(R.string.pdf_close_pdf) to { s.close() },
-                ))
-            }
-        },
-    ) {
-        if (!loaded) {
+    if (!loaded) {
+        ToolPage(t(R.string.home_pdf_editor), onBack, expandable = false) {
             Column(Modifier.weight(1f)) {
                 EmptyState(
                     Icons.Rounded.PictureAsPdf, IconColors.Red, t(R.string.pdf_edit_or_create_a_pdf),
@@ -148,33 +168,110 @@ fun PdfEditorScreen(onBack: () -> Unit) {
                 )
             }
             s.notice?.let { Text(it.text, color = if (it.error) c.error else c.success, fontSize = 14.sp, modifier = Modifier.padding(24.dp, 8.dp)) }
-        } else {
-            val selected = s.selected
-            EditorSplit(picture = { m ->
-            LazyVerticalGrid(
-                GridCells.Fixed(3),
-                m,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(s.pages, key = { _, p -> p.id }) { i, p ->
-                    PageCell(p, i + 1, p.id in selected, Modifier.animateItem()) { s.toggle(p.id) }
+        }
+    } else {
+        val selected = s.selected
+        val n = selected.size
+        val idle = !running && s.busy == null
+        val on = n > 0 && idle
+        OneUiScaffold(
+            title = t(R.string.home_pdf_editor), onBack = onBack,
+            actions = {
+                ToolbarIcon(OneUiIcons.Add, t(R.string.pdf_add_pdfs_or_images)) { if (idle) addAny.launch(arrayOf("application/pdf", "image/*")) }
+                OverflowMenu(listOf(
+                    t(R.string.pdf_open_another_pdf) to { openOne.launch(pdfMime) },
+                    t(R.string.pdf_close_pdf) to { s.close() },
+                    com.tools.app.ui.tipsItem(PDF_TIPS),
+                ))
+            },
+            // Only Save stays at the bottom.
+            bottomBar = {
+                PillButton(
+                    if (running) t(R.string.pdf_working) else t(R.string.pdf_save_a_copy),
+                    { s.export(context, s.pages.toList(), "edited", share = false) },
+                    Modifier.fillMaxWidth(), enabled = idle,
+                )
+            },
+        ) {
+            // The pages: one row that scrolls sideways.
+            item(key = "pages") {
+                LazyRow(
+                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
+                    contentPadding = PaddingValues(horizontal = CardMargin + 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    itemsIndexed(s.pages, key = { _, p -> p.id }) { i, p ->
+                        PageCell(p, i + 1, p.id in selected, Modifier.width(128.dp).animateItem()) { s.toggle(p.id) }
+                    }
                 }
             }
-            }) {
-            ActionCard(
-                busy = s.busy, running = running,
-                onAddPdfs = { openMany.launch(pdfMime) },
-                onAddImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                onSecurity = { securityOpen = true },
-                onEdit = { s.selected.firstOrNull()?.let { editing = it } },
-                onExtract = { s.export(context, s.pages.filter { it.id in s.selected }, "extract", share = false) },
-                onSave = { s.export(context, s.pages.toList(), "edited", share = false) },
-                onShare = { s.export(context, s.pages.toList(), "edited", share = true) },
-                export = export,
-                onGrantAccess = { context.startActivity(Storage.accessIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+
+            // What to do with the selected pages.
+            sectionLabel(
+                (if (n == 0) t(R.string.pdf_tap_pages_to_select) else t(R.string.ui_selected, n)) + " · " + tp(R.plurals.print_pages, s.pages.size),
+                key = "sel-label",
+                trailing = {
+                    Text(
+                        if (n == s.pages.size) t(R.string.music_deselect_all) else t(R.string.music_select_all), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                        modifier = Modifier.clip(CircleShape).clickable { s.selectAll() }.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                },
             )
+            item(key = "page-tools") {
+                RoundCard {
+                    Column(Modifier.padding(8.dp)) {
+                        Row {
+                            PageTool(OneUiIcons.RotateLeft, t(R.string.pdf_rotate_left), on) { s.rotate(-90) }
+                            PageTool(OneUiIcons.RotateRight, t(R.string.pdf_rotate_right), on) { s.rotate(90) }
+                            PageTool(OneUiIcons.ChevronLeft, t(R.string.pdf_move_left), on) { s.moveSelected(true) }
+                            PageTool(OneUiIcons.ChevronRight, t(R.string.pdf_move_right), on) { s.moveSelected(false) }
+                        }
+                        Row {
+                            PageTool(OneUiIcons.Edit, t(R.string.pdf_edit_page), n == 1 && idle) { s.selected.firstOrNull()?.let { editing = it } }
+                            PageTool(OneUiIcons.Extract, t(R.string.pdf_extract), on) { s.export(context, s.pages.filter { it.id in s.selected }, "extract", share = false) }
+                            PageTool(OneUiIcons.Delete, t(R.string.pdf_delete), on) { s.deleteSelected() }
+                            PageTool(OneUiIcons.Share, t(R.string.video_share), idle) { s.export(context, s.pages.toList(), "edited", share = true) }
+                        }
+                    }
+                }
+            }
+
+            // The saved copy's password.
+            card("password") {
+                ListRow(
+                    t(R.string.reader_password),
+                    summary = if (s.newPassword != null) t(R.string.pdf_password_set_summary) else t(R.string.pdf_password_off_summary),
+                    leading = { RowIcon(OneUiIcons.Lock) }, enabled = idle, onClick = { securityOpen = true },
+                )
+            }
+
+            // Progress, the result, or a notice.
+            item(key = "status") {
+                val note = s.notice
+                val busy = s.busy
+                Column(Modifier.padding(horizontal = 26.dp, vertical = 10.dp)) {
+                    when {
+                        busy != null -> Text(busy, fontSize = 14.sp, color = c.textSecondary)
+                        export is ExportState.Running -> {
+                            val e = export as ExportState.Running
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${e.label} ${(e.progress * 100).toInt()}%", fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.weight(1f))
+                                Text(t(R.string.ui_cancel), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                                    modifier = Modifier.clip(CircleShape).clickable { s.cancelExport() }.padding(horizontal = 10.dp, vertical = 4.dp))
+                            }
+                            ThinProgress(e.progress, Modifier.padding(top = 8.dp))
+                        }
+                        export is ExportState.Done -> Text((export as ExportState.Done).message, fontSize = 14.sp, color = c.success)
+                        export is ExportState.Failed -> {
+                            val e = export as ExportState.Failed
+                            Text(e.message, fontSize = 14.sp, color = c.error)
+                            if (e.needsAccess) Text(t(R.string.pdf_allow_access), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                                modifier = Modifier.padding(top = 4.dp).clip(CircleShape)
+                                    .clickable { context.startActivity(Storage.accessIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(vertical = 4.dp))
+                        }
+                        note != null -> Text(note.text, fontSize = 14.sp, color = if (note.error) c.error else c.success)
+                    }
+                }
             }
         }
     }
@@ -202,7 +299,7 @@ fun PdfEditorScreen(onBack: () -> Unit) {
             buttons = listOf(t(R.string.ui_cancel) to { pendingImages = null }, t(R.string.pdf_add) to { s.addImages(context, uris, fitA4); pendingImages = null }),
         ) {
             Text(t(R.string.pdf_each_image_becomes_its_own_page), fontSize = 15.sp, color = c.textSecondary, modifier = Modifier.padding(bottom = 12.dp))
-            SegmentedControl(listOf(t(R.string.pdf_fit_to_a4), t(R.string.pdf_image_size)), if (fitA4) 0 else 1, { fitA4 = it == 0 })
+            com.tools.app.ui.ChoiceChips(listOf(t(R.string.pdf_fit_to_a4), t(R.string.pdf_image_size)), if (fitA4) 0 else 1, { fitA4 = it == 0 }, popup = true)
         }
     }
 
@@ -253,10 +350,12 @@ private fun PageCell(p: PageItem, number: Int, selected: Boolean, modifier: Modi
     Box(
         modifier.aspectRatio(0.72f).clip(shape).background(c.card).border(2.5.dp, borderColor, shape).clickable(onClick = onClick),
     ) {
+        // The page under the number, captured so the number's capsule can blur it (the reader's indicator).
+        val haze = remember { dev.chrisbanes.haze.HazeState() }
         val b = bmp
         if (b != null) {
             val img = remember(b) { b.asImageBitmap() }
-            Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+            Canvas(Modifier.fillMaxSize().hazeSource(haze).padding(8.dp)) {
                 val w = img.width.toFloat(); val h = img.height.toFloat()
                 val r = Math.toRadians(angle.toDouble())
                 val cw = (w * abs(cos(r)) + h * abs(sin(r))).toFloat()
@@ -269,11 +368,15 @@ private fun PageCell(p: PageItem, number: Int, selected: Boolean, modifier: Modi
                 }) { drawImage(img, Offset(-w / 2, -h / 2), alpha = alpha) }
             }
         }
+        // The reader's page indicator: a small frosted capsule.
         Text(
             "$number", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.text,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).clip(CircleShape).background(c.tonal).padding(horizontal = 9.dp, vertical = 2.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).clip(CircleShape)
+                .then(com.tools.app.reader.blurBehind(haze, c.card))
+                .background(com.tools.app.reader.frostedBar(c.isDark)).padding(horizontal = 11.dp, vertical = 4.5.dp),
         )
-        if (p.annots.isNotEmpty()) Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(8.dp).background(c.accent, CircleShape))
+        // Drawn on: an orange dot.
+        if (p.annots.isNotEmpty()) Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(8.dp).background(androidx.compose.ui.graphics.Color(0xFFE65B14), CircleShape))
         Box(Modifier.align(Alignment.TopEnd).padding(7.dp).graphicsLayer { scaleX = 0.001f + checkScale; scaleY = 0.001f + checkScale; this.alpha = checkScale }) {
             RoundCheck(true)
         }
@@ -281,69 +384,27 @@ private fun PageCell(p: PageItem, number: Int, selected: Boolean, modifier: Modi
     }
 }
 
+private val PDF_TIPS get() = listOf(
+    com.tools.app.ui.Tip(t(R.string.pdf_tip_select_title), t(R.string.pdf_tip_select_text)),
+    com.tools.app.ui.Tip(t(R.string.pdf_tip_add_title), t(R.string.pdf_tip_add_text)),
+    com.tools.app.ui.Tip(t(R.string.pdf_tip_edit_title), t(R.string.pdf_tip_edit_text)),
+    com.tools.app.ui.Tip(t(R.string.pdf_tip_save_title), t(R.string.pdf_tip_save_text, Storage.label(Storage.Folder.Documents))),
+)
+
+/** One of the selected pages' tools: its icon over its name, in a grid of four. */
 @Composable
-private fun ActionCard(
-    busy: String?, running: Boolean, export: ExportState,
-    onAddPdfs: () -> Unit, onAddImages: () -> Unit, onSecurity: () -> Unit,
-    onEdit: () -> Unit, onExtract: () -> Unit, onSave: () -> Unit, onShare: () -> Unit, onGrantAccess: () -> Unit,
-) {
+private fun RowScope.PageTool(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val c = OneUi.colors
-    val s = PdfSession
-    val n = s.selected.size
-    val idle = !running && busy == null
-    val on = n > 0 && idle
+    val tint = if (enabled) c.text else c.text.copy(alpha = 0.35f)
     Column(
-        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (n == 0) t(R.string.pdf_tap_pages_to_select) else t(R.string.ui_selected, n), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.text)
-                Text(tp(R.plurals.print_pages, s.pages.size) + if (s.newPassword != null) t(R.string.pdf_password_on_save) else "", fontSize = 13.sp, color = c.textSecondary)
-            }
-            Text(
-                if (n == s.pages.size) t(R.string.music_deselect_all) else t(R.string.music_select_all), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                modifier = Modifier.clip(CircleShape).clickable { s.selectAll() }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(t(R.string.pdf_rotate_left), { s.rotate(-90) }, tonal = true, enabled = on, height = 40.dp)
-            PillButton(t(R.string.pdf_rotate_right), { s.rotate(90) }, tonal = true, enabled = on, height = 40.dp)
-            PillButton(t(R.string.audio_move_up), { s.moveSelected(true) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronUp)
-            PillButton(t(R.string.audio_move_down), { s.moveSelected(false) }, tonal = true, enabled = on, height = 40.dp, icon = OneUiIcons.ChevronDown)
-            PillButton(t(R.string.pdf_edit_page), onEdit, tonal = true, enabled = n == 1 && idle, height = 40.dp)
-            PillButton(t(R.string.pdf_extract), onExtract, tonal = true, enabled = on, height = 40.dp)
-            PillButton(t(R.string.pdf_delete), { s.deleteSelected() }, tonal = true, enabled = on, height = 40.dp)
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(t(R.string.pdf_add_pdfs), onAddPdfs, tonal = true, enabled = idle, height = 40.dp, icon = OneUiIcons.Add)
-            PillButton(t(R.string.pdf_add_images), onAddImages, tonal = true, enabled = idle, height = 40.dp, icon = OneUiIcons.Image)
-            PillButton(if (s.newPassword != null) t(R.string.pdf_password_on) else t(R.string.reader_password), onSecurity, tonal = true, enabled = idle, height = 40.dp, icon = OneUiIcons.Lock)
-        }
-        Column(Modifier.padding(horizontal = 18.dp)) {
-            val note = s.notice
-            when {
-                busy != null -> Text(busy, fontSize = 14.sp, color = c.textSecondary)
-                export is ExportState.Running -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${export.label} ${(export.progress * 100).toInt()}%", fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.weight(1f))
-                        Text(t(R.string.ui_cancel), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                            modifier = Modifier.clip(CircleShape).clickable { s.cancelExport() }.padding(horizontal = 10.dp, vertical = 4.dp))
-                    }
-                    ThinProgress(export.progress, Modifier.padding(top = 8.dp))
-                }
-                export is ExportState.Done -> Text(export.message, fontSize = 14.sp, color = c.success)
-                export is ExportState.Failed -> {
-                    Text(export.message, fontSize = 14.sp, color = c.error)
-                    if (export.needsAccess) Text(t(R.string.pdf_allow_access), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
-                        modifier = Modifier.padding(top = 4.dp).clip(CircleShape).clickable(onClick = onGrantAccess).padding(vertical = 4.dp))
-                }
-                note != null -> Text(note.text, fontSize = 14.sp, color = if (note.error) c.error else c.success)
-            }
-            Row(Modifier.padding(top = if (busy != null || export !is ExportState.Idle || note != null) 10.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(if (running) t(R.string.pdf_working) else t(R.string.pdf_save_a_copy), onSave, Modifier.weight(1f), enabled = idle)
-                PillButton(t(R.string.video_share), onShare, tonal = true, enabled = idle, icon = OneUiIcons.Share)
-            }
-        }
+        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+        Text(label, fontSize = 12.5.sp, lineHeight = 15.sp, color = tint, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
     }
 }
+
+@Composable
+private fun RowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) =
+    Icon(icon, null, tint = OneUi.colors.text, modifier = Modifier.size(24.dp))

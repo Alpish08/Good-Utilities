@@ -1,5 +1,7 @@
 package com.tools.app.counter
 
+import com.tools.app.ui.textBox
+
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
@@ -310,8 +312,7 @@ private fun Field(value: String, onChange: (String) -> Unit, hint: String, numbe
             keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text,
             capitalization = if (number) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
         ),
-        modifier = modifier.height(50.dp).clip(CircleShape)
-            .background(com.tools.app.ui.popupFieldFill(c.isDark)).border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape)
+        modifier = modifier.height(50.dp).textBox(popup = true)
             .padding(horizontal = 18.dp),
         decorationBox = { inner ->
             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {

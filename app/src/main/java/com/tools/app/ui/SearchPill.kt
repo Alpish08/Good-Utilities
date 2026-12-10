@@ -45,6 +45,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -69,6 +71,36 @@ const val PopupFieldsClear = true
 fun popupFieldFill(dark: Boolean) = if (PopupFieldsClear) Color.Transparent else pillColor(dark)
 
 fun pillEdge(dark: Boolean) = if (dark) Color(0xFF3A3A3D) else Color(0x14000000)
+
+/**
+ * The hairline round a popup's text box: see-through, so it reads the same however light the popup's frost turns
+ * (over a white PDF page the popup is lighter, and the solid [pillEdge] looked dark there).
+ */
+/**
+ * Every text box (on pages and in popups): a see-through capsule with a hairline that turns into an accent outline
+ * while you type in it, and red on an error. Clips to [shape]; pad the content after it.
+ */
+fun Modifier.textBox(
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
+    error: Boolean = false,
+    /** In a popup: see-through with a hairline. On a page: filled with the tab bar's grey, no hairline. */
+    popup: Boolean = false,
+): Modifier =
+    this.then(Modifier.composed {
+        val c = OneUi.colors
+        var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        Modifier.onFocusChanged { focused = it.hasFocus }
+            .clip(shape)
+            .then(if (popup) Modifier else Modifier.background(c.tonal, shape))
+            .border(
+                // On a page only an error draws a ring; in a popup the hairline turns blue while typing.
+                if (error || (popup && focused)) 1.5.dp else if (popup) 0.6.dp else 0.dp,
+                when { error -> c.error; !popup -> androidx.compose.ui.graphics.Color.Transparent; focused -> c.accent; else -> popupFieldEdge(c.isDark) },
+                shape,
+            )
+    })
+
+fun popupFieldEdge(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.10f) else Color(0x14000000)
 
 /**
  * One UI 8.5 search bar, opened from the toolbar's search button: a full-width rounded bar at the bottom

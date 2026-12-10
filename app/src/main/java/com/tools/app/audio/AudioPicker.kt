@@ -120,10 +120,6 @@ fun AudioPicker(multiple: Boolean, onPicked: (List<Uri>) -> Unit, onDismiss: () 
             onBack = onDismiss,
             expandedTitle = false,
             actions = {
-                Text(
-                    t(R.string.home_files), fontSize = 16.sp, color = c.text,
-                    modifier = Modifier.clip(CircleShape).clickable(onClick = browse).padding(horizontal = 12.dp, vertical = 8.dp),
-                )
                 // The chosen songs are added from the toolbar, so the bottom stays My Files' search pill.
                 if (multiple && chosen.isNotEmpty()) Text(
                     t(R.string.audio_add, chosen.size), fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = c.accent,
@@ -145,7 +141,8 @@ fun AudioPicker(multiple: Boolean, onPicked: (List<Uri>) -> Unit, onDismiss: () 
                 ListRow(
                     s.title,
                     summary = listOf(s.subtitle, formatDuration((s.durationMs / 1000).toInt())).filter { it.isNotBlank() }.joinToString(" · "),
-                    trailing = if (multiple) ({ RoundCheck(sel) }) else null,
+                    // Selection circles sit on the left, like Samsung's lists.
+                    leading = if (multiple) ({ RoundCheck(sel) }) else null,
                     onClick = {
                         if (!multiple) onPicked(listOf(s.uri))
                         else if (sel) chosen.remove(s.uri) else chosen.add(s.uri)

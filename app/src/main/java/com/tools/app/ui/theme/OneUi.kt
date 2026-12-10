@@ -129,6 +129,13 @@ object OneUi {
 /** One UI's light colours, e.g. for a page shown light while the phone is in dark mode. */
 val OneUiLightColors: OneUiColors get() = Light.withPalette(Glow.style)
 
+/** Draws [content] with [style]'s accent instead of the chosen one (the Color palette popup's preview). */
+@Composable
+fun PalettePreview(style: GlowStyle, content: @Composable () -> Unit) {
+    val base = if (LocalOneUi.current.isDark) Dark else Light
+    CompositionLocalProvider(LocalOneUi provides base.withPalette(style), content = content)
+}
+
 /** Draws [content] in One UI's light colours, whatever the system theme. */
 @Composable
 fun OneUiLight(content: @Composable () -> Unit) {

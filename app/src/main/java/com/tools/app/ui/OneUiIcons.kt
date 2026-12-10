@@ -337,6 +337,121 @@ object OneUiIcons {
         }
     }
 
+    val ChevronLeft: ImageVector by lazy {
+        icon("ChevronLeft") { line(1.8f) { moveTo(14.5f, 6f); lineTo(8.5f, 12f); lineTo(14.5f, 18f) } }
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        icon("ChevronRight") { line(1.8f) { moveTo(9.5f, 6f); lineTo(15.5f, 12f); lineTo(9.5f, 18f) } }
+    }
+
+    /** Gallery editor's undo: a short arrowhead, then the line turns down. */
+    val Undo: ImageVector by lazy {
+        icon("Undo") {
+            line(1.6f) { moveTo(8.6f, 5.4f); lineTo(4.6f, 9.4f); lineTo(8.6f, 13.4f) }
+            line(1.6f) { moveTo(4.8f, 9.4f); horizontalLineTo(14.4f); arcTo(4.8f, 4.8f, 0f, false, true, 19.2f, 14.2f); verticalLineTo(18.6f) }
+        }
+    }
+
+    val Redo: ImageVector by lazy {
+        icon("Redo") {
+            line(1.6f) { moveTo(15.4f, 5.4f); lineTo(19.4f, 9.4f); lineTo(15.4f, 13.4f) }
+            line(1.6f) { moveTo(19.2f, 9.4f); horizontalLineTo(9.6f); arcTo(4.8f, 4.8f, 0f, false, false, 4.8f, 14.2f); verticalLineTo(18.6f) }
+        }
+    }
+
+    val RotateLeft: ImageVector by lazy {
+        icon("RotateLeft") {
+            line(1.6f) { moveTo(5f, 13f); arcTo(7.2f, 7.2f, 0f, true, false, 7.3f, 7.4f) }
+            line(1.6f) { moveTo(7.6f, 3.6f); verticalLineTo(7.6f); horizontalLineTo(11.6f) }
+        }
+    }
+
+    val RotateRight: ImageVector by lazy {
+        icon("RotateRight") {
+            line(1.6f) { moveTo(19f, 13f); arcTo(7.2f, 7.2f, 0f, true, true, 16.7f, 7.4f) }
+            line(1.6f) { moveTo(16.4f, 3.6f); verticalLineTo(7.6f); horizontalLineTo(12.4f) }
+        }
+    }
+
+    val Edit: ImageVector by lazy {
+        icon("Edit") {
+            line(1.6f) {
+                moveTo(4.6f, 19.4f); lineTo(5.3f, 15.7f); lineTo(15.6f, 5.4f)
+                quadTo(16.7f, 4.3f, 17.8f, 5.4f); lineTo(18.6f, 6.2f); quadTo(19.7f, 7.3f, 18.6f, 8.4f)
+                lineTo(8.3f, 18.7f); close()
+            }
+            line(1.6f) { moveTo(14f, 7f); lineTo(17f, 10f) }
+        }
+    }
+
+    // ---- the PDF edit page's tools: one family, all leaning the same way at 45°, 1.6 strokes ----
+
+    /** Pen: a slim body with a rounded cap and a pointed tip. */
+    val Pen: ImageVector by lazy {
+        icon("Pen") {
+            line(1.6f) {
+                moveTo(4.6f, 19.4f); lineTo(6.6f, 14.2f); lineTo(15.8f, 5f)
+                arcTo(2.2f, 2.2f, 0f, false, true, 19f, 8.2f)
+                lineTo(9.8f, 17.4f); close()
+            }
+            line(1.6f) { moveTo(6.6f, 14.2f); lineTo(9.8f, 17.4f) }
+        }
+    }
+
+    /** Highlighter: a wider body with a chisel tip, and the stroke it leaves. */
+    val Marker: ImageVector by lazy {
+        icon("Marker") {
+            line(1.6f) {
+                moveTo(7.6f, 12.4f); lineTo(14.6f, 5.4f)
+                arcTo(2.6f, 2.6f, 0f, false, true, 18.6f, 9.4f)
+                lineTo(11.6f, 16.4f); lineTo(8.2f, 17.6f); lineTo(6.4f, 15.8f); close()
+            }
+            line(1.6f) { moveTo(7.6f, 12.4f); lineTo(11.6f, 16.4f); moveTo(6.4f, 15.8f); lineTo(4.4f, 17.8f); lineTo(6.2f, 19.6f); lineTo(8.2f, 17.6f) }
+        }
+    }
+
+    /** Eraser: a tilted block with its band, resting on a line. */
+    val Eraser: ImageVector by lazy {
+        icon("Eraser") {
+            line(1.6f) {
+                moveTo(4.4f, 14.6f); lineTo(13.8f, 5.2f); quadTo(14.8f, 4.2f, 15.8f, 5.2f); lineTo(19.2f, 8.6f); quadTo(20.2f, 9.6f, 19.2f, 10.6f)
+                lineTo(11.4f, 18.4f); horizontalLineTo(8.2f); lineTo(4.4f, 14.6f); close()
+            }
+            line(1.6f) { moveTo(8.6f, 10.4f); lineTo(15.2f, 17f); moveTo(11.4f, 18.4f); horizontalLineTo(20f) }
+        }
+    }
+
+    /** Text: a T in a rounded square, like Samsung Notes' text box tool. */
+    val TextT: ImageVector by lazy {
+        icon("TextT") {
+            line(1.6f) {
+                moveTo(8f, 4f); horizontalLineTo(16f); quadTo(20f, 4f, 20f, 8f); verticalLineTo(16f); quadTo(20f, 20f, 16f, 20f)
+                horizontalLineTo(8f); quadTo(4f, 20f, 4f, 16f); verticalLineTo(8f); quadTo(4f, 4f, 8f, 4f); close()
+            }
+            line(1.7f) { moveTo(8.4f, 8.4f); horizontalLineTo(15.6f); moveTo(12f, 8.4f); verticalLineTo(16f) }
+        }
+    }
+
+    /** Sign: one smooth cursive stroke on its line. */
+    val Signature: ImageVector by lazy {
+        icon("Signature") {
+            line(1.6f) {
+                moveTo(3.8f, 15.8f); curveTo(5.8f, 15.4f, 7f, 6.6f, 9.4f, 7f); curveTo(11.6f, 7.4f, 8.4f, 16.6f, 10.4f, 16.4f)
+                curveTo(12f, 16.2f, 12.8f, 12.4f, 14.4f, 12.8f); curveTo(15.6f, 13.1f, 15.2f, 15.6f, 16.6f, 15.6f); curveTo(17.8f, 15.6f, 18.8f, 14.6f, 20.2f, 14.4f)
+            }
+            line(1.6f) { moveTo(3.8f, 19.8f); horizontalLineTo(20.2f) }
+        }
+    }
+
+    /** Take pages out into their own file: an arrow leaving a tray. */
+    val Extract: ImageVector by lazy {
+        icon("Extract") {
+            line(1.6f) { moveTo(12f, 14.6f); verticalLineTo(4f); moveTo(8.2f, 7.8f); lineTo(12f, 4f); lineTo(15.8f, 7.8f) }
+            line(1.6f) { moveTo(5f, 12.6f); verticalLineTo(17.8f); quadTo(5f, 20f, 7.2f, 20f); horizontalLineTo(16.8f); quadTo(19f, 20f, 19f, 17.8f); verticalLineTo(12.6f) }
+        }
+    }
+
     val ChevronDown: ImageVector by lazy {
         icon("ChevronDown") {
             line(1.8f) { moveTo(6f, 9.5f); lineTo(12f, 15.5f); lineTo(18f, 9.5f) }
@@ -401,6 +516,13 @@ object OneUiIcons {
     val Folder: ImageVector by lazy {
         icon("Folder") {
             line(1.8f) { folderShape() }
+        }
+    }
+
+    /** The folder, filled: "choose another file" (it replaces the open one, unlike +). */
+    val FolderFilled: ImageVector by lazy {
+        icon("FolderFilled") {
+            fill { folderShape() }
         }
     }
 

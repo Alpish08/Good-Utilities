@@ -1,5 +1,7 @@
 package com.tools.app.reader
 
+import com.tools.app.ui.textBox
+
 import com.tools.app.R
 import com.tools.app.ui.t
 import androidx.compose.ui.graphics.Color
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -101,33 +104,42 @@ internal fun ReaderBar(
     }
 }
 
-/** Search toolbar: query field, "3 of 17" and previous / next. */
+/**
+ * Search toolbar: the same frosted bar as the reader's own (the pages blur under it), with One UI's search field
+ * (My Files' pill: search glass, the query, "3 of 17", clear) and previous / next.
+ */
 @Composable
 internal fun SearchBar(
     query: String, onQuery: (String) -> Unit, status: String,
     onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, alpha: Float = 0.94f,
+    haze: dev.chrisbanes.haze.HazeState? = null,
 ) {
     val c = OneUi.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val fill = if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
     Row(
-        modifier.fillMaxWidth().background(c.background.copy(alpha = alpha)).padding(top = top).height(BarHeight).padding(start = 4.dp, end = 8.dp),
+        modifier.fillMaxWidth()
+            .then(haze?.let { blurBehind(it, c.background) } ?: Modifier)
+            .background(fill).padding(top = top).height(BarHeight).padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Icon(OneUiIcons.ArrowBack, t(R.string.reader_close_search), tint = c.text, modifier = Modifier.size(24.dp))
         }
-        Box(
-            Modifier.weight(1f).height(44.dp).clip(CircleShape).background(c.tonal).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
+        Row(
+            Modifier.weight(1f).height(42.dp).clip(CircleShape).background(com.tools.app.ui.pillColor(c.isDark))
+                .border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape).padding(start = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(OneUiIcons.Search, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
             BasicTextField(
                 query, onQuery, singleLine = true,
-                textStyle = TextStyle(color = c.text, fontSize = 16.sp),
+                textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.weight(1f).padding(start = 8.dp).focusRequester(focus),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
@@ -138,6 +150,9 @@ internal fun SearchBar(
                     }
                 },
             )
+            if (query.isNotEmpty()) Box(Modifier.size(34.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
+                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = c.textSecondary, modifier = Modifier.size(18.dp))
+            } else Box(Modifier.size(8.dp))
         }
         ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev)
         ToolbarIcon(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext)
@@ -154,7 +169,7 @@ internal fun OneUiField(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Box(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(c.tonal).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(50.dp).textBox(error = error, popup = true).padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         BasicTextField(

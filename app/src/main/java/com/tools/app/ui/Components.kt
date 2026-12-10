@@ -55,6 +55,9 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -168,6 +171,9 @@ val MenuBlurRadius = 28.dp
 /** Popups' base colour: a step darker than their text boxes ([pillColor]). */
 fun popupBase(dark: Boolean) = if (dark) Color(0xFF282828) else Color(0xFFF6F6F8)
 
+/** How opaque the ⋮ menus' grey is over the blurred page (the rest shows through as frost). */
+fun MenuAlpha(dark: Boolean) = if (dark) 0.84f else 0.88f
+
 fun menuTint(popup: Color, dark: Boolean) = popup.copy(alpha = if (dark) 0.74f else 0.8f)
 
 /**
@@ -202,7 +208,7 @@ val FadeLength = 38.dp
 private val RowPadding = 18.dp
 private val RowHighlightInset = 5.dp
 /** Gap between card groups (each card contributes half). */
-private val CardGap = 20.dp
+internal val CardGap = 20.dp
 private val DividerInset = 16.dp
 
 /**
@@ -240,6 +246,8 @@ fun OneUiScaffold(
      * it is while a small one fades in on the button row above the first card.
      */
     morphTitle: Boolean = false,
+    /** true (Virtual cards): the big title always shows and never folds; only the list under it scrolls. */
+    titleLocked: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     // Every page's list is captured for live blur: the floating buttons (and Home's tab pill) frost what scrolls under them.
@@ -248,7 +256,7 @@ fun OneUiScaffold(
         androidx.compose.runtime.CompositionLocalProvider(LocalHazeState provides haze) {
             OneUiScaffold(
                 title, subtitle, onBack, actions, bottomBar, listState, expandedTitle, bottomInset,
-                floatingToolbar, fadeUnderBottomBar, selection, expandable, morphTitle, content,
+                floatingToolbar, fadeUnderBottomBar, selection, expandable, morphTitle, titleLocked, content,
             )
         }
         return
@@ -271,9 +279,10 @@ fun OneUiScaffold(
         val fadePx = with(density) { FadeLength.toPx() } * (if (maxHeight < CompactHeight) 0.5f else 1f)
         val shortWindow = maxHeight < CompactHeight
         // Where the list starts fading at the top: right under the status bar (floating) or the toolbar (pinned).
-        val fadeTopPx = with(density) { (if (floatingToolbar) statusTop else statusTop + ToolbarHeight).toPx() }
+        val locked = titleLocked && rangePx > 0f
+        val fadeTopPx = if (locked) 0f else with(density) { (if (floatingToolbar) statusTop else statusTop + ToolbarHeight).toPx() }
         SideEffect { headerRanges[listState] = rangePx.roundToInt() }
-        if (!expandedTitle) remember(listState) {
+        if (!expandedTitle && !locked) remember(listState) {
             if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0)
                 listState.requestScrollToItem(0, rangePx.roundToInt())
         }
@@ -282,6 +291,7 @@ fun OneUiScaffold(
         val headerScroll by remember(rangePx, expanded) {
             derivedStateOf {
                 when {
+                    locked -> 0f
                     !expanded -> rangePx
                     listState.firstVisibleItemIndex > 0 -> rangePx
                     else -> listState.firstVisibleItemScrollOffset.toFloat().coerceAtMost(rangePx)
@@ -292,7 +302,7 @@ fun OneUiScaffold(
         // (instead of pinning) and the buttons stay, each on a round chip. How far past that point we are:
         val pastPx by remember(rangePx, floatingToolbar) {
             derivedStateOf {
-                if (!floatingToolbar) 0f
+                if (!floatingToolbar || locked) 0f
                 else if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE
                 else (listState.firstVisibleItemScrollOffset - rangePx).coerceAtLeast(0f)
             }
@@ -300,7 +310,7 @@ fun OneUiScaffold(
         val chipFadePx = with(density) { 24.dp.toPx() }
         val chip = { (pastPx / chipFadePx).coerceIn(0f, 1f) }
         // Snap the header fully open or fully collapsed, but never fight the user at the end of a short list.
-        if (expanded) LaunchedEffect(listState, rangePx) {
+        if (expanded && !locked) LaunchedEffect(listState, rangePx) {
             // Also when the list changes under a still header (e.g. search results replacing a long list).
             snapshotFlow {
                 val off = listState.firstVisibleItemScrollOffset
@@ -328,7 +338,7 @@ fun OneUiScaffold(
         val topFade by remember(rangePx, expanded) {
             derivedStateOf {
                 val past = if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE
-                else listState.firstVisibleItemScrollOffset - (if (expanded) rangePx else 0f)
+                else listState.firstVisibleItemScrollOffset - (if (expanded && !locked) rangePx else 0f)
                 (past / fadePx).coerceIn(0f, 1f)
             }
         }
@@ -338,26 +348,40 @@ fun OneUiScaffold(
         val bottomPad = (if (bottomBar != null) with(density) { bottomBarPx.toDp() } else navBottom) + bottomInset
         // Short lists get invisible bottom room so the header can always collapse all the way.
         val viewportPx = constraints.maxHeight.toFloat()
-        var fillerPx by remember { mutableFloatStateOf(0f) }
         var contentEndPx by remember { mutableStateOf<Float?>(null) }
-        // When the list's contents change (e.g. search results → full list), drop the old filler first, so a long
-        // list can't keep the short list's extra room and scroll past its end.
-        LaunchedEffect(listState) {
-            snapshotFlow { listState.layoutInfo.totalItemsCount }.collect { fillerPx = 0f; contentEndPx = null }
-        }
-        if (expanded) LaunchedEffect(listState, rangePx, viewportPx) {
+        // Worked out from the bottom bar's current height, not the one when the list was measured: a bottom button
+        // measured a frame later (Music downloader's Fetch link) would otherwise add its height on top, and a list
+        // with nothing to scroll could slide on past the folded title.
+        // A page that fits gets a screen's worth of spare room on top of that, which nobody can scroll into (pinClamp
+        // and the fling stop at the folded title): when it gets shorter (File converter dropping its Quality card) the
+        // list has room to stay folded in the very frame it shrinks, instead of flashing a half-open title.
+        val fillerPx = if (locked) 0f else contentEndPx?.let { end ->
+            val need = viewportPx + rangePx - end - with(density) { (bottomPad + 20.dp).toPx() }
+            if (need > 0f) need + viewportPx else 0f
+        } ?: 0f
+        // Measures where the content ends while everything fits (first and last item both on screen), which sizes the
+        // filler. When the contents change and the end is no longer on screen (search results → full list), the filler
+        // is dropped, so a long list can't keep a short list's extra room. When a short page gets shorter (File
+        // converter switching to a format without a Quality card), the list can't stay folded for the one frame before
+        // the filler grows, so it's put straight back where it was instead of half-opening the title and springing back.
+        if (expanded && !locked) LaunchedEffect(listState, rangePx, viewportPx) {
+            var lastCount = -1
+            var wasFolded = false
+            val foldAt = rangePx.roundToInt()
             snapshotFlow {
                 val info = listState.layoutInfo
                 val last = info.visibleItemsInfo.lastOrNull()
-                if (listState.firstVisibleItemIndex == 0 && last != null && last.index == info.totalItemsCount - 1)
-                    (last.offset + last.size + listState.firstVisibleItemScrollOffset).toFloat()
-                else null
-            }.collect { contentPx ->
-                if (contentPx != null) {
-                    contentEndPx = contentPx
-                    val basePad = with(density) { (bottomPad + 20.dp).toPx() }
-                    fillerPx = (viewportPx + rangePx - contentPx - basePad).coerceAtLeast(0f)
-                }
+                val end = if (listState.firstVisibleItemIndex == 0 && last != null && last.index == info.totalItemsCount - 1)
+                    (last.offset + last.size + listState.firstVisibleItemScrollOffset).toFloat() else null
+                val folded = listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset >= foldAt - 1
+                Triple(info.totalItemsCount, end, folded)
+            }.collect { (count, end, folded) ->
+                if (end != null) contentEndPx = end
+                else if (lastCount != -1 && count != lastCount) contentEndPx = null
+                if (wasFolded && !folded && end != null && foldAt > 0 && !listState.isScrollInProgress) {
+                    listState.scrollToItem(0, foldAt) // stays folded; the next frame reports folded again
+                } else wasFolded = folded
+                lastCount = count
             }
         }
         // A page that starts folded but is too short to scroll that far on its first frame (the bottom room above is
@@ -365,7 +389,7 @@ fun OneUiScaffold(
         // It stays pending until you touch the list: on a cold start the contents can still change (Music downloader's
         // engine card), which briefly drops that room and pushes the list back to a half-folded header with neither
         // title showing, so every new filler folds it again.
-        if (!expandedTitle) {
+        if (!expandedTitle && !locked) {
             var foldPending by remember(listState) { mutableStateOf(true) }
             LaunchedEffect(listState) {
                 listState.interactionSource.interactions.collect {
@@ -378,12 +402,12 @@ fun OneUiScaffold(
                 if (listState.firstVisibleItemScrollOffset < rangePx.roundToInt()) listState.scrollToItem(0, rangePx.roundToInt())
             }
         }
-        // Pinned toolbar (Home): when everything fits below the folded title, the list stops right there instead of
-        // sliding on under the title.
+        // When everything fits below the folded title, the list stops right there instead of sliding on under the title
+        // (into the spare room above).
         val pinClamp = remember(listState, rangePx, viewportPx) {
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
-                    if (available.y >= 0f || listState.firstVisibleItemIndex != 0) return Offset.Zero
+                    if (locked || available.y >= 0f || listState.firstVisibleItemIndex != 0) return Offset.Zero
                     val end = contentEndPx ?: return Offset.Zero
                     val basePad = with(density) { (bottomPad + 20.dp).toPx() }
                     if (end - rangePx > viewportPx - basePad) return Offset.Zero // genuinely longer than the screen
@@ -397,15 +421,17 @@ fun OneUiScaffold(
         // Samsung's fling: scrolled down past the folded title, a fling up stops right at the folded title; another
         // swipe (or keeping your finger on the screen) opens the big one.
         val baseFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
-        val fling = remember(baseFling, listState, rangePx) { StopAtFoldedTitle(baseFling, listState, rangePx.roundToInt()) }
+        val fling = remember(baseFling, listState, rangePx, locked) { if (locked) baseFling else StopAtFoldedTitle(baseFling, listState, rangePx.roundToInt()) }
         LazyColumn(
             state = listState,
             flingBehavior = fling,
             modifier = Modifier
                 .fillMaxSize()
+                // Locked title: the list lives under the header instead of scrolling it away.
+                .then(if (locked) Modifier.padding(top = statusTop + headerHeight) else Modifier)
                 // Home: what scrolls under the tab pill is what the pill blurs.
                 .then(LocalHazeState.current?.let { Modifier.hazeSource(it) } ?: Modifier)
-                .then(if (floatingToolbar) Modifier else Modifier.nestedScroll(pinClamp))
+                .nestedScroll(pinClamp)
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
@@ -455,7 +481,7 @@ fun OneUiScaffold(
                 bottom = bottomPad + 20.dp + with(density) { fillerPx.toDp() },
             ),
         ) {
-            if (expanded) item(key = "__header") {
+            if (expanded && !locked) item(key = "__header") {
                 Spacer(Modifier.fillMaxWidth().height(statusTop + headerHeight))
             }
             content()
@@ -643,8 +669,8 @@ private fun ExpandingTitle(title: String, subtitle: String?, hasBack: Boolean, w
 
 /**
  * Samsung's page title (recorded from Settings, One UI 8.5): the big title stays centred and full size, drifting up a
- * little and fading out over the first ~45% of the fold; a separate small title fades in beside the back arrow over the
- * last ~40%, on the button row just above the first card. Nothing slides sideways or resizes.
+ * little and fading out over the first ~45% of the fold; a separate small title fades in beside the back arrow from
+ * just after that (50–85%), on the button row just above the first card. Nothing slides sideways or resizes.
  */
 @Composable
 private fun FadingTitles(
@@ -655,7 +681,8 @@ private fun FadingTitles(
     val density = LocalDensity.current
     val subtitleGapPx = with(density) { 18.dp.toPx() }
     val bigAlpha = { (1f - t() / 0.45f).coerceIn(0f, 1f) }
-    val smallAlpha = { ((t() - 0.6f) / 0.4f).coerceIn(0f, 1f) }
+    // Starts right after the big one is gone (a short dark moment, not a long one) and is fully in before the end.
+    val smallAlpha = { ((t() - 0.5f) / 0.35f).coerceIn(0f, 1f) }
     var titleH by remember { mutableIntStateOf(0) }
     val lift = { if (subtitle != null) subtitleGapPx else 0f }
     // Each fades on its own layer (a shared fading layer would clip them to its own small bounds).
@@ -818,7 +845,11 @@ fun LazyListScope.sectionLabel(text: String, key: Any = "label-$text", trailing:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = OneUi.colors.textSecondary, modifier = Modifier.weight(1f))
-            trailing?.invoke()
+            // A trailing button (Select all) is taller than the label; it overhangs instead of pushing the card away,
+            // so every label sits the same distance from its card.
+            if (trailing != null) Box(Modifier.height(18.dp), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.wrapContentHeight(unbounded = true)) { trailing() }
+            }
         }
     }
 
@@ -880,6 +911,8 @@ fun ListRow(
     leadingGap: Boolean = true,
     /** Settings' press: the row's icon and text shrink slightly while the highlight fills the row. */
     shrinkOnPress: Boolean = true,
+    /** [leading] is a cover or thumbnail: the row's top and bottom gaps match its left one, so it sits evenly inset. */
+    leadingMedia: Boolean = false,
 ) {
     val c = OneUi.colors
     val source = remember { MutableInteractionSource() }
@@ -896,7 +929,7 @@ fun ListRow(
                 else if (onClick != null) Modifier.clickable(source, LocalIndication.current, enabled = enabled, onClick = onClick) else Modifier,
             )
             .heightIn(min = 56.dp - RowHighlightInset * 2)
-            .padding(horizontal = RowPadding - RowHighlightInset, vertical = 15.dp - RowHighlightInset)
+            .padding(horizontal = RowPadding - RowHighlightInset, vertical = (if (leadingMedia) RowPadding else 15.dp) - RowHighlightInset)
             // After clickable, so only the content scales and the press highlight keeps the row's full size.
             .graphicsLayer { alpha = if (dimmed || !enabled) 0.45f else 1f; scaleX = scale; scaleY = scale },
         verticalAlignment = Alignment.CenterVertically,
@@ -1106,9 +1139,10 @@ fun RoundCheck(
 }
 
 @Composable
-fun RadioDot(selected: Boolean) {
+fun RadioDot(selected: Boolean, tinted: Boolean = false) {
     val c = OneUi.colors
-    val ring by animateColorAsState(if (selected) c.accent else c.textSecondary.copy(alpha = 0.7f), tween(180), label = "radioRing")
+    // tinted: the ring keeps the accent when not selected too (the Color palette popup shows every choice's colour).
+    val ring by animateColorAsState(if (selected || tinted) c.accent else c.textSecondary.copy(alpha = 0.7f), tween(180), label = "radioRing")
     Box(
         Modifier.size(20.dp).border(if (selected) 1.6.dp else 1.3.dp, ring, CircleShape),
         contentAlignment = Alignment.Center,
@@ -1156,9 +1190,10 @@ fun PillButton(
 
 /** Small rounded chip, like Samsung's date / filter pills. */
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) {
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp, popup: Boolean = false) {
     val c = OneUi.colors
-    val bg by animateColorAsState(if (selected) c.accent else c.tonal, tween(220), label = "chip")
+    // In popups the unselected grey is the search pill's (tonal looks purple on the frosted card).
+    val bg by animateColorAsState(if (selected) c.accent else if (popup) pillColor(c.isDark) else c.tonal, tween(220), label = "chip")
     Box(
         modifier
             .height(36.dp)
@@ -1172,12 +1207,46 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     }
 }
 
+/**
+ * A choice between a few options that changes nothing else on the page: File converter's resolution buttons, in a row
+ * that scrolls sideways if it runs out of room. (Tabs are kept for choices that switch what's shown under them.)
+ */
+@Composable
+fun ChoiceChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, popup: Boolean = false) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { i, o -> Chip(o, i == selected, { onSelect(i) }, popup = popup) }
+    }
+}
+
+/**
+ * The ✕ beside a chosen file (File converter's): removes it from the list. Holding it says what it does.
+ * The one remove button for lists of picked files across the tools.
+ */
+@Composable
+fun RemoveButton(description: String, onClick: () -> Unit) {
+    var label by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    Box(
+        Modifier.size(36.dp).clip(CircleShape).combinedClickable(onClick = onClick, hapticFeedbackEnabled = false, onLongClick = {
+            view.sharpTick(); label = true
+        }),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (label) IconLabel(description) { label = false }
+        Icon(OneUiIcons.Close, description, tint = OneUi.colors.textSecondary, modifier = Modifier.size(20.dp))
+    }
+}
+
 @Composable
 fun ToolbarIcon(icon: ImageVector, description: String, onClick: () -> Unit) = ToolbarIcon(icon, description, 24.dp, onClick)
 
 /** [ToolbarIcon] with the glyph drawn at [iconSize] (About's slightly smaller ⓘ). */
 @Composable
-fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, onClick: () -> Unit) {
+fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, onClick: () -> Unit) = ToolbarIcon(icon, description, iconSize, true, onClick)
+
+/** [ToolbarIcon] that greys out (and ignores taps) while [enabled] is false, like Gallery's undo / redo. */
+@Composable
+fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, enabled: Boolean, onClick: () -> Unit) {
     val slot = LocalToolbarSlot.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var label by remember { mutableStateOf(false) }
@@ -1185,7 +1254,7 @@ fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, onClick: (
     Box(
         Modifier.size(width = slot, height = 48.dp).chipShadow(LocalToolbarChip.current, centredCircle(23.dp), OneUi.colors.isDark)
             .toolbarChip(LocalToolbarChip.current, chipColor(OneUi.colors.isDark), 23.dp)
-            .combinedClickable(source, indication = null, onClick = onClick, hapticFeedbackEnabled = false, onLongClick = {
+            .combinedClickable(source, indication = null, onClick = { if (enabled) onClick() }, hapticFeedbackEnabled = false, onLongClick = {
                 view.sharpTick(); label = true
             }),
         contentAlignment = Alignment.Center,
@@ -1197,7 +1266,7 @@ fun ToolbarIcon(icon: ImageVector, description: String, iconSize: Dp, onClick: (
             Modifier.requiredSize(if (slot < 48.dp) 48.dp else 46.dp).clip(CircleShape).indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, description, tint = OneUi.colors.text, modifier = Modifier.size(iconSize))
+            Icon(icon, description, tint = OneUi.colors.text.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(iconSize))
         }
     }
 }
@@ -1400,7 +1469,9 @@ fun OneUiSlider(
                 val m = morph.value
                 val trackH = (SliderIdleTrack.toPx() + (SliderHeldTrack - SliderIdleTrack).toPx() * m)
                 val half = SliderThumb.toPx() / 2f
-                val cx = half + (size.width - 2 * half) * fraction
+                // At rest the thumb sits inside the track's ends; while held it's hidden and the fill runs from the very
+                // start to the very end, so 0 and the maximum look empty and full.
+                val cx = lerpF(half + (size.width - 2 * half) * fraction, size.width * fraction, m)
                 drawSeekTrack(trackH, c.sliderTrack, c.accent, 0f, cx)
                 drawSeekThumb(cx, 1f - m, if (c.isDark) c.background else Color.White, c.accent)
             },
@@ -1411,18 +1482,18 @@ fun OneUiSlider(
 @Composable
 fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, popup: Boolean = false) {
     val c = OneUi.colors
-    // In popups the track takes the Home search bar's grey (the tonal fill looks purple on the popup's grey).
+    // The track is the option chips' grey (Compressor's High / Balanced / Small); the selected tab takes the lighter
+    // grey those chips show while held (the press highlight). No outline. In popups the track takes the search pill's grey (tonal looks purple there).
     BoxWithConstraints(
         modifier.fillMaxWidth().height(42.dp).clip(CircleShape)
-            .then(if (popup) Modifier.background(popupFieldFill(c.isDark)).border(0.6.dp, pillEdge(c.isDark), CircleShape) else Modifier.background(c.tonal))
+            .background(if (popup) pillColor(c.isDark) else c.tonal)
             .padding(3.dp),
     ) {
         val segment = maxWidth / options.size
         val x by androidx.compose.animation.core.animateDpAsState(segment * selected, tween(320, easing = OneUiEasing), label = "segment")
         Box(
             Modifier.offset(x = x).width(segment).fillMaxHeight()
-                .shadow(if (c.isDark) 0.dp else 1.dp, CircleShape)
-                .background(if (c.isDark) Color(0xFF49494B) else Color.White, CircleShape),
+                .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0x14000000), CircleShape),
         )
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
@@ -1437,7 +1508,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        label, fontSize = 14.5.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                        label, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold,
                         color = if (sel) c.text else c.textSecondary, modifier = Modifier.graphicsLayer { alpha = dim },
                     )
                 }
@@ -1457,6 +1528,8 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     /** An optional second choice, shown as a matching tonal button beside the main one. */
     secondary: Pair<String, () -> Unit>? = null,
+    /** More choices under [secondary], stacked the same way (Compressor's photos / video / audio). */
+    more: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val c = OneUi.colors
     Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1466,11 +1539,11 @@ fun EmptyState(
         }
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(top = 20.dp), textAlign = TextAlign.Center)
         Text(summary, fontSize = 15.sp, color = c.textSecondary, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (secondary == null) PillButton(action, onClick = onAction)
-        // The width they have in portrait (250 dp), also in landscape instead of stretching across the screen.
-        else Column(Modifier.widthIn(max = 250.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Every start page's buttons are the same width as Print's (250 dp), one button or two, also in landscape.
+        Column(Modifier.widthIn(max = 250.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(action, onClick = onAction, modifier = Modifier.fillMaxWidth())
-            PillButton(secondary.first, onClick = secondary.second, tonal = true, modifier = Modifier.fillMaxWidth())
+            if (secondary != null) PillButton(secondary.first, onClick = secondary.second, tonal = true, modifier = Modifier.fillMaxWidth())
+            more.forEach { (label, go) -> PillButton(label, onClick = go, tonal = true, modifier = Modifier.fillMaxWidth()) }
         }
     }
 }
@@ -1572,7 +1645,7 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
             }
             // A long menu that scrolls fades at its top and bottom, like the popups' lists (the card itself doesn't).
             val menuScroll = androidx.compose.foundation.rememberScrollState()
-            Box(Modifier.background(if (snap != null) c.popup.copy(alpha = if (c.isDark) 0.74f else 0.8f) else c.popup)) {
+            Box(Modifier.background(if (snap != null) c.popup.copy(alpha = MenuAlpha(c.isDark)) else c.popup)) {
             Column(
                 Modifier
                     .heightIn(max = maxH)
@@ -1667,7 +1740,8 @@ fun OneUiRangeSlider(
                 val trackH = SliderIdleTrack.toPx() + (SliderHeldTrack - SliderIdleTrack).toPx() * m
                 val half = SliderThumb.toPx() / 2f
                 val x = { f: Float -> half + (size.width - 2 * half) * f }
-                drawSeekTrack(trackH, c.sliderTrack, c.accent, x(start), x(end))
+                // A held thumb hides; its end of the fill then runs to the very edge (as in the single slider).
+                drawSeekTrack(trackH, c.sliderTrack, c.accent, lerpF(x(start), size.width * start, 1f - t0.value), lerpF(x(end), size.width * end, 1f - t1.value))
                 if (marker != null) {
                     val mw = 2.dp.toPx()
                     drawRoundRect(
@@ -2230,15 +2304,29 @@ fun ColumnScope.ToolSplit(topWeight: Float, top: @Composable (Modifier) -> Unit,
  * a usable size instead of shrinking to a strip above the card.
  */
 @Composable
-fun ColumnScope.EditorSplit(picture: @Composable (Modifier) -> Unit, controls: @Composable ColumnScope.() -> Unit) {
+fun ColumnScope.EditorSplit(
+    picture: @Composable (Modifier) -> Unit,
+    /** The page's main action (the blue button), fixed under the controls card like the other tools' bottom bars. */
+    bottomBar: (@Composable () -> Unit)? = null,
+    controls: @Composable ColumnScope.() -> Unit,
+) {
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val bar = @Composable {
+        if (bottomBar != null) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.widthIn(max = 480.dp)) { bottomBar() }
+        }
+    }
     if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
         picture(Modifier.weight(1f).fillMaxHeight())
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()), content = controls)
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()), content = controls)
+            }
+            bar()
         }
     } else {
         picture(Modifier.weight(1f).fillMaxWidth())
         controls()
+        bar()
     }
 }
