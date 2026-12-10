@@ -75,7 +75,7 @@ private fun OneUiColors.withPalette(style: GlowStyle): OneUiColors {
     fun c(v: Long) = Color(v)
     // accent, text on it, tinted container
     val (a, on, box) = when (style) {
-        GlowStyle.Midnight -> return this
+        GlowStyle.Midnight, GlowStyle.Amoled -> return this
         GlowStyle.Amethyst -> if (isDark) Triple(c(0xFF8B5CF6), Color.White, c(0xFF2A1E4A)) else Triple(c(0xFF7448E0), Color.White, c(0xFFEDE5FF))
         GlowStyle.Lagoon -> if (isDark) Triple(c(0xFF1FB5AD), Color.White, c(0xFF0F3533)) else Triple(c(0xFF0C8F88), Color.White, c(0xFFD9F3F1))
         GlowStyle.Moss -> if (isDark) Triple(c(0xFF3DBE68), Color.White, c(0xFF143521)) else Triple(c(0xFF1F9A4C), Color.White, c(0xFFDDF3E3))

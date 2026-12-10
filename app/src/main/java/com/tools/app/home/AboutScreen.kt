@@ -71,6 +71,18 @@ private fun libraries() = listOf(
     Credit("jmdict-simplified", t(R.string.about_jmdict_as_json), "https://github.com/scriptin/jmdict-simplified"),
     Credit("Kuromoji", t(R.string.about_japanese_word_splitting_ipadic), "https://github.com/atilika/kuromoji"),
     Credit("ML Kit", t(R.string.about_japanese_text_recognition_and_translat), "https://developers.google.com/ml-kit"),
+    Credit("youtubedl-android", t(R.string.about_ytdl_android_role), "https://github.com/JunkFood02/youtubedl-android"),
+    Credit("PdfBox-Android (Apache PDFBox)", t(R.string.about_pdfbox_role), "https://github.com/TomRoush/PdfBox-Android"),
+    Credit("jsoup", t(R.string.about_jsoup_role), "https://jsoup.org"),
+    Credit("JavaMail for Android", t(R.string.about_javamail_role), "https://javaee.github.io/javamail/Android"),
+    Credit("apksig", t(R.string.about_apksig_role), "https://android.googlesource.com/platform/tools/apksig"),
+    Credit("AndroidX Media3", t(R.string.about_media3_role), "https://github.com/androidx/media"),
+    Credit("Coil", t(R.string.about_coil_role), "https://github.com/coil-kt/coil"),
+    Credit("OkHttp", t(R.string.about_okhttp_role), "https://github.com/square/okhttp"),
+    Credit("Haze", t(R.string.about_haze_role), "https://github.com/chrisbanes/haze"),
+    Credit("Jetpack Compose & Material 3", t(R.string.about_compose_role), "https://developer.android.com/jetpack/compose"),
+    Credit("AndroidX", t(R.string.about_androidx_role), "https://github.com/androidx/androidx"),
+    Credit("Kotlin coroutines", t(R.string.about_coroutines_role), "https://github.com/Kotlin/kotlinx.coroutines"),
 )
 
 @Composable

@@ -81,6 +81,8 @@ enum class GlowStyle(@androidx.annotation.StringRes val label: Int, vararg val p
     Rosewood(com.tools.app.R.string.glow_rosewood, wash(0xFF4A1D33, 0xFFF5C9D8, 0.45f)),
     /** No colour, just a lighter grey at the top. */
     Graphite(com.tools.app.R.string.glow_graphite, wash(0xFF2C2C30, 0xFFD9D9DE)),
+    /** No glow: a pure black Home page in dark mode, with Midnight's blue and icon. */
+    Amoled(com.tools.app.R.string.glow_amoled, wash(0xFF000000, 0xFFFFFFFF, 0f)),
     ;
 
     /** The colour shown on the picker's swatch. */
