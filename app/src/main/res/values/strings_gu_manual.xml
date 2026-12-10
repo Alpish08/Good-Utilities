@@ -217,4 +217,81 @@
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
     </plurals>
+    <string name="home_batch_rename">Batch rename</string>
+    <string name="home_batch_rename_summary">Add text to many file names at once, or number them</string>
+    <string name="rename_access_title">Renaming needs All files access</string>
+    <string name="rename_empty_title">Rename many files at once</string>
+    <string name="rename_empty_summary">Add the same text before or after their names, number them in order, or find and replace. They stay in their folders.</string>
+    <string name="rename_choose_files">Choose files</string>
+    <string name="rename_add_files">Add files</string>
+    <string name="rename_sort_by_name">Sort by name</string>
+    <string name="rename_sort_by_date">Sort by date</string>
+    <string name="rename_reverse_order">Reverse order</string>
+    <string name="rename_clear_list">Clear list</string>
+    <string name="rename_mode_add">Add text</string>
+    <string name="rename_mode_number">Number</string>
+    <string name="rename_mode_replace">Replace</string>
+    <string name="rename_before">Before</string>
+    <string name="rename_after">After</string>
+    <string name="rename_pattern_hint">New name, e.g. Episode #</string>
+    <string name="rename_start_at">Start at</string>
+    <string name="rename_leading_zeros">01, 02…</string>
+    <string name="rename_find">Find</string>
+    <string name="rename_replace_with">Replace with</string>
+    <string name="rename_add_note">Extensions stay as they are.</string>
+    <string name="rename_number_note">%s becomes 1, 2, 3… in the list\'s order.</string>
+    <string name="rename_replace_note">Any case matches. Extensions stay as they are.</string>
+    <string name="rename_undo">Undo</string>
+    <string name="rename_rename">Rename</string>
+    <string name="rename_some_failed">Renamed %1$d of %2$d files</string>
+    <string name="rename_problem_empty">The name can\'t be empty</string>
+    <string name="rename_problem_bad_char">Has a symbol file names can\'t use, like / : * or ?</string>
+    <string name="rename_problem_clash">Another file in the list gets this name</string>
+    <string name="rename_problem_exists">A file with this name is already in the folder</string>
+    <plurals name="rename_couldnt_find">
+        <item quantity="one">Couldn\'t find %d file on your phone\'s storage</item>
+        <item quantity="other">Couldn\'t find %d files on your phone\'s storage</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%d name can\'t be used: fix it or remove the file</item>
+        <item quantity="other">%d names can\'t be used: fix them or remove the files</item>
+    </plurals>
+    <plurals name="rename_rename_n">
+        <item quantity="one">Rename %d file</item>
+        <item quantity="other">Rename %d files</item>
+    </plurals>
+    <plurals name="rename_renamed">
+        <item quantity="one">Renamed %d file</item>
+        <item quantity="other">Renamed %d files</item>
+    </plurals>
+    <plurals name="rename_restored">
+        <item quantity="one">Put back %d original name</item>
+        <item quantity="other">Put back %d original names</item>
+    </plurals>
+    <plurals name="rename_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="home_app_cloner">App cloner</string>
+    <string name="home_app_cloner_summary">Install a second copy of an app from its APK</string>
+    <string name="clone_empty_title">Run two copies of an app</string>
+    <string name="clone_empty_summary">Pick an APK. Good Utilities gives it a new package name, so it installs beside the app you already have, with its own data.</string>
+    <string name="clone_choose_apk">Choose APK</string>
+    <string name="clone_choose_another">Choose another APK</string>
+    <string name="clone_not_an_apk">That isn\'t an APK Good Utilities can read. Split bundles (.apks, .xapk) need merging in APK extractor first.</string>
+    <string name="clone_unsupported_abi">This device can\'t run its code (%s only), so the copy wouldn\'t open.</string>
+    <string name="clone_the_copy">The copy</string>
+    <string name="clone_app_name">App name</string>
+    <string name="clone_package_name">Package name</string>
+    <string name="clone_package_invalid">Use letters, numbers and dots, like com.example.app</string>
+    <string name="clone_package_same">Must be different from the original\'s, or it would replace it</string>
+    <string name="clone_package_installed">Already installed: installing again updates that copy and keeps its data.</string>
+    <string name="clone_how_it_works">The copy keeps its own data and is signed by Good Utilities, so the original\'s updates don\'t reach it. A few apps check their own name or signature and may not open as a copy.</string>
+    <string name="clone_raises_target">This app was made for Android 5 or older, which this Android won\'t install, so the copy is marked for Android 6. It may ask for permissions when it opens.</string>
+    <string name="clone_renaming">Renaming…</string>
+    <string name="clone_saved">Saved to Good Utilities/APKs as %s</string>
+    <string name="clone_open">Open</string>
+    <string name="clone_reinstall">Install again</string>
+    <string name="clone_clone_and_install">Clone and install</string>
+    <string name="clone_failed">Couldn\'t clone it: %s</string>
 </resources>

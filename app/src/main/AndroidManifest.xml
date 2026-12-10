@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- App cloner: hands the renamed copy to Android's installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Saves everything to Internal Storage/Good Utilities (the user allows this in Settings). -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
@@ -241,6 +243,22 @@
             android:exported="true"
             android:label="@string/print">
             <intent-filter android:label="@string/print">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Share PDFs / photos → PDF editor (photos become pages of a new PDF) (same activity, routed by component name) -->
+        <activity-alias
+            android:name=".PdfEditorShare"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/home_pdf_editor"
+            android:icon="@mipmap/ic_launcher">
+            <intent-filter android:label="@string/home_pdf_editor">
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />

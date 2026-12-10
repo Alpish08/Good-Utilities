@@ -664,7 +664,7 @@ private fun ContinuousPages(
 private fun SinglePages(
     doc: PdfDoc, where: Where, night: Boolean, search: SearchState, jump: Jump?,
     topPad: androidx.compose.ui.unit.Dp, bottomPad: androidx.compose.ui.unit.Dp,
-    /** The top / bottom bars are showing: the page centres between them; hidden, it eases to the screen's centre. */
+    /** The top / bottom bars are showing: a page zoomed in past the room between them keeps its edges off them. */
     barsShown: Boolean,
     onScrolling: (Boolean) -> Unit, onTap: () -> Unit,
 ) {
@@ -680,9 +680,10 @@ private fun SinglePages(
         pager, Modifier.fillMaxSize(),
         pageSpacing = 12.dp, beyondViewportPageCount = 1, userScrollEnabled = !zoomed,
     ) { i ->
-        // The whole screen, so a zoomed page is drawn (and sharpened) behind the bars too; it's sized to fit between them.
+        // The whole screen, so a zoomed page is drawn (and sharpened) behind the bars too. It's sized to the whole screen
+        // as well (in landscape a page fills the height; the bars lie over its edges while they show).
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val availH = (maxHeight - topPad - bottomPad).coerceAtLeast(1.dp)
+            val availH = maxHeight
             val ar = doc.pageW(i) / doc.pageH(i)
             val fitWidth = maxWidth / availH < ar
             val w = if (fitWidth) maxWidth else availH * ar
@@ -705,15 +706,26 @@ private fun SinglePages(
                 return if (scaled <= box) (box - scaled) / 2f - start * z
                 else t.coerceIn(box - (start + len) * z, -start * z)
             }
-            /** Vertically: while it fits, centred in the room between the bars (the whole screen once they hide). */
+            /**
+             * Vertically: centred on the whole screen whether or not the bars show (they lie over it). Zoomed in past the
+             * room between the bars: kept on screen and over that room; taller than the screen: its edges stop at the bars.
+             */
             fun clampY(t: Float, z: Float): Float {
                 val k = shift.value
                 val areaTop = k * topPx
                 val areaH = bh - k * (topPx + botPx)
                 val scaled = hPx * z
-                return if (scaled <= areaH) areaTop + (areaH - scaled) / 2f - py0 * z
-                // Edges stop at the bars; this range is never empty once the page overflows the area.
-                else t.coerceIn(areaTop + areaH - (py0 + hPx) * z, areaTop - py0 * z)
+                val top = t + py0 * z // the page's top edge on screen
+                val newTop = when {
+                    scaled <= bh && (z <= 1.001f || scaled <= areaH) -> (bh - scaled) / 2f
+                    scaled <= bh -> {
+                        val lo = max(0f, areaTop + areaH - scaled)
+                        val hi = min(areaTop, bh - scaled)
+                        top.coerceIn(min(lo, hi), max(lo, hi))
+                    }
+                    else -> top.coerceIn(areaTop + areaH - scaled, areaTop)
+                }
+                return newTop - py0 * z
             }
             var ty by remember(i) { mutableFloatStateOf(clampY(0f, 1f)) }
             fun set(z: Float, tx: Float, tyNew: Float) {

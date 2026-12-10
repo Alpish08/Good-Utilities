@@ -141,6 +141,8 @@ object PdfSession {
     var signature by mutableStateOf<List<List<Offset>>?>(null)
     var signatureAspect by mutableStateOf(2f)
     val export = MutableStateFlow<ExportState>(ExportState.Idle)
+    /** Photos shared to "PDF editor", waiting for the Add images popup. */
+    var sharedImages by mutableStateOf<List<Uri>?>(null)
     private var exportJob: Job? = null
 
     private fun dir(ctx: Context) = File(ctx.cacheDir, "pdfedit").apply { mkdirs() }

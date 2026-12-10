@@ -1503,10 +1503,13 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
             val window = view.context.findActivityWindow()
             if (window == null || view.width == 0 || android.os.Build.VERSION.SDK_INT < 31) { backdrop = null; open = true; return@ToolbarIcon }
             val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-            android.view.PixelCopy.request(window, bmp, { r ->
-                backdrop = if (r == android.view.PixelCopy.SUCCESS) bmp.asImageBitmap() else null
-                open = true
-            }, android.os.Handler(android.os.Looper.getMainLooper()))
+            // No surface yet (the window is still starting): open without the frosted backdrop.
+            try {
+                android.view.PixelCopy.request(window, bmp, { r ->
+                    backdrop = if (r == android.view.PixelCopy.SUCCESS) bmp.asImageBitmap() else null
+                    open = true
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            } catch (e: IllegalArgumentException) { backdrop = null; open = true }
         }
     }
     if (!open) return
@@ -1724,11 +1727,19 @@ fun OneUiDialog(
         val window = pageView.context.findActivityWindow()
         if (window != null && pageView.width > 0 && android.os.Build.VERSION.SDK_INT >= 31) {
             val bmp = android.graphics.Bitmap.createBitmap(pageView.width, pageView.height, android.graphics.Bitmap.Config.ARGB_8888)
-            android.view.PixelCopy.request(window, bmp, { r ->
-                if (r == android.view.PixelCopy.SUCCESS) snap = bmp.asImageBitmap()
-                ready = true
-            }, android.os.Handler(android.os.Looper.getMainLooper()))
-            kotlinx.coroutines.delay(200)
+            // A popup shown as the app starts (a share opening one straight away) can come before the window has a
+            // surface; PixelCopy throws then. Give it a moment, and open on the plain grey if there's still none.
+            for (attempt in 0 until 10) {
+                val asked = try {
+                    android.view.PixelCopy.request(window, bmp, { r ->
+                        if (r == android.view.PixelCopy.SUCCESS) snap = bmp.asImageBitmap()
+                        ready = true
+                    }, android.os.Handler(android.os.Looper.getMainLooper()))
+                    true
+                } catch (e: IllegalArgumentException) { false }
+                if (asked) { kotlinx.coroutines.delay(200); break }
+                kotlinx.coroutines.delay(50)
+            }
         }
         ready = true
     }

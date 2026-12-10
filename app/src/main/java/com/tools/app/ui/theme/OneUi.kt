@@ -95,6 +95,7 @@ object IconColors {
     val Blue = SamsungBlue
     val Purple = Color(0xFF7B5CF5)
     val Pink = Color(0xFFEC4F86)
+    val Yellow = Color(0xFFF2A922)
     val Gray = Color(0xFF8A8A90)
 }
 

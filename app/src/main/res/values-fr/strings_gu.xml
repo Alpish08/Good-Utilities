@@ -1335,6 +1335,59 @@
     <string name="scan_feeder_empty">Le chargeur de documents est vide.</string>
     <string name="scan_failed" formatted="false">Numérisation impossible : %s</string>
     <string name="scan_couldn_t_save" formatted="false">Enregistrement impossible : %s</string>
+    <string name="home_batch_rename">Renommage par lot</string>
+    <string name="home_batch_rename_summary">Ajoutez du texte aux noms de nombreux fichiers, ou numérotez-les</string>
+    <string name="rename_access_title">Le renommage nécessite l\'accès à tous les fichiers</string>
+    <string name="rename_empty_title">Renommez de nombreux fichiers à la fois</string>
+    <string name="rename_empty_summary">Ajoutez le même texte avant ou après leur nom, numérotez-les dans l\'ordre, ou cherchez et remplacez. Ils restent dans leurs dossiers.</string>
+    <string name="rename_choose_files">Choisir des fichiers</string>
+    <string name="rename_add_files">Ajouter des fichiers</string>
+    <string name="rename_sort_by_name">Trier par nom</string>
+    <string name="rename_sort_by_date">Trier par date</string>
+    <string name="rename_reverse_order">Inverser l\'ordre</string>
+    <string name="rename_clear_list">Vider la liste</string>
+    <string name="rename_mode_add">Ajouter</string>
+    <string name="rename_mode_number">Numéroter</string>
+    <string name="rename_mode_replace">Remplacer</string>
+    <string name="rename_before">Avant</string>
+    <string name="rename_after">Après</string>
+    <string name="rename_pattern_hint">Nouveau nom, ex. Épisode #</string>
+    <string name="rename_start_at">Commencer à</string>
+    <string name="rename_leading_zeros">01, 02…</string>
+    <string name="rename_find">Rechercher</string>
+    <string name="rename_replace_with">Remplacer par</string>
+    <string name="rename_add_note">Les extensions ne changent pas.</string>
+    <string name="rename_number_note" formatted="false">%s devient 1, 2, 3… dans l\'ordre de la liste.</string>
+    <string name="rename_replace_note">Majuscules et minuscules confondues. Les extensions ne changent pas.</string>
+    <string name="rename_undo">Annuler</string>
+    <string name="rename_rename">Renommer</string>
+    <string name="rename_some_failed">%1$d fichiers renommés sur %2$d</string>
+    <string name="rename_problem_empty">Le nom ne peut pas être vide</string>
+    <string name="rename_problem_bad_char">Contient un symbole interdit dans les noms de fichier, comme / : * ou ?</string>
+    <string name="rename_problem_clash">Un autre fichier de la liste reçoit ce nom</string>
+    <string name="rename_problem_exists">Un fichier portant ce nom existe déjà dans le dossier</string>
+    <string name="home_app_cloner">Cloneur d\'apps</string>
+    <string name="home_app_cloner_summary">Installez une deuxième copie d\'une app depuis son APK</string>
+    <string name="clone_empty_title">Utilisez deux copies d\'une app</string>
+    <string name="clone_empty_summary">Choisissez un APK. Good Utilities lui donne un nouveau nom de paquet pour qu\'il s\'installe à côté de l\'app que vous avez déjà, avec ses propres données.</string>
+    <string name="clone_choose_apk">Choisir un APK</string>
+    <string name="clone_choose_another">Choisir un autre APK</string>
+    <string name="clone_not_an_apk">Ce n\'est pas un APK que Good Utilities peut lire. Les paquets fractionnés (.apks, .xapk) doivent d\'abord être fusionnés dans l\'extracteur d\'APK.</string>
+    <string name="clone_unsupported_abi" formatted="false">Cet appareil ne peut pas exécuter son code (%s uniquement) : la copie ne s\'ouvrirait pas.</string>
+    <string name="clone_the_copy">La copie</string>
+    <string name="clone_app_name">Nom de l\'app</string>
+    <string name="clone_package_name">Nom du paquet</string>
+    <string name="clone_package_invalid">Utilisez des lettres, des chiffres et des points, comme com.example.app</string>
+    <string name="clone_package_same">Doit être différent de celui de l\'original, sinon il le remplacerait</string>
+    <string name="clone_package_installed">Déjà installée : réinstaller met à jour cette copie et garde ses données.</string>
+    <string name="clone_how_it_works">La copie garde ses propres données et est signée par Good Utilities : les mises à jour de l\'original ne l\'atteignent pas. Quelques apps vérifient leur nom ou leur signature et peuvent ne pas s\'ouvrir en copie.</string>
+    <string name="clone_raises_target">Cette app a été faite pour Android 5 ou plus ancien, que cette version d\'Android n\'installe plus : la copie est marquée pour Android 6. Elle peut demander des autorisations à l\'ouverture.</string>
+    <string name="clone_renaming">Renommage…</string>
+    <string name="clone_saved" formatted="false">Enregistré dans Good Utilities/APKs sous %s</string>
+    <string name="clone_open">Ouvrir</string>
+    <string name="clone_reinstall">Réinstaller</string>
+    <string name="clone_clone_and_install">Cloner et installer</string>
+    <string name="clone_failed" formatted="false">Clonage impossible : %s</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>
@@ -1399,5 +1452,35 @@
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
         <item quantity="many">%d pages</item>
+    </plurals>
+    <plurals name="rename_couldnt_find">
+        <item quantity="one">%d fichier introuvable dans le stockage du téléphone</item>
+        <item quantity="other">%d fichiers introuvables dans le stockage du téléphone</item>
+        <item quantity="many">%d fichiers introuvables dans le stockage du téléphone</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%d nom ne peut pas être utilisé : corrigez-le ou retirez le fichier</item>
+        <item quantity="other">%d noms ne peuvent pas être utilisés : corrigez-les ou retirez les fichiers</item>
+        <item quantity="many">%d noms ne peuvent pas être utilisés : corrigez-les ou retirez les fichiers</item>
+    </plurals>
+    <plurals name="rename_rename_n">
+        <item quantity="one">Renommer %d fichier</item>
+        <item quantity="other">Renommer %d fichiers</item>
+        <item quantity="many">Renommer %d fichiers</item>
+    </plurals>
+    <plurals name="rename_renamed">
+        <item quantity="one">%d fichier renommé</item>
+        <item quantity="other">%d fichiers renommés</item>
+        <item quantity="many">%d fichiers renommés</item>
+    </plurals>
+    <plurals name="rename_restored">
+        <item quantity="one">%d nom d\'origine rétabli</item>
+        <item quantity="other">%d noms d\'origine rétablis</item>
+        <item quantity="many">%d noms d\'origine rétablis</item>
+    </plurals>
+    <plurals name="rename_files">
+        <item quantity="one">%d fichier</item>
+        <item quantity="other">%d fichiers</item>
+        <item quantity="many">%d fichiers</item>
     </plurals>
 </resources>

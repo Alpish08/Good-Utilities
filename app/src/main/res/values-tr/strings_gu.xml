@@ -1335,6 +1335,59 @@
     <string name="scan_feeder_empty">Belge besleyici boş.</string>
     <string name="scan_failed" formatted="false">Taranamadı: %s</string>
     <string name="scan_couldn_t_save" formatted="false">Kaydedilemedi: %s</string>
+    <string name="home_batch_rename">Toplu yeniden adlandırma</string>
+    <string name="home_batch_rename_summary">Birçok dosya adına aynı anda metin ekleyin veya numaralandırın</string>
+    <string name="rename_access_title">Yeniden adlandırmak için Tüm dosyalara erişim gerekir</string>
+    <string name="rename_empty_title">Birçok dosyayı aynı anda yeniden adlandırın</string>
+    <string name="rename_empty_summary">Adlarının önüne veya sonuna aynı metni ekleyin, sırayla numaralandırın ya da bul ve değiştir kullanın. Dosyalar klasörlerinde kalır.</string>
+    <string name="rename_choose_files">Dosya seç</string>
+    <string name="rename_add_files">Dosya ekle</string>
+    <string name="rename_sort_by_name">Ada göre sırala</string>
+    <string name="rename_sort_by_date">Tarihe göre sırala</string>
+    <string name="rename_reverse_order">Sırayı ters çevir</string>
+    <string name="rename_clear_list">Listeyi temizle</string>
+    <string name="rename_mode_add">Metin ekle</string>
+    <string name="rename_mode_number">Numara</string>
+    <string name="rename_mode_replace">Değiştir</string>
+    <string name="rename_before">Önce</string>
+    <string name="rename_after">Sonra</string>
+    <string name="rename_pattern_hint">Yeni ad, ör. Bölüm #</string>
+    <string name="rename_start_at">Başlangıç</string>
+    <string name="rename_leading_zeros">01, 02…</string>
+    <string name="rename_find">Bul</string>
+    <string name="rename_replace_with">Şununla değiştir</string>
+    <string name="rename_add_note">Uzantılar değişmez.</string>
+    <string name="rename_number_note" formatted="false">%s, listedeki sırayla 1, 2, 3… olur.</string>
+    <string name="rename_replace_note">Büyük/küçük harf fark etmez. Uzantılar değişmez.</string>
+    <string name="rename_undo">Geri al</string>
+    <string name="rename_rename">Yeniden adlandır</string>
+    <string name="rename_some_failed">%2$d dosyadan %1$d tanesi yeniden adlandırıldı</string>
+    <string name="rename_problem_empty">Ad boş olamaz</string>
+    <string name="rename_problem_bad_char">Dosya adlarında kullanılamayan bir simge içeriyor, ör. / : * veya ?</string>
+    <string name="rename_problem_clash">Listedeki başka bir dosya bu adı alıyor</string>
+    <string name="rename_problem_exists">Klasörde bu adda bir dosya zaten var</string>
+    <string name="home_app_cloner">Uygulama klonlayıcı</string>
+    <string name="home_app_cloner_summary">Bir uygulamanın APK\'sından ikinci bir kopyasını yükleyin</string>
+    <string name="clone_empty_title">Bir uygulamanın iki kopyasını çalıştırın</string>
+    <string name="clone_empty_summary">Bir APK seçin. Good Utilities ona yeni bir paket adı verir; böylece kendi verileriyle, zaten sahip olduğunuz uygulamanın yanına yüklenir.</string>
+    <string name="clone_choose_apk">APK seç</string>
+    <string name="clone_choose_another">Başka bir APK seç</string>
+    <string name="clone_not_an_apk">Bu, Good Utilities\'in okuyabileceği bir APK değil. Bölünmüş paketlerin (.apks, .xapk) önce APK çıkarıcıda birleştirilmesi gerekir.</string>
+    <string name="clone_unsupported_abi" formatted="false">Bu cihaz kodunu çalıştıramıyor (yalnızca %s), bu yüzden kopya açılmaz.</string>
+    <string name="clone_the_copy">Kopya</string>
+    <string name="clone_app_name">Uygulama adı</string>
+    <string name="clone_package_name">Paket adı</string>
+    <string name="clone_package_invalid">Harf, rakam ve nokta kullanın, ör. com.example.app</string>
+    <string name="clone_package_same">Orijinalinkinden farklı olmalı, yoksa onun yerine geçer</string>
+    <string name="clone_package_installed">Zaten yüklü: tekrar yüklemek bu kopyayı günceller ve verilerini korur.</string>
+    <string name="clone_how_it_works">Kopya kendi verilerini tutar ve Good Utilities tarafından imzalanır; bu yüzden orijinalin güncellemeleri ona ulaşmaz. Bazı uygulamalar kendi adlarını veya imzalarını denetler ve kopya olarak açılmayabilir.</string>
+    <string name="clone_raises_target">Bu uygulama, bu Android sürümünün artık yüklemediği Android 5 veya daha eskisi için yapılmış; bu yüzden kopya Android 6 için işaretlenir. Açılırken izin isteyebilir.</string>
+    <string name="clone_renaming">Yeniden adlandırılıyor…</string>
+    <string name="clone_saved" formatted="false">Good Utilities/APKs içine %s olarak kaydedildi</string>
+    <string name="clone_open">Aç</string>
+    <string name="clone_reinstall">Tekrar yükle</string>
+    <string name="clone_clone_and_install">Klonla ve yükle</string>
+    <string name="clone_failed" formatted="false">Klonlanamadı: %s</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>
@@ -1386,5 +1439,29 @@
     <plurals name="scan_pages">
         <item quantity="one">%d sayfa</item>
         <item quantity="other">%d sayfa</item>
+    </plurals>
+    <plurals name="rename_couldnt_find">
+        <item quantity="one">Telefon depolamasında %d dosya bulunamadı</item>
+        <item quantity="other">Telefon depolamasında %d dosya bulunamadı</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%d ad kullanılamıyor: düzeltin veya dosyayı kaldırın</item>
+        <item quantity="other">%d ad kullanılamıyor: düzeltin veya dosyaları kaldırın</item>
+    </plurals>
+    <plurals name="rename_rename_n">
+        <item quantity="one">%d dosyayı yeniden adlandır</item>
+        <item quantity="other">%d dosyayı yeniden adlandır</item>
+    </plurals>
+    <plurals name="rename_renamed">
+        <item quantity="one">%d dosya yeniden adlandırıldı</item>
+        <item quantity="other">%d dosya yeniden adlandırıldı</item>
+    </plurals>
+    <plurals name="rename_restored">
+        <item quantity="one">%d özgün ad geri getirildi</item>
+        <item quantity="other">%d özgün ad geri getirildi</item>
+    </plurals>
+    <plurals name="rename_files">
+        <item quantity="one">%d dosya</item>
+        <item quantity="other">%d dosya</item>
     </plurals>
 </resources>

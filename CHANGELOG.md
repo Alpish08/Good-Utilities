@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.9 — 2026-12-09
+- **Batch rename** (Files): rename many files at once. Add the same text before or after their names (e.g. "Muse - " in front of a whole album's .lrc lyrics), number them in order with # ("Frieren Episode #" → Episode 1, 2, 3…, optionally 01, 02…), or find and replace. Every new name is previewed above the old one, names that would clash or can't be used are flagged, extensions never change, and Undo puts the old names back.
+- **App cloner** (Device): install a second copy of an app from its APK, beside the one you already have and with its own data. It gets a new package name and app name and is re-signed with Good Utilities' key, then Android's installer opens. Old apps made for Android 5 or older are marked for Android 6 on Android 14+, and APKs whose code the device can't run (32-bit only on 64-bit-only phones) are flagged before cloning.
+- APK extractor: merged APKs of apps that support very old Android versions now sign correctly.
+- Share PDFs or photos to **PDF editor**: it's in the share sheet beside Print. Shared PDFs open in it; shared photos go through Add images, each becoming a page of a new PDF (pick several in Gallery to merge them).
+- Document reader, single page: the page is always centred on the whole screen and stays still as the bars show and hide (they lie over it), and in landscape it fills the screen's height (it stayed small, fitted between the bars).
+- Fixed a crash when a share opened a popup straight away while Good Utilities wasn't running.
+
 ## 4.8.1 — 2026-12-05
 - The top fade through the status bar starts a little lower: lists are fully gone over the status bar's top third (Home included).
 - Virtual cards: the page indicator is plain round dots, the current card's brighter, instead of a stretched capsule.

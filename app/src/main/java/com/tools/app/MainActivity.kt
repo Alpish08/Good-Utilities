@@ -39,7 +39,7 @@ import com.tools.app.music.MusicScreen
 import com.tools.app.music.MusicSettingsScreen
 import com.tools.app.ui.theme.OneUiTheme
 
-enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, Scan }
+enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, Scan, BatchRename, AppCloner }
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Back stack, e.g. "Home,Music". Kept as a string so it survives process recreation. */
@@ -174,6 +174,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         Route.Japanese -> com.tools.app.japanese.JapaneseReaderScreen(onBack = ::pop)
                         Route.Print -> com.tools.app.print.PrintScreen(onBack = ::pop)
                         Route.Scan -> com.tools.app.scan.ScanScreen(onBack = ::pop)
+                        Route.BatchRename -> com.tools.app.rename.BatchRenameScreen(onBack = ::pop)
+                        Route.AppCloner -> com.tools.app.clone.AppClonerScreen(onBack = ::pop)
                         Route.AudioMerge -> com.tools.app.audio.MergeScreen(onBack = ::pop)
                         Route.AudioTrim -> com.tools.app.audio.TrimScreen(onBack = ::pop)
                         Route.BackgroundRemover -> com.tools.app.cutout.BackgroundRemoverScreen(onBack = ::pop)
@@ -282,6 +284,22 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         if (intent?.getStringExtra("route") == "PdfEditor") { stack = "Home,PdfEditor"; return }
+        // "PDF editor" from the share sheet (an alias of this activity): open the shared PDFs / photos in it.
+        if (intent?.component?.className?.endsWith(".PdfEditorShare") == true) {
+            @Suppress("DEPRECATION")
+            val uris = buildList {
+                intent.data?.let(::add)
+                intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)?.let(::add)
+                intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM)?.let(::addAll)
+            }.distinct()
+            val (images, pdfs) = uris.partition { contentResolver.getType(it)?.startsWith("image/") == true }
+            val session = com.tools.app.pdf.PdfSession
+            // Shared PDFs replace what's open; shared photos alone start a new document of their own.
+            if (pdfs.isNotEmpty()) session.open(this, pdfs, false) else if (images.isNotEmpty()) session.close()
+            if (images.isNotEmpty()) session.sharedImages = images
+            stack = "Home,PdfEditor"
+            return
+        }
         // Print: from the document reader (route extra + data) or the "Print" share target (alias of this activity).
         val printShare = intent?.component?.className?.endsWith(".PrintShare") == true
         if (intent?.getStringExtra("route") == "Print" || printShare) {

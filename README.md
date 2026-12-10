@@ -40,6 +40,7 @@ Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
 - **Print**: prints straight to network printers over IPP (AirPrint / Mopria / IPP Everywhere) with a live preview, page picker, two-sided printing and toner levels. No system print screen involved.
 - **Scan**: scans from Wi‑Fi printers and scanners (eSCL / AirScan / Mopria, or WSD like Windows' Scan app) to PDF or JPEG, from the glass or the document feeder.
 - **Compressor**: shrink videos with the phone's hardware encoder (H.264 / HEVC), audio files (MP3 / AAC / Opus), and photos (smaller dimensions, a quality level, or a size limit for websites that reject large uploads).
+- **Batch rename**: rename many files at once: add the same text before or after their names, number them in order (`Episode #`), or find and replace, with a preview, clash checks and Undo.
 - **APK extractor**: save installed apps as APKs, merging split bundles into one installable file. Search apps from the bottom pill.
 
 **Images**
@@ -54,6 +55,7 @@ Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
 - **Private DNS**: switch the system DNS provider, with a Quick Settings tile.
 - **Charge limit**: custom battery protection and bypass charging (run straight from the charger), with a Quick Settings tile and Bypass on / off / toggle actions for Modes and Routines. **Auto bypass when hot** turns bypass on while plugged in once the battery reaches a chosen temperature and off again when it cools or you unplug, optionally skipping night charging (12 AM – 7:30 AM). **Turn off when unplugged** (on by default) switches bypass charging off when you unplug, so it can't be left on by accident.
 - **Battery info**: Samsung's own battery health and lifetime cycle count (⋮ › Update figures reads them through Shizuku when you ask, since Android doesn't let apps read them), plus temperature and charging speed.
+- **App cloner**: install a second copy of an app from its APK, beside the one you have, with its own data: it gets a new package and app name and is re-signed (e.g. an old Minecraft PE next to the latest Bedrock).
 
 **Miscellaneous**
 - **Card balance**: manage your expenses and track payments in exact cents. The balance and the entry row share one card: choose − or +, type an amount and an optional note, tap Log. The payment history shows the balance after each entry (expenses in red-orange, deposits in green); long-press to select several and delete them, with Undo. Several cards (one primary) with a quick switcher beside the balance, all kept on the phone.

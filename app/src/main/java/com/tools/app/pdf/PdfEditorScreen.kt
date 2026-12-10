@@ -192,6 +192,10 @@ fun PdfEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    // Photos shared to "PDF editor" go through the same Add images popup.
+    val shared = s.sharedImages
+    LaunchedEffect(shared) { if (shared != null) { pendingImages = shared; s.sharedImages = null } }
+
     pendingImages?.let { uris ->
         OneUiDialog(
             tp(R.plurals.pdf_add_images, uris.size), onDismiss = { pendingImages = null },

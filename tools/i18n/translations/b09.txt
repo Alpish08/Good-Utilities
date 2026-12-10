@@ -106,3 +106,68 @@ scan_failed | Numérisation impossible : %s | Taranamadı: %s
 scan_couldn_t_save | Enregistrement impossible : %s | Kaydedilemedi: %s
 scan_pages#one | %d page | %d sayfa
 scan_pages#other | %d pages | %d sayfa
+home_batch_rename | Renommage par lot | Toplu yeniden adlandırma
+home_batch_rename_summary | Ajoutez du texte aux noms de nombreux fichiers, ou numérotez-les | Birçok dosya adına aynı anda metin ekleyin veya numaralandırın
+rename_access_title | Le renommage nécessite l'accès à tous les fichiers | Yeniden adlandırmak için Tüm dosyalara erişim gerekir
+rename_empty_title | Renommez de nombreux fichiers à la fois | Birçok dosyayı aynı anda yeniden adlandırın
+rename_empty_summary | Ajoutez le même texte avant ou après leur nom, numérotez-les dans l'ordre, ou cherchez et remplacez. Ils restent dans leurs dossiers. | Adlarının önüne veya sonuna aynı metni ekleyin, sırayla numaralandırın ya da bul ve değiştir kullanın. Dosyalar klasörlerinde kalır.
+rename_choose_files | Choisir des fichiers | Dosya seç
+rename_add_files | Ajouter des fichiers | Dosya ekle
+rename_sort_by_name | Trier par nom | Ada göre sırala
+rename_sort_by_date | Trier par date | Tarihe göre sırala
+rename_reverse_order | Inverser l'ordre | Sırayı ters çevir
+rename_clear_list | Vider la liste | Listeyi temizle
+rename_mode_add | Ajouter | Metin ekle
+rename_mode_number | Numéroter | Numara
+rename_mode_replace | Remplacer | Değiştir
+rename_before | Avant | Önce
+rename_after | Après | Sonra
+rename_pattern_hint | Nouveau nom, ex. Épisode # | Yeni ad, ör. Bölüm #
+rename_start_at | Commencer à | Başlangıç
+rename_leading_zeros | 01, 02… | 01, 02…
+rename_find | Rechercher | Bul
+rename_replace_with | Remplacer par | Şununla değiştir
+rename_add_note | Les extensions ne changent pas. | Uzantılar değişmez.
+rename_number_note | %s devient 1, 2, 3… dans l'ordre de la liste. | %s, listedeki sırayla 1, 2, 3… olur.
+rename_replace_note | Majuscules et minuscules confondues. Les extensions ne changent pas. | Büyük/küçük harf fark etmez. Uzantılar değişmez.
+rename_undo | Annuler | Geri al
+rename_rename | Renommer | Yeniden adlandır
+rename_some_failed | %1$d fichiers renommés sur %2$d | %2$d dosyadan %1$d tanesi yeniden adlandırıldı
+rename_problem_empty | Le nom ne peut pas être vide | Ad boş olamaz
+rename_problem_bad_char | Contient un symbole interdit dans les noms de fichier, comme / : * ou ? | Dosya adlarında kullanılamayan bir simge içeriyor, ör. / : * veya ?
+rename_problem_clash | Un autre fichier de la liste reçoit ce nom | Listedeki başka bir dosya bu adı alıyor
+rename_problem_exists | Un fichier portant ce nom existe déjà dans le dossier | Klasörde bu adda bir dosya zaten var
+rename_couldnt_find#one | %d fichier introuvable dans le stockage du téléphone | Telefon depolamasında %d dosya bulunamadı
+rename_couldnt_find#other | %d fichiers introuvables dans le stockage du téléphone | Telefon depolamasında %d dosya bulunamadı
+rename_problems#one | %d nom ne peut pas être utilisé : corrigez-le ou retirez le fichier | %d ad kullanılamıyor: düzeltin veya dosyayı kaldırın
+rename_problems#other | %d noms ne peuvent pas être utilisés : corrigez-les ou retirez les fichiers | %d ad kullanılamıyor: düzeltin veya dosyaları kaldırın
+rename_rename_n#one | Renommer %d fichier | %d dosyayı yeniden adlandır
+rename_rename_n#other | Renommer %d fichiers | %d dosyayı yeniden adlandır
+rename_renamed#one | %d fichier renommé | %d dosya yeniden adlandırıldı
+rename_renamed#other | %d fichiers renommés | %d dosya yeniden adlandırıldı
+rename_restored#one | %d nom d'origine rétabli | %d özgün ad geri getirildi
+rename_restored#other | %d noms d'origine rétablis | %d özgün ad geri getirildi
+rename_files#one | %d fichier | %d dosya
+rename_files#other | %d fichiers | %d dosya
+home_app_cloner | Cloneur d'apps | Uygulama klonlayıcı
+home_app_cloner_summary | Installez une deuxième copie d'une app depuis son APK | Bir uygulamanın APK'sından ikinci bir kopyasını yükleyin
+clone_empty_title | Utilisez deux copies d'une app | Bir uygulamanın iki kopyasını çalıştırın
+clone_empty_summary | Choisissez un APK. Good Utilities lui donne un nouveau nom de paquet pour qu'il s'installe à côté de l'app que vous avez déjà, avec ses propres données. | Bir APK seçin. Good Utilities ona yeni bir paket adı verir; böylece kendi verileriyle, zaten sahip olduğunuz uygulamanın yanına yüklenir.
+clone_choose_apk | Choisir un APK | APK seç
+clone_choose_another | Choisir un autre APK | Başka bir APK seç
+clone_not_an_apk | Ce n'est pas un APK que Good Utilities peut lire. Les paquets fractionnés (.apks, .xapk) doivent d'abord être fusionnés dans l'extracteur d'APK. | Bu, Good Utilities'in okuyabileceği bir APK değil. Bölünmüş paketlerin (.apks, .xapk) önce APK çıkarıcıda birleştirilmesi gerekir.
+clone_unsupported_abi | Cet appareil ne peut pas exécuter son code (%s uniquement) : la copie ne s'ouvrirait pas. | Bu cihaz kodunu çalıştıramıyor (yalnızca %s), bu yüzden kopya açılmaz.
+clone_the_copy | La copie | Kopya
+clone_app_name | Nom de l'app | Uygulama adı
+clone_package_name | Nom du paquet | Paket adı
+clone_package_invalid | Utilisez des lettres, des chiffres et des points, comme com.example.app | Harf, rakam ve nokta kullanın, ör. com.example.app
+clone_package_same | Doit être différent de celui de l'original, sinon il le remplacerait | Orijinalinkinden farklı olmalı, yoksa onun yerine geçer
+clone_package_installed | Déjà installée : réinstaller met à jour cette copie et garde ses données. | Zaten yüklü: tekrar yüklemek bu kopyayı günceller ve verilerini korur.
+clone_how_it_works | La copie garde ses propres données et est signée par Good Utilities : les mises à jour de l'original ne l'atteignent pas. Quelques apps vérifient leur nom ou leur signature et peuvent ne pas s'ouvrir en copie. | Kopya kendi verilerini tutar ve Good Utilities tarafından imzalanır; bu yüzden orijinalin güncellemeleri ona ulaşmaz. Bazı uygulamalar kendi adlarını veya imzalarını denetler ve kopya olarak açılmayabilir.
+clone_raises_target | Cette app a été faite pour Android 5 ou plus ancien, que cette version d'Android n'installe plus : la copie est marquée pour Android 6. Elle peut demander des autorisations à l'ouverture. | Bu uygulama, bu Android sürümünün artık yüklemediği Android 5 veya daha eskisi için yapılmış; bu yüzden kopya Android 6 için işaretlenir. Açılırken izin isteyebilir.
+clone_renaming | Renommage… | Yeniden adlandırılıyor…
+clone_saved | Enregistré dans Good Utilities/APKs sous %s | Good Utilities/APKs içine %s olarak kaydedildi
+clone_open | Ouvrir | Aç
+clone_reinstall | Réinstaller | Tekrar yükle
+clone_clone_and_install | Cloner et installer | Klonla ve yükle
+clone_failed | Clonage impossible : %s | Klonlanamadı: %s

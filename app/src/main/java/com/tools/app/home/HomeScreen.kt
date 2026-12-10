@@ -138,6 +138,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
             Tool(Route.Converter, t(R.string.home_file_converter), t(R.string.home_images_documents_audio_and_video), Icons.Rounded.SwapHoriz, IconColors.Pink),
             Tool(Route.Print, t(R.string.home_print), t(R.string.home_print_pdfs_photos_and_documents), Icons.Rounded.Print, IconColors.Blue),
             Tool(Route.Scan, t(R.string.home_scan), t(R.string.home_scan_summary), Icons.Rounded.Scanner, IconColors.Teal),
+            Tool(Route.BatchRename, t(R.string.home_batch_rename), t(R.string.home_batch_rename_summary), Icons.Rounded.DriveFileRenameOutline, IconColors.Yellow),
             Tool(Route.Compressor, t(R.string.home_compressor), t(R.string.home_shrink_videos_audio_and_photos), Icons.Rounded.Compress, IconColors.Purple),
             Tool(Route.ApkExtractor, t(R.string.home_apk_extractor), t(R.string.home_save_apps_as_apk_merging_split_bundles), Icons.Rounded.Android, IconColors.Green),
         ),
@@ -169,6 +170,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                 battery?.let { b -> b.healthPercent?.let { t(R.string.home_health, (if (b.healthIsSamsung) "" else "≈ ") + "$it%") + (b.totalCycles?.let { c -> t(R.string.home_cycles, c) } ?: "") } } ?: t(R.string.home_health_temperature_and_charging_speed),
                 com.tools.app.ui.OneUiIcons.BatteryInfo, IconColors.Gray,
             ),
+            Tool(Route.AppCloner, t(R.string.home_app_cloner), t(R.string.home_app_cloner_summary), Icons.Rounded.ContentCopy, IconColors.Purple),
         ),
         t(R.string.home_miscellaneous) to listOf(
             Tool(

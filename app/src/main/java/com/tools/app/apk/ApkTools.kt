@@ -187,7 +187,7 @@ object ApkTools {
     private fun mergeParts(context: Context, parts: File, onStep: (String) -> Unit, name: () -> String) =
         mergeParts(context, parts, onStep) { _, _ -> name() }
 
-    private fun sanitizeManifest(module: ApkModule) {
+    internal fun sanitizeManifest(module: ApkModule) {
         val manifest = module.androidManifest ?: return
         val root = manifest.manifestElement ?: return
         val application = manifest.applicationElement
@@ -210,7 +210,7 @@ object ApkTools {
 
     // --- Signing
 
-    private fun signingKey(): Pair<PrivateKey, X509Certificate> {
+    internal fun signingKey(): Pair<PrivateKey, X509Certificate> {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (!ks.containsAlias(KEY_ALIAS)) {
             KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore").apply {
@@ -232,7 +232,7 @@ object ApkTools {
         return entry.privateKey to (entry.certificate as X509Certificate)
     }
 
-    private fun sign(input: File, output: File) {
+    internal fun sign(input: File, output: File) {
         val (key, cert) = signingKey()
         val signer = ApkSigner.SignerConfig.Builder("GoodTools", key, listOf(cert)).build()
         ApkSigner.Builder(listOf(signer))
@@ -241,6 +241,9 @@ object ApkTools {
             .setV1SigningEnabled(true)
             .setV2SigningEnabled(true)
             .setV3SigningEnabled(true)
+            // Old apps (minSdk below 18) would otherwise get a SHA-1 v1 signature, which the Keystore key (SHA-256
+            // only) can't make. Good Utilities itself needs Android 10, so every phone it installs to reads SHA-256.
+            .setMinSdkVersion(24)
             .build()
             .sign()
     }
