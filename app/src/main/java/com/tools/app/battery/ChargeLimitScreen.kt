@@ -118,12 +118,19 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
     val charging = battery.status == BatteryManager.BATTERY_STATUS_CHARGING
     val bypass = battery.plugged && !charging && abs(currentMa) < 150
 
-    OneUiScaffold(title = t(R.string.home_charge_limit), onBack = onBack, actions = { com.tools.app.ui.TipsMenu(listOf(
+    OneUiScaffold(title = t(R.string.home_charge_limit), onBack = onBack, actions = { com.tools.app.ui.OverflowMenu(listOfNotNull(if (android.os.Build.VERSION.SDK_INT >= 33) t(R.string.ui_add_to_quick_panel) to {
+        context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
+            android.content.ComponentName(context, BypassTileService::class.java),
+            t(R.string.charge_bypass_charging),
+            android.graphics.drawable.Icon.createWithResource(context, com.tools.app.R.drawable.ic_qs_bypass),
+            context.mainExecutor,
+        ) { }
+    } else null, com.tools.app.ui.tipsItem(listOf(
         com.tools.app.ui.Tip(t(R.string.charge_how_it_works), t(R.string.charge_stops_charging_at_any_level_you_choose)),
         com.tools.app.ui.Tip(t(R.string.charge_the_now_chip), t(R.string.charge_now_holds_the_battery_where_it_is_so_t)),
         com.tools.app.ui.Tip(t(R.string.charge_auto_bypass_when_hot), t(R.string.charge_uses_app_lock_s_background_service_to)),
         com.tools.app.ui.Tip(t(R.string.charge_turning_it_off), t(R.string.charge_turning_this_off_restores_your_previou)),
-    )) }) {
+    )))) }) {
         if (!canWrite) {
             sectionLabel(t(R.string.charge_one_time_setup))
             card("grant") {
@@ -176,6 +183,7 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                         })
                     }
                 }
+                androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = c.divider)
                 Text(
                     when {
                         bypass -> t(R.string.charge_bypass_charging_running_on_the_charger)
@@ -187,21 +195,6 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                     color = if (bypass) c.accent else c.textSecondary, modifier = Modifier.padding(top = 14.dp),
                 )
             }
-        }
-
-        if (android.os.Build.VERSION.SDK_INT >= 33) card("tile") {
-            ListRow(
-                t(R.string.charge_add_bypass_charging_to_quick_panel),
-                summary = t(R.string.charge_one_tap_holds_the_battery_at_its_curre),
-                onClick = {
-                    context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-                        android.content.ComponentName(context, BypassTileService::class.java),
-                        t(R.string.charge_bypass_charging),
-                        android.graphics.drawable.Icon.createWithResource(context, com.tools.app.R.drawable.ic_qs_bypass),
-                        context.mainExecutor,
-                    ) { }
-                },
-            )
         }
 
         card("unplug") {
@@ -224,12 +217,15 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
                     enabled = canWrite,
                 )
                 if (autoEnabled) {
+                    com.tools.app.ui.CardDivider()
                     TempChips(t(R.string.charge_turn_on_at), AutoBypass.ON_CHOICES, autoOn) {
                         AutoBypass.setOnAt(context, it); autoOn = AutoBypass.onAt(context); autoOff = AutoBypass.offAt(context)
                     }
+                    com.tools.app.ui.CardDivider()
                     TempChips(t(R.string.charge_turn_off_when_cooled_to), AutoBypass.OFF_CHOICES.filter { it < autoOn }, autoOff) {
                         AutoBypass.setOffAt(context, it); autoOff = AutoBypass.offAt(context)
                     }
+                    com.tools.app.ui.CardDivider()
                     ListRow(
                         t(R.string.charge_skip_at_night),
                         summary = t(R.string.charge_leaves_to_your_night_routine_s_slow_ch, AutoBypass.NIGHT_LABEL),
@@ -258,8 +254,8 @@ fun ChargeLimitScreen(onBack: () -> Unit) {
 @Composable
 private fun TempChips(title: String, choices: List<Int>, selected: Int, onPick: (Int) -> Unit) {
     val c = OneUi.colors
-    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 12.dp)) {
-        Text(title, fontSize = 15.sp, color = c.text)
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 16.dp)) {
+        Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             choices.forEach { t -> Chip("$t°C", selected = t == selected, onClick = { onPick(t) }) }
         }

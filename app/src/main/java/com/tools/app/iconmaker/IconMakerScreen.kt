@@ -224,11 +224,14 @@ fun IconMakerScreen(onBack: () -> Unit) {
         com.tools.app.ui.ChoiceChips(
             Backdrop.entries.map { it.label }, backdrop.ordinal,
             { backdrop = Backdrop.entries[it]; p.edit().putInt("backdrop", it).apply() },
-            modifier = Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 6.dp),
+            modifier = Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 14.dp),
         )
+        IconDivider()
         ListRow(t(R.string.icon_make_white), summary = t(R.string.icon_for_dark_one_colour_logos), trailing = { OneUiSwitch(white) }, onClick = { white = !white })
+        IconDivider()
         ListRow(t(R.string.icon_round_into_a_circle), summary = t(R.string.icon_keeps_the_whole_logo_rounded), trailing = { OneUiSwitch(round) }, onClick = { round = !round })
-        Row(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconDivider()
+        Row(Modifier.padding(horizontal = 18.dp).padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t(R.string.reader_size), fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
             Text("${(size * 100).roundToInt()}%", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
         }
@@ -236,6 +239,7 @@ fun IconMakerScreen(onBack: () -> Unit) {
             size, { size = (it * 100).roundToInt() / 100f }, Modifier.padding(horizontal = 18.dp).padding(top = 4.dp),
             valueRange = 0.3f..0.85f, onValueChangeFinished = { p.edit().putFloat("size", size).apply() },
         )
+        Box(Modifier.padding(top = 10.dp)) { IconDivider() }
         Row(
             Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -324,17 +328,17 @@ private fun PackCard(packs: List<IconPack>?, pack: String?, baseName: String?, o
     val c = OneUi.colors
     Column(Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card)) {
         ListRow(t(R.string.icon_icon_pack), summary = packs?.firstOrNull { it.pkg == pack }?.label ?: t(R.string.icon_loading), onClick = onPack)
+        IconDivider()
         ListRow(t(R.string.icon_base_icon), summary = baseName?.let { "\"$it\"" } ?: t(R.string.icon_choose_the_pack_s_empty_tile), onClick = onBase)
     }
 }
 
-/** The icon large, and at Home screen size on a dark and a light backdrop. */
+/** The icon large, straight on the page (with a note only when something needs saying). */
 @Composable
 private fun Preview(icon: Bitmap?, status: String?) {
     val c = OneUi.colors
     Column(
-        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF2B3550), Color(0xFF151A26)))).padding(vertical = 22.dp),
+        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
@@ -343,18 +347,12 @@ private fun Preview(icon: Bitmap?, status: String?) {
                 Image(img, null, Modifier.size(170.dp), filterQuality = FilterQuality.High)
             }
         }
-        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                val img = remember(icon) { icon.asImageBitmap() }
-                Image(img, null, Modifier.size(58.dp), filterQuality = FilterQuality.High)
-                Box(Modifier.size(76.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFE9E6E1)), contentAlignment = Alignment.Center) {
-                    Image(img, null, Modifier.size(58.dp), filterQuality = FilterQuality.High)
-                }
-            }
-        }
-        Text(status ?: t(R.string.icon_preview_at_home_screen_size), fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 12.dp))
+        if (status != null) Text(status, fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 12.dp, start = 18.dp, end = 18.dp))
     }
 }
+
+@Composable
+private fun IconDivider() = androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 1.dp, color = OneUi.colors.divider)
 
 @Composable
 private fun Nudge(icon: ImageVector, label: String, onClick: () -> Unit) {

@@ -131,9 +131,11 @@ fun AppLockScreen(onBack: () -> Unit, onSettings: () -> Unit = {}, onGuide: () -
         }
 
         }
-        sectionLabel(t(R.string.lock_apps), key = "apps-label", trailing = {
-            Text(t(R.string.lock_locked, apps?.count { it.pkg in config.locked } ?: AppLock.lockedShownCount(context, config.locked)), fontSize = 14.sp, color = c.textSecondary)
-        })
+        // "Apps · 3 locked": the count rides in the label, after the usual dot.
+        sectionLabel(
+            t(R.string.lock_apps) + " · " + t(R.string.lock_locked, apps?.count { it.pkg in config.locked } ?: AppLock.lockedShownCount(context, config.locked)),
+            key = "apps-label",
+        )
         val list = apps
         if (list == null) item("loading") {
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(32.dp)) { com.tools.app.ui.OneUiSpinner(color = c.accent) } }

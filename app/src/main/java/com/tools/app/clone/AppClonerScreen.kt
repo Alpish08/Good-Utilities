@@ -162,7 +162,7 @@ fun AppClonerScreen(onBack: () -> Unit) {
             Column(Modifier.padding(horizontal = CardMargin).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(18.dp)) {
                 FieldLabel(t(R.string.clone_app_name))
                 OneUiField(s.label, { s.label = it; s.built = null }, src.label)
-                Spacer(Modifier.height(16.dp))
+                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 16.dp), thickness = 1.dp, color = c.divider)
                 FieldLabel(t(R.string.clone_package_name))
                 OneUiField(s.pkg, { s.pkg = it.replace(" ", ""); s.built = null }, "${src.pkg}.clone", error = pkgProblem != null)
                 val note = pkgProblem ?: if (installed) t(R.string.clone_package_installed) else null

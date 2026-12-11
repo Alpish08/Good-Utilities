@@ -78,7 +78,12 @@ fun PrivateDnsScreen(onBack: () -> Unit) {
         PrivateDns.setHost(context, h); host = h.trim(); draft = host
     }
 
-    OneUiScaffold(title = t(R.string.home_private_dns), onBack = onBack, actions = { com.tools.app.ui.TipsMenu(listOf(com.tools.app.ui.Tip(t(R.string.dns_custom_or_automatic), t(R.string.dns_custom_sends_all_dns_lookups_to_the_pr)))) }) {
+    OneUiScaffold(title = t(R.string.home_private_dns), onBack = onBack, actions = { com.tools.app.ui.OverflowMenu(listOfNotNull(if (Build.VERSION.SDK_INT >= 33) t(R.string.ui_add_to_quick_panel) to {
+        context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
+            ComponentName(context, PrivateDnsTileService::class.java), "DNS",
+            Icon.createWithResource(context, R.drawable.ic_qs_dns), context.mainExecutor,
+        ) { }
+    } else null, com.tools.app.ui.tipsItem(listOf(com.tools.app.ui.Tip(t(R.string.dns_custom_or_automatic), t(R.string.dns_custom_sends_all_dns_lookups_to_the_pr)))))) }) {
         item("master") {
             MasterSwitchCard(
                 checked = custom, enabled = canWrite && host.isNotBlank(),
@@ -96,21 +101,6 @@ fun PrivateDnsScreen(onBack: () -> Unit) {
             ListRow(h, summary = label, leading = { RadioDot(host == h) }, enabled = canWrite, onClick = { saveHost(h) })
         }
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            sectionLabel(t(R.string.dns_quick_panel))
-            card("tile") {
-                ListRow(
-                    t(R.string.dns_add_private_dns_to_quick_panel),
-                    summary = t(R.string.dns_tap_to_switch_between_custom_and_autom),
-                    onClick = {
-                        context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-                            ComponentName(context, PrivateDnsTileService::class.java), "DNS",
-                            Icon.createWithResource(context, R.drawable.ic_qs_dns), context.mainExecutor,
-                        ) { }
-                    },
-                )
-            }
-        }
     }
 }
 

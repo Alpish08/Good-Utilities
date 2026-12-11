@@ -243,6 +243,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
                     }
                 }
                 if (showGif) {
+                    if (showQuality || showResolution) CardDivider()
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                         Text(t(R.string.convert_gif_width), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text)
                         Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,6 +253,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPage(hasAccess: 
                     }
                 }
                 if (showCombine) {
+                    if (showQuality || showResolution || showGif) CardDivider()
                     ListRow(
                         t(R.string.convert_combine_into_one_pdf), summary = t(R.string.convert_one_page_per_image_in_the_order_shown),
                         trailing = { OneUiSwitch(jobs.combinePdf.value) },

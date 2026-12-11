@@ -102,7 +102,7 @@ fun MusicScreen(listState: LazyListState, onBack: () -> Unit, onOpenSettings: ()
             Phase.Idle -> Unit
             // Reading the link: a spinner and one line where the song's label will be (no card, no link repeated).
             Phase.Fetching -> item(key = "status") {
-                Row(Modifier.padding(start = 26.dp, end = 24.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp)
                     Text(t(R.string.music_reading_link), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.textSecondary, modifier = Modifier.padding(start = 12.dp))
                 }

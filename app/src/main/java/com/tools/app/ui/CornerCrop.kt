@@ -247,7 +247,7 @@ val LoupeRadius = 52.dp
 
 /**
  * 2.5× around corner [i] (image pixels), in a circle at [center]: the whole picture, square-cornered, with the cut-away
- * part dimmed, the outline, and a blue cross on the corner's exact spot.
+ * part dimmed, the outline, and a blue cross on the corner's exact spot (white vanishes over white pages).
  */
 private fun DrawScope.drawLoupe(image: ImageBitmap, corners: List<Offset>, i: Int, k: Float, center: Offset, radius: Float, accent: Color) {
     val zoom = 2.5f * k

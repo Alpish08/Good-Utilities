@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,7 +190,7 @@ fun ReaderRoot(source: ReaderSource, onClose: () -> Unit) {
         t(R.string.jp_dictionary) to { showSettings = true },
     )
 
-    OneUiScaffold(title = t(R.string.home_japanese_reader), onBack = onClose, expandedTitle = false, actions = { OverflowMenu(menu) }) {
+    OneUiScaffold(title = t(R.string.home_japanese_reader), onBack = onClose, expandable = false, actions = { OverflowMenu(menu) }) {
         item(key = "image") {
             val bmp = bitmap
             if (bmp != null) ImageCard(bmp, ocr, sel, wholeBlock) { selected = it }
@@ -203,7 +204,10 @@ fun ReaderRoot(source: ReaderSource, onClose: () -> Unit) {
         val st = state
         when {
             st is OcrState.Reading -> card("status") {
-                ListRow(t(R.string.jp_reading_text), leading = { com.tools.app.ui.OneUiSpinner(Modifier.size(22.dp), strokeWidth = 2.dp) })
+                Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    com.tools.app.ui.OneUiSpinner(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text(t(R.string.jp_reading_text), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.textSecondary, modifier = Modifier.padding(start = 12.dp))
+                }
             }
             st is OcrState.Failed -> card("status") { ListRow(t(R.string.jp_couldn_t_read_this_image), summary = st.message, summaryColor = OneUi.colors.error) }
             o != null && o.lines.isEmpty() -> description(t(R.string.jp_no_japanese_text_found_in_this_picture), key = "status")
@@ -389,7 +393,7 @@ private fun TranslationBody(model: ModelState, tr: TrState) {
             Text(t(R.string.jp_couldn_t_download_the_model, model.message), fontSize = 14.sp, color = c.error)
             Text(t(R.string.jp_try_again), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.accent, modifier = Modifier.clickable { Translate.download(JpPrefs.wifiOnly) }.padding(vertical = 8.dp))
         }
-        model !is ModelState.Ready || tr is TrState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+        model !is ModelState.Ready || tr is TrState.Loading -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             com.tools.app.ui.OneUiSpinner(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp))
             Text(if (model is ModelState.Ready) t(R.string.jp_translating) else t(R.string.music_preparing), color = c.textSecondary, fontSize = 14.sp)
         }

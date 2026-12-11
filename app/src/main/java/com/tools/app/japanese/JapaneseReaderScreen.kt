@@ -104,11 +104,19 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
         if (ok && photoFile.length() > 0) JapaneseReaderActivity.openFile(ctx, photoFile)
     }
 
-    OneUiScaffold(title = t(R.string.home_japanese_reader), onBack = onBack, actions = { com.tools.app.ui.TipsMenu(listOf(
+    OneUiScaffold(title = t(R.string.home_japanese_reader), onBack = onBack, actions = { com.tools.app.ui.OverflowMenu(listOfNotNull(if (Build.VERSION.SDK_INT >= 33) t(R.string.ui_add_to_quick_panel) to {
+        runCatching {
+            ctx.getSystemService(StatusBarManager::class.java).requestAddTileService(
+                ComponentName(ctx, JapaneseTileService::class.java), ctx.getString(R.string.read_japanese),
+                AIcon.createWithResource(ctx, R.drawable.ic_qs_japanese), ContextCompat.getMainExecutor(ctx),
+            ) { }
+        }
+        Unit
+    } else null, com.tools.app.ui.tipsItem(listOf(
         com.tools.app.ui.Tip(t(R.string.jp_share_an_image), t(R.string.jp_share_an_image_from_any_app_and_pick_r)),
         com.tools.app.ui.Tip(t(R.string.jp_recognition), t(R.string.jp_text_is_recognised_on_this_phone_horiz)),
         com.tools.app.ui.Tip(t(R.string.jp_credits), t(R.string.jp_dictionary_jmdict_edrdg_cc_by_sa_4_0_w)),
-    )) }) {
+    )))) }) {
         if (notice != null) card("notice") {
             Text(notice, fontSize = 14.5.sp, lineHeight = 21.sp, color = OneUi.colors.text, modifier = Modifier.padding(18.dp))
         }
@@ -142,18 +150,6 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
                 else t(R.string.jp_the_tile_needs_it_to_take_the_screensh),
                 summaryColor = if (serviceOn) null else OneUi.colors.error,
             )
-            if (Build.VERSION.SDK_INT >= 33) {
-                Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
-                    PillButton(t(R.string.jp_add_tile_to_quick_settings), {
-                        runCatching {
-                            ctx.getSystemService(StatusBarManager::class.java).requestAddTileService(
-                                ComponentName(ctx, JapaneseTileService::class.java), ctx.getString(R.string.read_japanese),
-                                AIcon.createWithResource(ctx, R.drawable.ic_qs_japanese), ContextCompat.getMainExecutor(ctx),
-                            ) { }
-                        }
-                    }, tonal = true, height = 44.dp)
-                }
-            }
         }
 
         sectionLabel(t(R.string.jp_dictionary))
@@ -245,11 +241,6 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
                 }
             }
         } else {
-            item(key = "practiceBtn") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)) {
-                    PillButton(tp(R.plurals.jp_practice_words, words.size), { practicing = true }, modifier = Modifier.fillMaxWidth())
-                }
-            }
             cardList(words, key = { "word-" + it.id }) { w -> SavedWordRow(w) }
         }
     }

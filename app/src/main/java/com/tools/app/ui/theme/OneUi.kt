@@ -136,6 +136,14 @@ fun PalettePreview(style: GlowStyle, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalOneUi provides base.withPalette(style), content = content)
 }
 
+/** The palette popup's dot: [PalettePreview], except AMOLED shows black (its accent stays Midnight's blue). */
+@Composable
+fun PaletteSwatch(style: GlowStyle, content: @Composable () -> Unit) {
+    val base = (if (LocalOneUi.current.isDark) Dark else Light).withPalette(style)
+    val shown = if (style == GlowStyle.Amoled) base.copy(accent = Color.Black, onAccent = Color.White) else base
+    CompositionLocalProvider(LocalOneUi provides shown, content = content)
+}
+
 /** Draws [content] in One UI's light colours, whatever the system theme. */
 @Composable
 fun OneUiLight(content: @Composable () -> Unit) {

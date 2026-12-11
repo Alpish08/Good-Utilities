@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -208,6 +209,10 @@ private fun FileRow(row: Renamer.Row, first: Boolean, last: Boolean) {
                 bottomStart = if (last) rad else 0.dp, bottomEnd = if (last) rad else 0.dp,
             ))
             .background(c.card)
+            // The row divider every grouped card has (CardDivider's insets), above all rows but the first.
+            .then(if (first) Modifier else Modifier.drawBehind {
+                drawLine(c.divider, androidx.compose.ui.geometry.Offset(16.dp.toPx(), 0.5.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())
+            })
             .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

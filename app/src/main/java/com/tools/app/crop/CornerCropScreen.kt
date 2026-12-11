@@ -135,20 +135,15 @@ fun CornerCropPage(
         }
         Unit
     }
-    ToolPage(title, onBack, expandable = false, actions = {
-        // "Auto": find the page's corners again (after you've moved them).
-        Text(
-            t(R.string.crop_auto), fontSize = 16.sp, color = c.text,
-            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = auto).padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-        actions()
-    }) {
+    ToolPage(title, onBack, expandable = false, actions = actions) {
         // Just the picture and the main button. In landscape the magnifier sits above the button on the right.
         val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val drag = remember { com.tools.app.ui.CornerDrag() }
-        val save: @Composable (Modifier) -> Unit = { m ->
+        // "Auto" (find the page's corners again after you've moved them) sits grey beside the main button, like QR code's Save.
+        val save: @Composable (Modifier) -> Unit = { m -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(t(R.string.crop_auto), tonal = true, enabled = !working, modifier = Modifier.weight(1f), onClick = { auto() })
             PillButton(
-                doneLabel, enabled = !busy && !working, modifier = m,
+                doneLabel, enabled = !busy && !working, modifier = Modifier.weight(1f),
                 onClick = {
                     working = true
                     val snapshot = corners.toList()
@@ -159,7 +154,7 @@ fun CornerCropPage(
                     }
                 },
             )
-        }
+        } }
         if (landscape) {
             // Landscape: the picture on the left; on the right a bigger magnifier in the middle (while you drag) and
             // the button at the bottom.

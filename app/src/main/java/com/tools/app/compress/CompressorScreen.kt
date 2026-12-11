@@ -169,7 +169,7 @@ fun CompressorScreen(onBack: () -> Unit) {
         if (work !is CWork.Idle) card("status") { Box(Modifier.padding(18.dp)) { Status(work) } }
         sectionLabel(t(R.string.convert_options), key = "options-label")
         card("options") {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (mode) {
                     0 -> VideoOptions(video, !running)
                     1 -> AudioOptions(audio, !running)
@@ -184,13 +184,22 @@ fun CompressorScreen(onBack: () -> Unit) {
 @Composable
 private fun FileRow(thumb: android.graphics.Bitmap?, showThumb: Boolean, name: String, facts: String) {
     val c = OneUi.colors
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (showThumb) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(c.tonal)) {
-                thumb?.let { Image(it.asImageBitmap(), null, Modifier.size(56.dp), contentScale = ContentScale.Crop) }
+    if (showThumb) {
+        // Like Music downloader's cover: 10 dp from the card's edges, corners concentric with the card's.
+        val inset = 10.dp
+        Row(Modifier.fillMaxWidth().padding(inset), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(92.dp).clip(RoundedCornerShape(OneUi.CardRadius - inset)).background(c.tonal)) {
+                thumb?.let { Image(it.asImageBitmap(), null, Modifier.size(92.dp), contentScale = ContentScale.Crop) }
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 10.dp, end = 10.dp)) {
+                Text(name, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(facts, fontSize = 13.sp, lineHeight = 17.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
+            }
         }
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(facts, fontSize = 13.sp, lineHeight = 17.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
@@ -221,17 +230,20 @@ private fun VideoOptions(v: VideoSource?, enabled: Boolean) {
             Chip(label, jobs.resolution.intValue == h, { if (enabled) { jobs.resolution.intValue = h; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
+    OptionDivider()
     OptionLabel(t(R.string.video_quality))
     ChipRow {
         QualityLabels.forEachIndexed { i, label ->
             Chip(label, jobs.quality.intValue == i, { if (enabled) { jobs.quality.intValue = i; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
+    OptionDivider()
     OptionLabel(t(R.string.compress_codec))
     ChipRow {
         Chip(t(R.string.compress_h_264_compatible), !jobs.hevc.value, { if (enabled) { jobs.hevc.value = false; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         if (CompressJobs.hevcSupported) Chip(t(R.string.compress_hevc_smaller), jobs.hevc.value, { if (enabled) { jobs.hevc.value = true; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
     }
+    OptionDivider()
     SwitchRow(t(R.string.compress_remove_audio), jobs.removeAudio.value) { if (enabled) { jobs.removeAudio.value = it; jobs.resetDone() } }
     if (v != null) Estimate(jobs.estimateVideoBytes(v), v.sizeBytes)
 }
@@ -256,12 +268,14 @@ private fun PhotoOptions(p: PhotoSource?, enabled: Boolean) {
             Chip(label, jobs.photoSide.intValue == px, { if (enabled) { jobs.photoSide.intValue = px; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
+    OptionDivider()
     OptionLabel(t(R.string.video_quality))
     ChipRow {
         QualityLabels.forEachIndexed { i, label ->
             Chip(label, jobs.photoQuality.intValue == i, { if (enabled) { jobs.photoQuality.intValue = i; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
+    OptionDivider()
     OptionLabel(t(R.string.compress_max_file_size))
     ChipRow {
         PhotoLimits.forEach { (kb, label) ->
@@ -282,12 +296,15 @@ private fun AudioOptions(a: AudioSource?, enabled: Boolean) {
             }, Modifier.weight(1f), horizontalPadding = 4.dp)
         }
     }
+    OptionDivider()
     OptionLabel(t(R.string.compress_bitrate))
     ChipRow {
         AudioBitrates.forEach { k -> Chip("$k", jobs.kbps.intValue == k, { if (enabled) { jobs.kbps.intValue = k; jobs.resetDone() } }, Modifier.weight(1f), horizontalPadding = 4.dp) }
         Text("kbps", fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.align(Alignment.CenterVertically))
     }
+    OptionDivider()
     SwitchRow(t(R.string.compress_mono), jobs.mono.value) { if (enabled) { jobs.mono.value = it; jobs.resetDone() } }
+    OptionDivider()
     SwitchRow(if (jobs.format.value == AudioFormat.Opus) t(R.string.compress_keep_tags) else t(R.string.compress_keep_tags_and_cover_art), jobs.keepMeta.value) { if (enabled) { jobs.keepMeta.value = it; jobs.resetDone() } }
     if (a != null) Estimate(jobs.estimateAudioBytes(a), a.sizeBytes)
 }
@@ -303,6 +320,9 @@ private fun Estimate(est: Long, original: Long) {
         fontSize = 13.sp, color = if (bigger) c.error else c.textSecondary,
     )
 }
+
+@Composable
+private fun OptionDivider() = androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = OneUi.colors.divider)
 
 @Composable
 private fun OptionLabel(text: String) = Text(text, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text, modifier = Modifier.padding(bottom = 0.dp))

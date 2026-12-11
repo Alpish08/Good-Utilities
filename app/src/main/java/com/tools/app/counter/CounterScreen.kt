@@ -211,7 +211,7 @@ private fun CounterPage(k: Counter, onBack: () -> Unit, onEdit: () -> Unit, onDe
     }
 
     ToolPage(
-        k.name.ifBlank { t(R.string.counter_untitled) }, onBack,
+        k.name.ifBlank { t(R.string.counter_untitled) }, onBack, expandable = false, // a counter keeps the compact bar
         actions = {
             OverflowMenu(listOf(
                 t(R.string.counter_edit) to onEdit,

@@ -451,7 +451,7 @@ private fun ScannerPicker(found: List<Scanner>, onClose: () -> Unit) {
                 }
             }
             // While looking: a spinner. Done: nothing (it looks again next time the list opens), or why it's empty.
-            if (looking || found.isEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (looking || found.isEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp), horizontalArrangement = if (looking) Arrangement.Center else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                 if (looking) {
                     com.tools.app.ui.OneUiSpinner(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))

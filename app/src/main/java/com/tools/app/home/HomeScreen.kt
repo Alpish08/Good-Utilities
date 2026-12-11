@@ -390,7 +390,7 @@ private fun GlowPicker(onDismiss: () -> Unit) {
                         .padding(horizontal = 6.dp, vertical = 11.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    com.tools.app.ui.theme.PalettePreview(g) { com.tools.app.ui.RadioDot(picked == g, tinted = true) }
+                    com.tools.app.ui.theme.PaletteSwatch(g) { com.tools.app.ui.RadioDot(picked == g, tinted = true) }
                     Text(t(g.label), fontSize = 16.sp, color = OneUi.colors.text, modifier = Modifier.padding(start = 14.dp).weight(1f))
                 }
             }

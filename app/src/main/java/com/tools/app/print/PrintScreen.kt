@@ -526,7 +526,8 @@ private fun PrinterPicker(found: List<FoundPrinter>, current: PrinterState, onCl
                     p.model.ifBlank { p.name }, listOf(p.name.takeIf { p.model.isNotBlank() && it != p.model }, p.address.host).filterNotNull().joinToString(" · "), sel,
                 ) { PrintSession.selectPrinter(p); onClose() }
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Loading sits in the middle, like every other spinner with a line of text.
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp), horizontalArrangement = if (scanning) Arrangement.Center else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                 if (scanning) {
                     com.tools.app.ui.OneUiSpinner(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
@@ -574,7 +575,7 @@ private fun AddByIp(state: AddState, onClose: () -> Unit, onAdded: () -> Unit) {
         Text(t(R.string.print_enter_the_ip_address_shown_on_the_prin), fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(bottom = 12.dp))
         OneUiField(ip, { ip = it }, "192.168.1.50", error = state is AddState.Failed, keyboardType = KeyboardType.Uri, popup = true)
         if (state is AddState.Failed) Text(state.message, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(top = 8.dp))
-        if (state is AddState.Trying) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (state is AddState.Trying) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             com.tools.app.ui.OneUiSpinner(Modifier.size(16.dp), color = c.accent, strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))
             Text(t(R.string.print_contacting_the_printer), fontSize = 13.sp, color = c.textSecondary)
