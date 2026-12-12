@@ -1,5 +1,7 @@
 package com.tools.app.ui
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.tools.app.R
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -89,7 +91,8 @@ fun Modifier.textBox(
     this.then(Modifier.composed {
         val c = OneUi.colors
         var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        Modifier.onFocusChanged { focused = it.hasFocus }
+        Modifier.then(if (popup) Modifier else Modifier.keepAboveKeyboard())
+            .onFocusChanged { focused = it.hasFocus }
             .clip(shape)
             .then(if (popup) Modifier else Modifier.background(c.tonal, shape))
             .border(
@@ -99,6 +102,27 @@ fun Modifier.textBox(
                 shape,
             )
     })
+
+/**
+ * While a page's text box is being typed in, keeps it clear of the keyboard and of the fixed bottom button riding on
+ * it. The scrolling list behind it is screen-tall (the keyboard only pads its end), so focusing alone doesn't lift
+ * the box: as the keyboard opens, ask the list to show the box plus the keyboard's height and [extra] below it.
+ */
+fun Modifier.keepAboveKeyboard(extra: androidx.compose.ui.unit.Dp = 92.dp): Modifier = composed {
+    val requester = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var size by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val ime = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+    androidx.compose.runtime.LaunchedEffect(focused, ime) {
+        if (focused && ime > 0 && size.height > 0) requester.bringIntoView(
+            androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height + ime + with(density) { extra.toPx() }),
+        )
+    }
+    Modifier.bringIntoViewRequester(requester)
+        .onSizeChanged { size = it }
+        .onFocusChanged { focused = it.hasFocus }
+}
 
 fun popupFieldEdge(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.10f) else Color(0x14000000)
 

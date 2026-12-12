@@ -175,8 +175,14 @@ fun BatchRenameScreen(onBack: () -> Unit) {
                         OneUiField(r.before, { r.before = it; r.edited() }, t(R.string.rename_before), Modifier.weight(1f))
                         OneUiField(r.after, { r.after = it; r.edited() }, t(R.string.rename_after), Modifier.weight(1f))
                     }
-                    // Numbers start at 1, without leading zeros.
-                    Renamer.Mode.Number -> OneUiField(r.pattern, { r.pattern = it; r.edited() }, t(R.string.rename_pattern_hint))
+                    // Where the numbers start (no leading zeros), then the new name with its #.
+                    Renamer.Mode.Number -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OneUiField(
+                            r.startText, { v -> r.startText = v.filter { it.isDigit() }.take(6); r.edited() }, t(R.string.rename_start_from), Modifier.weight(1f),
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                        )
+                        OneUiField(r.pattern, { r.pattern = it; r.edited() }, t(R.string.rename_pattern_hint), Modifier.weight(1f))
+                    }
                     Renamer.Mode.Replace -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OneUiField(r.find, { r.find = it; r.edited() }, t(R.string.rename_find), Modifier.weight(1f))
                         OneUiField(r.replaceWith, { r.replaceWith = it; r.edited() }, t(R.string.rename_replace_with), Modifier.weight(1f))

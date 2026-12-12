@@ -29,7 +29,7 @@ object Renamer {
     var before by mutableStateOf("")
     var after by mutableStateOf("")
     var pattern by mutableStateOf("")
-    var startText by mutableStateOf("1")
+    var startText by mutableStateOf("") // empty: start from 1 (the box shows "Start from")
     var zeros by mutableStateOf(false)
     var find by mutableStateOf("")
     var replaceWith by mutableStateOf("")
