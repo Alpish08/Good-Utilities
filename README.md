@@ -15,7 +15,7 @@ and the editors (Color picker, Image blur, Background remover, Icon maker, PDF e
 Random) with the picture on the left and their controls on the right.
 
 Home lists every tool by category, over a soft colour wash. ⋮ → Color palette (Midnight, Amethyst, Lagoon, Moss,
-Ember, Rosewood or Graphite) sets that wash, the app's accent colour (Midnight keeps Samsung's blue) and the app icon. The bottom tab bar (Media, Files, Images, Device, Misc) works as filters:
+Ember, Rosewood, Graphite or AMOLED) sets that wash, the app's accent colour (Midnight keeps Samsung's blue) and the app icon. The bottom tab bar (Media, Files, Images, Device, Misc) works as filters:
 tap a tab to show only its tools, tap it again to see everything. Long-press a tool to pin it: pinned tools come first,
 under "Pinned", in the order you pinned them. Search grows out of the tab bar itself into a
 frosted bar above the keyboard.
@@ -24,6 +24,22 @@ Built for the Galaxy S24 Ultra (One UI 8.5, Android 16). It runs on Android 10 a
 In English, French and Turkish: it follows the phone's language, or pick one just for Good Utilities in
 Settings › Apps › Good Utilities › Language.
 Like it? [Support it on Ko-fi](https://ko-fi.com/Alpish08).
+
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/home.jpg" width="24%" alt="Home">
+  <img src="screenshots/charge-limit.jpg" width="24%" alt="Charge limit">
+  <img src="screenshots/battery-info.jpg" width="24%" alt="Battery info">
+  <img src="screenshots/app-lock.jpg" width="24%" alt="App lock">
+</p>
+
+<p align="center">
+  <img src="screenshots/music-downloader.jpg" width="24%" alt="Music downloader">
+  <img src="screenshots/batch-rename.jpg" width="24%" alt="Batch rename">
+  <img src="screenshots/document-reader.jpg" width="24%" alt="Document reader">
+  <img src="screenshots/color-palette.jpg" width="24%" alt="Color palette">
+</p>
 
 ## Tools
 
