@@ -81,6 +81,10 @@ object AppLock {
     fun setLocked(pkg: String, locked: Boolean) = save(
         _config.value.let { it.copy(locked = if (locked) it.locked + pkg else it.locked - pkg) }
     )
+    /** Locks or unlocks several apps at once (the list's Select all / Deselect all). */
+    fun setLocked(pkgs: Collection<String>, locked: Boolean) = save(
+        _config.value.let { it.copy(locked = if (locked) it.locked + pkgs else it.locked - pkgs.toSet()) }
+    )
 
     @Synchronized fun markUnlocked(pkg: String) { sessions[pkg] = 0L }
 

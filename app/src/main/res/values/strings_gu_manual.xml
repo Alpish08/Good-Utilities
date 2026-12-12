@@ -245,6 +245,8 @@
     <string name="rename_number_note">%s becomes 1, 2, 3… in the list\'s order.</string>
     <string name="rename_replace_note">Any case matches. Extensions stay as they are.</string>
     <string name="rename_undo">Undo</string>
+    <string name="crop_adjust">Adjust</string>
+    <string name="crop_tip_adjust">Adjust opens the straightened page in Gallery\'s photo editor, on Contrast, for brightness, contrast, sharpness and more. Its Save keeps the page in Pictures; go back without saving and nothing is kept.</string>
     <string name="ui_add_to_quick_panel">Add to Quick panel</string>
     <string name="about_ytdl_android_role">Runs yt-dlp and FFmpeg in the downloaders</string>
     <string name="about_pdfbox_role">PDF editor and File converter</string>

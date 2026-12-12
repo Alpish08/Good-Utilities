@@ -131,12 +131,26 @@ fun AppLockScreen(onBack: () -> Unit, onSettings: () -> Unit = {}, onGuide: () -
         }
 
         }
-        // "Apps · 3 locked": the count rides in the label, after the usual dot.
+        val list = apps
+        // The apps the list shows right now (a search narrows it), which Select all / Deselect all act on.
+        val shownPkgs = list?.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }?.map { it.pkg }.orEmpty()
+        val allLocked = shownPkgs.isNotEmpty() && shownPkgs.all { it in config.locked }
+        // "Apps · 3 locked": the count rides in the label, after the usual dot; Select all on the right, like
+        // Music downloader's song list.
         sectionLabel(
             t(R.string.lock_apps) + " · " + t(R.string.lock_locked, apps?.count { it.pkg in config.locked } ?: AppLock.lockedShownCount(context, config.locked)),
             key = "apps-label",
+            trailing = if (shownPkgs.isEmpty()) null else {
+                {
+                    Text(
+                        if (allLocked) t(R.string.music_deselect_all) else t(R.string.music_select_all),
+                        color = c.accent, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .clickable { AppLock.setLocked(shownPkgs, !allLocked) }.padding(8.dp),
+                    )
+                }
+            },
         )
-        val list = apps
         if (list == null) item("loading") {
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(32.dp)) { com.tools.app.ui.OneUiSpinner(color = c.accent) } }
         } else {
