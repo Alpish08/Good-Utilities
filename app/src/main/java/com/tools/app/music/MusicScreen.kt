@@ -288,17 +288,14 @@ private fun TrackRow(track: Track, s: AppState) {
         dimmed = (selecting && track.id !in s.selected) || (!selecting && st == null),
         leadingMedia = true,
         onClick = if (selecting) ({ MusicDownloader.toggle(track.id) }) else null,
-        // The selection circle on the left, before the cover; progress stays on the right.
+        // A row with a cover on the left keeps its selection circle on the right (where progress shows later).
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (selecting) { RoundCheck(track.id in s.selected); Spacer(Modifier.width(14.dp)) }
-                AsyncImage(
-                    model = track.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
-                )
-            }
+            AsyncImage(
+                model = track.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
+            )
         },
-        trailing = { if (!selecting && st != null) StatusIndicator(st) },
+        trailing = { if (selecting) RoundCheck(track.id in s.selected) else if (st != null) StatusIndicator(st) },
     )
 }
 

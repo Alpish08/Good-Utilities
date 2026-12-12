@@ -246,7 +246,9 @@ fun RandomScreen(onBack: () -> Unit) {
 
         sectionLabel(t(R.string.convert_options), key = "options-label")
         card("options") {
-            Column(Modifier.padding(18.dp)) {
+            // A 52 dp row ending the card already has its own room below the text, so the card adds less under it.
+            val endsOnRow = st.mode == 0 && error == null
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (endsOnRow) 4.dp else 18.dp)) {
                 SegmentedControl(listOf(t(R.string.random_number), t(R.string.random_dice)), st.mode, { if (!rolling) st.mode = it })
                 Spacer(Modifier.height(16.dp))
                 if (st.mode == 0) {
@@ -254,6 +256,7 @@ fun RandomScreen(onBack: () -> Unit) {
                         NumberField(t(R.string.random_min), st.minText, { st.minText = it }, Modifier.weight(1f), error != null && lo == null && parse(st.minText) == null)
                         NumberField(t(R.string.random_max), st.maxText, { st.maxText = it }, Modifier.weight(1f), error != null && lo == null && parse(st.maxText) == null)
                     }
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 14.dp), thickness = 1.dp, color = c.divider)
                     SettingRow(t(R.string.random_how_many)) { Stepper(st.count, 1, 10) { st.count = it } }
                     androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
                     // A switch on the right, like Print's Fit to page.

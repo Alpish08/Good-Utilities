@@ -251,16 +251,14 @@ private fun ItemRow(item: VItem, s: VState) {
         dimmed = selecting && item.index !in s.selected,
         leadingMedia = true,
         onClick = if (selecting) ({ VideoDownloader.toggle(item.index) }) else null,
-        // The selection circle on the left, before the thumbnail.
+        // A row with a thumbnail on the left keeps its selection circle on the right.
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (selecting) { RoundCheck(item.index in s.selected); Spacer(Modifier.width(14.dp)) }
-                AsyncImage(
-                    model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
-                )
-            }
+            AsyncImage(
+                model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
+            )
         },
+        trailing = if (selecting) ({ RoundCheck(item.index in s.selected) }) else null,
     )
 }
 
