@@ -422,6 +422,7 @@ fun OneUiScaffold(
         // swipe (or keeping your finger on the screen) opens the big one.
         val baseFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
         val fling = remember(baseFling, listState, rangePx, locked) { if (locked) baseFling else StopAtFoldedTitle(baseFling, listState, rangePx.roundToInt()) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalScaffoldList provides listState) {
         LazyColumn(
             state = listState,
             flingBehavior = fling,
@@ -485,6 +486,7 @@ fun OneUiScaffold(
                 Spacer(Modifier.fillMaxWidth().height(statusTop + headerHeight))
             }
             content()
+        }
         }
 
         // Like Samsung apps: while the title is expanded, the back / action buttons sit at the bottom of the

@@ -1,5 +1,8 @@
 package com.tools.app.ui
 
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.tools.app.R
@@ -112,17 +115,37 @@ fun Modifier.keepAboveKeyboard(extra: androidx.compose.ui.unit.Dp = 92.dp): Modi
     val requester = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var size by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    var bottomInWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val ime = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+    val list = LocalScaffoldList.current
+    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    // How far this box has lifted its page; given back once the keyboard closes, so the lift is only temporary.
+    val lifted = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     androidx.compose.runtime.LaunchedEffect(focused, ime) {
-        if (focused && ime > 0 && size.height > 0) requester.bringIntoView(
-            androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height + ime + with(density) { extra.toPx() }),
+        if (ime <= 0) {
+            if (list != null && lifted.floatValue > 0f) { val back = lifted.floatValue; lifted.floatValue = 0f; list.animateScrollBy(-back) }
+            return@LaunchedEffect
+        }
+        if (!focused || size.height <= 0) return@LaunchedEffect
+        val extraPx = with(density) { extra.toPx() }
+        if (list != null && windowHeight > 0) {
+            // A OneUiScaffold page: scroll its list by however much the box (plus the button riding on the keyboard)
+            // overlaps the keyboard. The list has room for it while the keyboard pads its end.
+            val overlap = bottomInWindow + extraPx - (windowHeight - ime)
+            if (overlap > 1f) lifted.floatValue += list.scrollBy(overlap) // follows the keyboard as it slides up, frame by frame
+        } else requester.bringIntoView(
+            androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height + ime + extraPx),
         )
     }
     Modifier.bringIntoViewRequester(requester)
         .onSizeChanged { size = it }
+        .onGloballyPositioned { bottomInWindow = it.positionInWindow().y + it.size.height }
         .onFocusChanged { focused = it.hasFocus }
 }
+
+/** The list of the [OneUiScaffold] being composed, so its text boxes can lift themselves above the keyboard. */
+val LocalScaffoldList = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.lazy.LazyListState?> { null }
 
 fun popupFieldEdge(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.10f) else Color(0x14000000)
 

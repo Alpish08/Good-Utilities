@@ -237,6 +237,7 @@
     <string name="rename_pattern_hint">New name, e.g. Episode #</string>
     <string name="rename_start_at">Start at</string>
     <string name="rename_start_from">Start from</string>
+    <string name="rename_new_name">New name</string>
     <string name="rename_leading_zeros">01, 02…</string>
     <string name="rename_find">Find</string>
     <string name="rename_replace_with">Replace with</string>
