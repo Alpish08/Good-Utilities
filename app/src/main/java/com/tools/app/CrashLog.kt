@@ -60,7 +60,7 @@ object CrashLog {
     fun share(c: Context) {
         val out = File(c.cacheDir, "Good Utilities crash log.txt")
         file(c).copyTo(out, overwrite = true)
-        val uri = FileProvider.getUriForFile(c, "com.tools.app.files", out)
+        val uri = FileProvider.getUriForFile(c, c.packageName + ".files", out)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, t(R.string.about_good_utilities_crash_log))

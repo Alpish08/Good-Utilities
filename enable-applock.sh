@@ -2,8 +2,8 @@
 # Re-enables Tools' App lock after an adb reinstall (Android 16 flags sideloaded apps as
 # "restricted" and switches their accessibility service off on every install).
 set -e
-SVC=com.tools.app/com.tools.app.applock.AppLockService
-adb shell appops set com.tools.app ACCESS_RESTRICTED_SETTINGS allow
+SVC=dev.alpish08.goodutilities/com.tools.app.applock.AppLockService
+adb shell appops set dev.alpish08.goodutilities ACCESS_RESTRICTED_SETTINGS allow
 # Keep any other enabled accessibility services; drop ours, then add it back to force a rebind.
 OTHERS=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r' | sed 's/^null$//' | tr ':' '\n' | grep -v "AppLockService" | grep . | paste -sd: - || true)
 adb shell settings put secure enabled_accessibility_services "${OTHERS:-$SVC}"

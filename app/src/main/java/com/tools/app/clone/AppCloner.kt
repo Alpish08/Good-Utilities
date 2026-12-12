@@ -186,7 +186,7 @@ object AppCloner {
             )
             return false
         }
-        val uri = FileProvider.getUriForFile(context, "com.tools.app.files", apk)
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", apk)
         context.startActivity(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),

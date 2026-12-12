@@ -23,11 +23,16 @@
         tools:ignore="ProtectedPermissions" />
 
     <!-- APK extractor lists every installed user app (personal sideloaded build, not for Play). -->
+    <!-- The move to 6.0: the uninstall prompt for the old Good Utilities. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
     <!-- App lock: list launchable apps. -->
     <queries>
+        <!-- The old and new package names, for the move to 6.0 (Home's "moved" / "restore" cards). -->
+        <package android:name="com.tools.app" />
+        <package android:name="dev.alpish08.goodutilities" />
         <!-- Samsung Gallery as the photo picker. -->
         <package android:name="com.sec.android.gallery3d" />
         <package android:name="com.sec.android.app.myfiles" />
@@ -233,7 +238,7 @@
             android:name=".widget.TabsWidgetSettings"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:taskAffinity="com.tools.app.widgetsettings"
+            android:taskAffinity="${applicationId}.widgetsettings"
             android:label="@string/tabs_widget_settings">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -314,7 +319,7 @@
             android:name=".reader.ReaderActivity"
             android:exported="true"
             android:label="@string/document_reader"
-            android:taskAffinity="com.tools.app.reader"
+            android:taskAffinity="${applicationId}.reader"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Tools"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -340,7 +345,7 @@
             android:label="@string/briefs"
             android:icon="@mipmap/ic_briefs"
             android:roundIcon="@mipmap/ic_briefs"
-            android:taskAffinity="com.tools.app.briefs"
+            android:taskAffinity="${applicationId}.briefs"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Tools"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
@@ -350,7 +355,7 @@
             android:name=".qr.QrActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:taskAffinity="com.tools.app.qr"
+            android:taskAffinity="${applicationId}.qr"
             android:label="@string/qr_code"
             android:icon="@drawable/ic_share_qr"
             android:theme="@style/Theme.Tools.Sheet">
@@ -363,7 +368,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.tools.app.files"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
@@ -375,7 +380,7 @@
             android:process=":lock"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:taskAffinity="com.tools.app.lock"
+            android:taskAffinity="${applicationId}.lock"
             android:theme="@style/Theme.Tools.Lock" />
 
         <service
@@ -419,7 +424,7 @@
              is fixed: Routines looks the provider up by it. -->
         <provider
             android:name="com.samsung.android.sdk.routines.v3.internal.RoutineSdkContentProvider"
-            android:authorities="com.tools.app.provider.routines.v3"
+            android:authorities="${applicationId}.provider.routines.v3"
             android:exported="true"
             android:permission="com.samsung.android.permission.sdk.routines.v3.ACCESS_ROUTINES">
             <intent-filter>
@@ -462,7 +467,7 @@
             android:name=".japanese.JapaneseReaderActivity"
             android:exported="false"
             android:label="@string/read_japanese"
-            android:taskAffinity="com.tools.app.japanese"
+            android:taskAffinity="${applicationId}.japanese"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Tools"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />

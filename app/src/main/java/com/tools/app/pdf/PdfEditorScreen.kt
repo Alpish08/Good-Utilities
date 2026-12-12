@@ -131,7 +131,7 @@ fun PdfEditorScreen(onBack: () -> Unit) {
         val f = d.share ?: return@LaunchedEffect
         if (d.consumed) return@LaunchedEffect
         d.consumed = true
-        val uri = FileProvider.getUriForFile(context, "com.tools.app.files", f)
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
         val send = Intent(Intent.ACTION_SEND).setType("application/pdf")
             .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(send, t(R.string.pdf_share_pdf)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

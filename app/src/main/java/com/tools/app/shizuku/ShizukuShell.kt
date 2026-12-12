@@ -22,7 +22,7 @@ class ShizukuShell : IShizukuShell.Stub() {
         const val ALLOW_RESTRICTED_SETTINGS = 2
         const val BATTERY_REPORT = 3
 
-        private const val PKG = "com.tools.app"
+        private const val PKG = com.tools.app.BuildConfig.APPLICATION_ID
         private val COMMANDS = mapOf(
             // Charge limit and Private DNS write Samsung's / Android's protected settings.
             GRANT_SECURE_SETTINGS to "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS",

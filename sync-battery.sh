@@ -15,7 +15,7 @@ ARGS=(--ei asoc "$ASOC")
 [ -n "$FIRST" ] && ARGS+=(--es first "$FIRST")
 [ -n "$MADE" ] && ARGS+=(--es made "$MADE")
 # -f 32 (FLAG_INCLUDE_STOPPED_PACKAGES) delivers it even when Good Utilities isn't running.
-OUT=$(adb shell am broadcast -f 32 -a com.tools.app.SAMSUNG_BATTERY -n com.tools.app/.battery.SamsungBatterySync "${ARGS[@]}")
+OUT=$(adb shell am broadcast -f 32 -a com.tools.app.SAMSUNG_BATTERY -n dev.alpish08.goodutilities/com.tools.app.battery.SamsungBatterySync "${ARGS[@]}")
 if printf '%s' "$OUT" | grep -q 'data="saved"'; then
   echo "Good Utilities: health ${ASOC}%${USAGE:+, $((USAGE / 100)) cycles}"
 else

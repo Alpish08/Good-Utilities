@@ -26,6 +26,7 @@ object Storage {
         Documents("Documents"), // PDF editor, converted documents
         Videos("Videos"),     // Compressed / converted video
         Icons("Icons"),       // Icon maker
+        Backup("Backup"),     // About › Details › Backup
     }
 
     class NoAccess : Exception(t(R.string.storage_allow_all_files_access_for_good_utilit, ROOT))

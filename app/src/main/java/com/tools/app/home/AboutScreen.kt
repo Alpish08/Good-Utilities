@@ -179,6 +179,9 @@ fun AboutDetailsScreen(onBack: () -> Unit) {
     val open = opener()
     val libraries = libraries()
     val developers = developers()
+    var backingUp by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var restoring by remember { androidx.compose.runtime.mutableStateOf<Uri?>(null) }
+    val pickBackup = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { restoring = it }
     com.tools.app.ui.OneUiScaffold(title = t(R.string.about_details), onBack = onBack) {
         sectionLabel(t(R.string.about_developers))
         cardList(developers, key = { "dev-" + it.name }, dividerStart = 72.dp) { d ->
@@ -206,12 +209,20 @@ fun AboutDetailsScreen(onBack: () -> Unit) {
                 onClick = if (n == 0) null else ({ com.tools.app.CrashLog.share(context) }),
             )
         }
+        // Backup: everything in one password-locked file, and back again (see Backup.kt).
+        sectionLabel(t(R.string.backup_title))
+        cardList(listOf(0, 1), key = { "backup-$it" }) { i ->
+            if (i == 0) ListRow(t(R.string.backup_export), summary = t(R.string.backup_export_summary), onClick = { backingUp = true })
+            else ListRow(t(R.string.backup_restore), summary = t(R.string.backup_restore_summary), onClick = { pickBackup.launch(arrayOf("*/*")) })
+        }
         sectionLabel(t(R.string.about_open_source))
         cardList(libraries, key = { "lib-" + it.name }) { l ->
             ListRow(l.name, summary = l.role, onClick = { open(l.url) })
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
+    if (backingUp) BackupDialog(onDismiss = { backingUp = false })
+    restoring?.let { RestoreDialog(it, onDismiss = { restoring = null }) }
 }
 
 /** Round profile picture; logos sit inset on a soft background so they read like an avatar. */

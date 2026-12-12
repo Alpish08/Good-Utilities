@@ -97,6 +97,17 @@ object IdStore {
         l.add(to, l.removeAt(from)); save(c, l)
     }
 
+    /** The decrypted image as stored (JPEG), for a password-locked backup only. */
+    fun bytes(c: Context, id: String, back: Boolean): ByteArray? = runCatching { decrypt(file(c, id, back).readBytes()) }.getOrNull()
+
+    /** A card from a backup: its images (already re-encoded) encrypted again with this phone's key, after the others. */
+    fun restore(c: Context, title: String, added: Long, front: ByteArray, back: ByteArray?) {
+        val id = UUID.randomUUID().toString()
+        file(c, id, false).writeBytes(encrypt(front))
+        if (back != null) file(c, id, true).writeBytes(encrypt(back))
+        save(c, cards.value + IdCard(id, title, back != null, added))
+    }
+
     /** The decrypted image, decoded for display (null if missing). */
     fun image(c: Context, id: String, back: Boolean): Bitmap? = runCatching {
         val bytes = decrypt(file(c, id, back).readBytes())

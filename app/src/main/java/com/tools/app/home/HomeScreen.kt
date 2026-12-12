@@ -100,6 +100,8 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     val music by MusicDownloader.state.collectAsState()
     val limit = ChargeLimit.activeLimit(context)
     remember { com.tools.app.card.CardStore.load(context) }
+    val move = rememberMoveState(context)
+    val pickBackup = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { move.restoring = it }
     val cards by com.tools.app.card.CardStore.state.collectAsState()
     // Battery health for the Miscellaneous row (Samsung's figures when Good Utilities may read them).
     var battery by remember { mutableStateOf<com.tools.app.battery.BatterySnapshot?>(null) }
@@ -284,6 +286,8 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
             }
             return@OneUiScaffold
         }
+        // The move to the new package name (see MoveCards.kt).
+        moveCard(move, context) { pickBackup.launch(arrayOf("*/*")) }
         if (!access) {
             card(key = "storage-access") {
                 ListRow(
@@ -357,6 +361,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         }
     }
     }
+    MoveDialogs(move)
 }
 
 private fun homeTips() = listOf(

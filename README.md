@@ -1,5 +1,10 @@
 # Good Utilities
 
+> **Moved in 6.0.** Good Utilities now installs as `dev.alpish08.goodutilities`, a separate app from the old
+> `com.tools.app`, so it won't update over it. Coming from 5.x: update to **5.1**, tap **Export** on its
+> "Good Utilities has moved" card, install **6.0**, tap **Restore** on its Home card, then uninstall the old app.
+> App lock, Shizuku setup, Quick panel tiles and widgets need turning on again. Obtainium users: add 6.0 as a new app.
+
 A collection of everyday tools for Android, designed to look and feel like Samsung's own One UI 8.5 apps:
 expanding titles, floating toolbar buttons, frosted menus and popups, a blurred bottom tab bar, floating
 search pill that morphs into the search bar as the keyboard opens, compact One UI buttons, multi-select with
@@ -118,6 +123,9 @@ Requirements: Android Studio (its bundled JDK), Android SDK 37.
 ./gradlew :app:assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
+
+`./gradlew -Pbridge :app:assembleRelease` builds 5.1 instead, the last update for the old package name
+(`com.tools.app`), which shows the "moved" card.
 
 Release builds are signed with the key in `~/.good-utilities/release.p12`. Its password is read from the
 macOS Keychain item "Good Utilities release key", or from the `GU_KEYSTORE_PASSWORD` environment variable.

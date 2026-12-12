@@ -69,7 +69,7 @@ import java.util.Locale
 /** file:// URIs can't be passed in intents; serve app files (Good Utilities folder, cache) through our FileProvider. */
 fun contentUri(ctx: Context, uri: Uri): Uri =
     if (uri.scheme == "file") runCatching {
-        androidx.core.content.FileProvider.getUriForFile(ctx, "com.tools.app.files", java.io.File(uri.path ?: ""))
+        androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", java.io.File(uri.path ?: ""))
     }.getOrDefault(uri) else uri
 
 fun openInReader(ctx: Context, uri: Uri, kind: Kind) {

@@ -7,12 +7,16 @@ android {
     namespace = "com.tools.app"
     compileSdk { version = release(37) }
 
+    // 6.0 moved to its own package name. `-Pbridge` builds the last update for the old one (com.tools.app), whose
+    // Home card walks people over: Export, install the new app, Restore there, uninstall the old one.
+    val bridge = providers.gradleProperty("bridge").isPresent
+    val appId = if (bridge) "com.tools.app" else "dev.alpish08.goodutilities"
     defaultConfig {
-        applicationId = "com.tools.app"
+        applicationId = appId
         minSdk = 29
         targetSdk = 36
-        versionCode = 189
-        versionName = "5.0.6"
+        versionCode = if (bridge) 190 else 200
+        versionName = if (bridge) "5.1" else "6.0"
         // S24 Ultra (and every modern phone) is arm64; keeps the bundled Python/FFmpeg small.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -48,7 +52,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true; aidl = true }
+    buildFeatures { compose = true; aidl = true; buildConfig = true }
+    // Static shortcuts must name their package outright, so shortcuts.xml is written from shortcuts.xml.in per build.
+    val generatedRes = layout.buildDirectory.dir("generated/res/package").get().asFile
+    File(generatedRes, "xml").apply { mkdirs() }.resolve("shortcuts.xml")
+        .writeText(file("shortcuts.xml.in").readText().replace("@PACKAGE@", appId))
+    sourceSets["main"].res.srcDir(generatedRes)
     // yt-dlp runs as a native Python binary, which must be extracted to disk.
     packaging {
         jniLibs { useLegacyPackaging = true }

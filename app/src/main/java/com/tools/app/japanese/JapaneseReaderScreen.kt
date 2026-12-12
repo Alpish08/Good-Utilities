@@ -132,7 +132,7 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
                 t(R.string.jp_take_photo), summary = t(R.string.jp_a_sign_a_page_a_game_screen),
                 onClick = {
                     photoFile.delete()
-                    camera.launch(FileProvider.getUriForFile(ctx, "com.tools.app.files", photoFile))
+                    camera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".files", photoFile))
                 },
             )
         }
