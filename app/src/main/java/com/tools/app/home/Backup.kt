@@ -54,10 +54,10 @@ object Backup {
     /** The app's own settings files. Not "briefs_account" (a mail password). */
     private val PREFS = listOf(
         "applock", "autobypass", "briefs", "briefs_reading", "chargelimit", "colors", "counters", "home", "iconmaker",
-        "japanese", "music", "print", "reader", "samsung_battery", "scan", "settings", "tabs_widget", "ui", "video",
+        "japanese", "music", "print", "reader", "samsung_battery", "scan", "settings", "tabs_widget", "texteditor", "ui", "video",
     )
     /** App lock's list and PIN (as stored: salted hash), Card balance. */
-    private val FILES = listOf("applock.conf", "applock_pin", "cards.json")
+    private val FILES = listOf("applock.conf", "applock_pin", "applock_scramble", "cards.json")
 
     private val MAGIC = "GUBACKUP".toByteArray()
     private const val ROUNDS = 310_000
@@ -94,7 +94,7 @@ object Backup {
             o.put("cards", JSONArray().apply {
                 IdStore.cards.value.forEach { card ->
                     val front = IdStore.bytes(c, card.id, false) ?: return@forEach
-                    put(JSONObject().put("t", card.title).put("a", card.added).put("f", b64(front))
+                    put(JSONObject().put("t", card.title).put("a", card.added).put("z", card.blur).put("f", b64(front))
                         .apply { if (card.hasBack) IdStore.bytes(c, card.id, true)?.let { put("b", b64(it)) } })
                 }
             })
@@ -134,7 +134,7 @@ object Backup {
                 val card = a.getJSONObject(i)
                 val added0 = card.getLong("a")
                 if (IdStore.cards.value.any { it.added == added0 && it.title == card.getString("t") }) continue
-                IdStore.restore(c, card.getString("t"), added0, unb64(card.getString("f")), card.optString("b").ifEmpty { null }?.let(::unb64))
+                IdStore.restore(c, card.getString("t"), added0, unb64(card.getString("f")), card.optString("b").ifEmpty { null }?.let(::unb64), card.optBoolean("z"))
                 added++
             }
         }

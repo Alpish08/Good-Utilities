@@ -33,7 +33,6 @@ class JapaneseReaderActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         JpPrefs.init(this)
-        WordStore.init(this)
         take(intent)
         setContent {
             OneUiTheme {

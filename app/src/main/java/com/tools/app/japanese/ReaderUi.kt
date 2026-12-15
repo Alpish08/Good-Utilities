@@ -138,8 +138,6 @@ fun ReaderRoot(source: ReaderSource, onClose: () -> Unit) {
     val dictVersion by DictJobs.version.collectAsState()
     val dictState by DictJobs.state.collectAsState()
     val installed = remember(dictVersion, dictState) { Jmdict.installed(ctx) }
-    val saved by WordStore.words.collectAsState()
-    val savedKeys = remember(saved) { saved.map { it.key }.toSet() }
     var words by remember(text) { mutableStateOf<List<Word>?>(null) }
     var infos by remember(text) { mutableStateOf<List<WordInfo>?>(null) }
 
@@ -232,8 +230,8 @@ fun ReaderRoot(source: ReaderSource, onClose: () -> Unit) {
                 }
                 if (rows.isEmpty()) description(t(R.string.jp_no_words_in_this_line), key = "noWords")
                 else cardList(rows, key = { it.key }) { item ->
-                    if (item.info != null) WordRow(item.info, installed, savedKeys, romajis?.getOrNull(item.info.idx).orEmpty(), dim = false)
-                    else ParticleGroup(item.particles.orEmpty(), installed, savedKeys, romajis)
+                    if (item.info != null) WordRow(item.info, installed, romajis?.getOrNull(item.info.idx).orEmpty(), dim = false)
+                    else ParticleGroup(item.particles.orEmpty(), installed, romajis)
                 }
             }
             sectionLabel(t(R.string.jp_english))
@@ -429,7 +427,7 @@ fun formatMb(bytes: Long): String = if (bytes < 1_000_000) "${bytes / 1000} KB" 
 // --- Word rows ----------------------------------------------------------------------------------------------------
 
 @Composable
-private fun ParticleGroup(particles: List<WordInfo>, installed: Boolean, savedKeys: Set<String>, romajis: List<String>?) {
+private fun ParticleGroup(particles: List<WordInfo>, installed: Boolean, romajis: List<String>?) {
     val c = OneUi.colors
     var open by remember { mutableStateOf(false) }
     Column {
@@ -438,36 +436,24 @@ private fun ParticleGroup(particles: List<WordInfo>, installed: Boolean, savedKe
             trailing = { Icon(if (open) OneUiIcons.ChevronUp else OneUiIcons.ChevronDown, null, tint = c.textSecondary, modifier = Modifier.size(22.dp)) },
             onClick = { open = !open }, dimmed = true,
         )
-        if (open) particles.forEach { WordRow(it, installed, savedKeys, romajis?.getOrNull(it.idx).orEmpty(), dim = true) }
+        if (open) particles.forEach { WordRow(it, installed, romajis?.getOrNull(it.idx).orEmpty(), dim = true) }
     }
 }
 
 @Composable
-private fun WordRow(info: WordInfo, installed: Boolean, savedKeys: Set<String>, romaji: String, dim: Boolean) {
+private fun WordRow(info: WordInfo, installed: Boolean, romaji: String, dim: Boolean) {
     val c = OneUi.colors
     val ctx = LocalContext.current
     val w = info.word
     var expanded by remember { mutableStateOf(false) }
     val e = info.entry
-    val key = w.base
-    val isSaved = key in savedKeys
     val inflected = w.base != w.surface
-    // Reading of the dictionary form, for saving.
-    val dictReading = remember(info) {
-        when {
-            !w.base.any(Kana::isKanji) -> Kana.toHiragana(w.base)
-            e != null && e.kana.isNotEmpty() -> e.kana.firstOrNull { !inflected && it == w.reading } ?: e.kana.first()
-            !inflected -> w.reading
-            else -> ""
-        }
-    }
-    val meaningText = e?.senses?.take(3)?.joinToString(" · ") { it.glosses.take(2).joinToString("; ") } ?: ""
 
     Row(
         Modifier
             .fillMaxWidth()
             .clickable { expanded = !expanded }
-            .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+            .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 12.dp)
             .graphicsLayer { alpha = if (dim) 0.55f else 1f },
         verticalAlignment = Alignment.Top,
     ) {
@@ -515,19 +501,6 @@ private fun WordRow(info: WordInfo, installed: Boolean, savedKeys: Set<String>, 
                     )
                 }
             }
-        }
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable {
-                if (isSaved) WordStore.remove(key)
-                else WordStore.add(key, w.base, dictReading, meaningText, e?.senses?.firstOrNull()?.pos?.let(Jmdict::posLabel) ?: w.pos)
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                if (isSaved) t(R.string.jp_remove_from_my_words) else t(R.string.jp_save_to_my_words),
-                tint = if (isSaved) c.accent else c.textSecondary, modifier = Modifier.size(24.dp),
-            )
         }
     }
 }

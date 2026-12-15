@@ -132,7 +132,13 @@ private fun PinHeader(state: CustomLockState, dotsTop: androidx.compose.ui.unit.
 
 @Composable
 private fun PinPad(state: CustomLockState, onDigit: (Char) -> Unit, onDelete: () -> Unit, onUseFingerprint: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Scramble numbers: a fresh order every time the lock shows, so where you tap gives nothing away.
+    val order = androidx.compose.runtime.remember {
+        if (PinStore.scrambled(ctx)) "0123456789".toList().shuffled(java.security.SecureRandom()).joinToString("") else "1234567890"
+    }
     PinKeypad(
+        order = order,
         color = White, onDigit = onDigit, onDelete = onDelete, enabled = !state.busy,
         leftKey = if (state.fingerprintAvailable) ({
             Box(

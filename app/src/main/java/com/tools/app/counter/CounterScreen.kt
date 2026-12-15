@@ -138,7 +138,7 @@ private fun CounterList(items: List<Counter>, onBack: () -> Unit, onOpen: (Count
     val allIds = items.map { it.id }
 
     OneUiScaffold(
-        title = t(R.string.counter_title), onBack = onBack,
+        title = t(R.string.counter_title), onBack = onBack, expandedTitle = true,
         selection = if (selecting) com.tools.app.ui.Selection(
             count = selected.size,
             allSelected = allIds.isNotEmpty() && selected.size == allIds.size,

@@ -337,6 +337,40 @@
             </intent-filter>
         </activity>
 
+        <!-- Text editor: any file as text (Open with from My Files and other apps). Each file gets its own window. -->
+        <activity
+            android:name=".texteditor.TextEditorActivity"
+            android:exported="true"
+            android:label="@string/home_text_editor"
+            android:theme="@style/Theme.Tools"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/javascript" />
+                <data android:mimeType="application/x-sh" />
+                <data android:mimeType="application/x-yaml" />
+                <data android:mimeType="application/x-subrip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- Any file at all, so My Files' "Open with" offers the editor for unknown extensions (.psvita, .cfg, …). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Briefs: Gmail newsletters as readable articles. Opened from Home only (no launcher icon), in its own task,
              where Recents names it "Briefs". -->
         <activity

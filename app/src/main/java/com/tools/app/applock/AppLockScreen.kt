@@ -191,6 +191,16 @@ fun AppLockSettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
                 onClick = onSetPin,
             )
             if (pinSet) com.tools.app.ui.CardDivider()
+            if (pinSet) {
+                var scramble by remember { mutableStateOf(PinStore.scrambled(context)) }
+                com.tools.app.ui.CardDivider()
+                ListRow(
+                    t(R.string.lock_scramble), summary = t(R.string.lock_scramble_summary),
+                    trailing = { OneUiSwitch(scramble) },
+                    onClick = { scramble = !scramble; PinStore.setScrambled(context, scramble) },
+                )
+            }
+            if (pinSet) com.tools.app.ui.CardDivider()
             if (pinSet) ListRow(t(R.string.lock_remove_tools_pin), summary = t(R.string.lock_go_back_to_samsung_s_prompt), onClick = {
                 PinStore.clear(context); pinSet = false
             })

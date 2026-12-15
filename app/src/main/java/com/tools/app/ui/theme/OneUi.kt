@@ -159,9 +159,11 @@ fun OneUiLight(content: @Composable () -> Unit) {
 fun OneUiTheme(
     /** Like Samsung's apps, hide the status bar in landscape (swipe down to see it). Off for windows that manage their own bars. */
     landscapeHidesStatusBar: Boolean = true,
+    /** true / false: dark or light whatever the phone's theme (Text editor's own setting); null follows the phone. */
+    darkOverride: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = darkOverride ?: isSystemInDarkTheme()
     if (landscapeHidesStatusBar) LandscapeStatusBar()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.remember { Glow.load(ctx) }

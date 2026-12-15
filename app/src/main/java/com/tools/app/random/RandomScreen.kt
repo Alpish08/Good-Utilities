@@ -232,8 +232,10 @@ fun RandomScreen(onBack: () -> Unit) {
     ) {
         // The result: a card for numbers; the dice sit on the page itself (tap them to roll).
         item(key = "result") {
+            // Landscape: a shorter result, so the options aren't pushed under the Generate button.
+            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 560
             val inner: @Composable (Modifier) -> Unit = { m ->
-                Box(m.fillMaxWidth().height(if (st.mode == 0) 190.dp else 210.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                Box(m.fillMaxWidth().height(if (st.mode == 0) (if (short) 130.dp else 190.dp) else (if (short) 150.dp else 210.dp)).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
                     if (st.mode == 0) NumberResult(
                         values = if (rolling) liveNumbers else st.numbers,
                         modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },

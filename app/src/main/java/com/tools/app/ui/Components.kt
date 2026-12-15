@@ -995,18 +995,19 @@ fun MasterSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
         Modifier
             .padding(horizontal = CardMargin, vertical = CardGap / 2)
             .fillMaxWidth()
-            .clip(OneUi.CardShape)
+            // One UI 8.5 (Settings › All files access): a 56 dp pill, not a card.
+            .clip(CircleShape)
             .background(c.card),
     ) {
-        // Like a Settings row: the highlight is a rounded card 5 dp inside, and the text and switch shrink a touch.
+        // Like a Settings row: the highlight is the same pill 5 dp inside, and the text and switch shrink a touch.
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(RowHighlightInset)
-                .clip(RoundedCornerShape(OneUi.CardRadius - RowHighlightInset))
+                .clip(CircleShape)
                 .toggleable(checked, source, LocalIndication.current, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-                .heightIn(min = 68.dp - RowHighlightInset * 2)
-                .padding(start = RowPadding - RowHighlightInset, end = 22.dp - RowHighlightInset, top = 14.dp - RowHighlightInset, bottom = 14.dp - RowHighlightInset)
+                .heightIn(min = 56.dp - RowHighlightInset * 2)
+                .padding(start = RowPadding - RowHighlightInset, end = 18.dp - RowHighlightInset, top = 8.dp - RowHighlightInset, bottom = 8.dp - RowHighlightInset)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.45f; scaleX = scale; scaleY = scale },
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -41,6 +41,11 @@ object PinStore {
 
     fun clear(c: Context) = file(c).delete()
 
+    /** Scramble numbers: the lock screen's keys in a new order each time. A file, so the :lock process sees changes. */
+    private fun scrambleFile(c: Context) = File(c.filesDir, "applock_scramble")
+    fun scrambled(c: Context) = scrambleFile(c).exists()
+    fun setScrambled(c: Context, on: Boolean) { if (on) scrambleFile(c).writeText("1") else scrambleFile(c).delete() }
+
     /** Slow on purpose (~tens of ms); call off the main thread. */
     fun verify(c: Context, pin: String): Boolean {
         val (len, salt, hash) = read(c) ?: return false

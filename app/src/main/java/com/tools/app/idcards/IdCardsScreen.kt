@@ -36,6 +36,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -137,6 +140,8 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
     fun showingBack(id: String) = Math.floorMod(turns[id] ?: 0, 2) == 1
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    // Blurred cards tapped open this visit; leaving Virtual cards blurs them again.
+    var revealed by remember { mutableStateOf(setOf<String>()) }
     val scope = rememberCoroutineScope()
     var replacingBack by remember { mutableStateOf(false) }
     // A replacement photo goes through the corner editor first (straightened to the card's shape).
@@ -192,6 +197,13 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
             if (card == null) OverflowMenu(listOf(tips))
             else OverflowMenu(buildList {
                 add(t(R.string.id_rename) to { renaming = true })
+                // Order: the card in view moves one place, and the pager follows it.
+                val at = cards.indexOf(card)
+                if (at > 0) add(t(R.string.id_move_left) to { IdStore.move(context, at, at - 1); scope.launch { pager.scrollToPage(at - 1) } })
+                if (at < cards.lastIndex) add(t(R.string.id_move_right) to { IdStore.move(context, at, at + 1); scope.launch { pager.scrollToPage(at + 1) } })
+                add((if (card.blur) t(R.string.id_dont_blur) else t(R.string.id_blur)) to {
+                    IdStore.setBlur(context, card.id, !card.blur); revealed = revealed - card.id
+                })
                 add(t(R.string.id_replace_front) to { pick(false) })
                 add((if (card.hasBack) t(R.string.id_replace_back) else t(R.string.id_add_back)) to { pick(true) })
                 if (card.hasBack) add(t(R.string.id_remove_back) to { IdStore.removeBack(context, card.id); turns = turns - card.id })
@@ -216,8 +228,9 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
             ) { i ->
                 val card = cards[i]
-                FlipCard(card, turns[card.id] ?: 0, onSwipe = { down ->
-                    if (card.hasBack) turns = turns + (card.id to (turns[card.id] ?: 0) + if (down) 1 else -1)
+                val hidden = card.blur && card.id !in revealed
+                FlipCard(card, turns[card.id] ?: 0, hidden = hidden, onReveal = { revealed = revealed + card.id }, onSwipe = { down ->
+                    if (card.hasBack && !hidden) turns = turns + (card.id to (turns[card.id] ?: 0) + if (down) 1 else -1)
                 })
             }
             }
@@ -253,16 +266,19 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
 
 /** A card that turns over the way you swipe: down and its top comes towards you, up and its bottom does. */
 @Composable
-private fun FlipCard(card: IdCard, turns: Int, onSwipe: (down: Boolean) -> Unit) {
+private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal: () -> Unit = {}, onSwipe: (down: Boolean) -> Unit) {
     val c = OneUi.colors
     val angle by animateFloatAsState(turns * 180f, tween(440, easing = com.tools.app.ui.theme.OneUiEasing), label = "flip")
     // The nearest half-turn decides which face is visible; the face is drawn relative to it so it never shows mirrored.
     val half = kotlin.math.round(angle / 180f).toInt()
     val back = Math.floorMod(half, 2) == 1 && card.hasBack
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // Blurred (⋮ › Blur until tapped): one tap shows it until Virtual cards is opened again.
+    val blur by animateFloatAsState(if (hidden) 1f else 0f, tween(320, easing = com.tools.app.ui.theme.OneUiEasing), label = "blur")
+    Box(contentAlignment = Alignment.Center) {
         CardFace(
-            card, back = back, crop = true,
+            card, back = back, crop = true, blur = blur,
             modifier = Modifier.fillMaxWidth().aspectRatio(CardRatio)
+                .pointerInput(card.id, hidden) { if (hidden) detectTapGestures { onReveal() } }
                 .pointerInput(card.id) {
                     var dy = 0f
                     detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (kotlin.math.abs(dy) > 50f) onSwipe(dy > 0f) }) { _, d -> dy += d }
@@ -275,6 +291,12 @@ private fun FlipCard(card: IdCard, turns: Int, onSwipe: (down: Boolean) -> Unit)
                 .clip(CardShape)
                 .border(1.dp, com.tools.app.ui.pillEdge(c.isDark), CardShape),
         )
+        if (blur > 0f) Column(
+            Modifier.graphicsLayer { alpha = blur }, horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            androidx.compose.material3.Icon(Icons.Rounded.VisibilityOff, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Text(t(R.string.id_tap_to_show), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+        }
     }
 }
 
@@ -292,7 +314,7 @@ private fun PageCapsules(count: Int, current: Int) {
 
 /** One side of a card, decrypted in memory for display. */
 @Composable
-private fun CardFace(card: IdCard, back: Boolean, modifier: Modifier = Modifier, crop: Boolean = false) {
+private fun CardFace(card: IdCard, back: Boolean, modifier: Modifier = Modifier, crop: Boolean = false, blur: Float = 0f) {
     val context = LocalContext.current
     val c = OneUi.colors
     val bmp by produceState<Bitmap?>(null, card.id, back, card.hasBack) {
@@ -303,8 +325,11 @@ private fun CardFace(card: IdCard, back: Boolean, modifier: Modifier = Modifier,
         if (b != null) Image(
             b.asImageBitmap(), card.title,
             contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth().aspectRatio(CardRatio),
+            modifier = Modifier.fillMaxWidth().aspectRatio(CardRatio)
+                .then(if (blur > 0f) Modifier.blur((28 * blur).dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
         )
+        // Android 11 and older can't blur: a dark veil instead, so nothing shows through.
+        if (blur > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = blur * if (android.os.Build.VERSION.SDK_INT >= 31) 0.25f else 0.92f)))
     }
 }
 

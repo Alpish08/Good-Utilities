@@ -59,8 +59,6 @@ fun PinDots(entered: Int, slots: Int, shake: Int, color: Color) {
     }
 }
 
-private val LETTERS = mapOf('2' to "ABC", '3' to "DEF", '4' to "GHI", '5' to "JKL", '6' to "MNO", '7' to "PQRS", '8' to "TUV", '9' to "WXYZ")
-
 /** One UI-style number pad. [leftKey] fills the empty bottom-left slot (e.g. fingerprint). */
 @Composable
 fun PinKeypad(
@@ -69,17 +67,22 @@ fun PinKeypad(
     onDelete: () -> Unit,
     enabled: Boolean = true,
     leftKey: (@Composable () -> Unit)? = null,
+    /** The ten digits in key order (the last one sits between [leftKey] and ⌫); shuffled for Scramble numbers. */
+    order: String = "1234567890",
 ) {
-    val rows = listOf("123", "456", "789")
+    val rows = order.take(9).chunked(3)
+    // A short tick under the finger on every key, like Samsung's keypad.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val tick = { view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP, android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         rows.forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { r.forEach { d -> DigitKey(d, color, enabled) { onDigit(d) } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { r.forEach { d -> DigitKey(d, color, enabled) { tick(); onDigit(d) } } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) { leftKey?.invoke() }
-            DigitKey('0', color, enabled) { onDigit('0') }
+            DigitKey(order[9], color, enabled) { tick(); onDigit(order[9]) }
             Box(
-                Modifier.size(80.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onDelete),
+                Modifier.size(80.dp).clip(CircleShape).clickable(enabled = enabled) { tick(); onDelete() },
                 contentAlignment = Alignment.Center,
             ) { Icon(OneUiIcons.Backspace, t(R.string.pdf_delete), tint = color, modifier = Modifier.size(26.dp)) }
         }
@@ -94,8 +97,6 @@ private fun DigitKey(d: Char, color: Color, enabled: Boolean, onClick: () -> Uni
         verticalArrangement = Arrangement.Center,
     ) {
         Text(d.toString(), fontFamily = SamsungFont, fontSize = 32.sp, fontWeight = FontWeight.Medium, color = color, lineHeight = 34.sp)
-        // "1" keeps an empty letters line so its row lines up; "0" has none so it centres with ⌫.
-        if (d != '0') Text(LETTERS[d] ?: " ", fontFamily = SamsungFont, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = color.copy(alpha = 0.55f), letterSpacing = 1.sp)
     }
 }
 

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -128,9 +130,12 @@ fun QrScreen(onBack: () -> Unit) {
                 exit = fadeOut(tween(150)),
             ) {
                 // Just the code on its white tile, straight on the page.
+                // In landscape it's sized to fit between the text field and the buttons, not to the width (half off screen).
+                val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                val side = minOf(cfg.screenWidthDp * 0.78f, (cfg.screenHeightDp - 236).coerceAtLeast(180).toFloat()).dp
                 Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.fillMaxWidth(0.78f).aspectRatio(1f).clip(RoundedCornerShape(22.dp))
+                        Modifier.size(side).clip(RoundedCornerShape(22.dp))
                             .background(Color.White).padding(16.dp),
                     ) { image?.let { Image(it, t(R.string.home_qr_code), Modifier.fillMaxSize(), filterQuality = FilterQuality.None) } }
                 }

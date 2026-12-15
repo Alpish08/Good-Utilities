@@ -136,6 +136,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         ),
         t(R.string.home_files) to listOf(
             Tool(Route.Reader, t(R.string.home_document_reader), t(R.string.home_pdfs_word_files_and_text_one_ui_style), Icons.AutoMirrored.Rounded.MenuBook, IconColors.Orange),
+            Tool(Route.TextEditor, t(R.string.home_text_editor), t(R.string.home_text_editor_summary), Icons.Rounded.EditNote, IconColors.Gray),
             Tool(Route.PdfEditor, t(R.string.home_pdf_editor), t(R.string.home_merge_split_reorder_sign_and_annotate), Icons.Rounded.PictureAsPdf, IconColors.Red),
             Tool(Route.Converter, t(R.string.home_file_converter), t(R.string.home_images_documents_audio_and_video), Icons.Rounded.SwapHoriz, IconColors.Pink),
             Tool(Route.Print, t(R.string.home_print), t(R.string.home_print_pdfs_photos_and_documents), Icons.Rounded.Print, IconColors.Blue),
@@ -234,6 +235,10 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     if (choosingGlow) GlowPicker(onDismiss = { choosingGlow = false })
     val haze = remember { dev.chrisbanes.haze.HazeState() }
 
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // A tab with more tools than fit on the screen (Files) scrolls its title away too.
+    val longTab = state.tab >= 0 && groups.getOrNull(state.tab)?.second?.size?.let { (it + 1) * 74 > cfg.screenHeightDp - 250 } == true
     androidx.compose.runtime.CompositionLocalProvider(com.tools.app.ui.LocalHazeState provides haze) {
     OneUiScaffold(
         title = "Good Utilities",
@@ -246,7 +251,9 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         // while searching, the title stays pinned.
         // A filtered tab keeps its title pinned, except in landscape, where the short screen needs the room: there it
         // scrolls away with the list like the all-tools view.
-        floatingToolbar = (state.tab < 0 || androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) && !searching,
+        // A tab whose tools are taller than the screen (Files) scrolls the same way in portrait, so its last tools
+        // can come out from under the tab bar.
+        floatingToolbar = (state.tab < 0 || longTab || landscape) && !searching,
         // The list fades out toward the tab bar everywhere.
         fadeUnderBottomBar = true,
         actions = {
@@ -356,6 +363,8 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                             if (i != tools.lastIndex) com.tools.app.ui.CardDivider(IconRowDivider)
                         }
                     }
+                    // A long tab gets room at the end, so its last tool scrolls clear of the tab bar's fade.
+                    if (longTab && !landscape) androidx.compose.foundation.layout.Spacer(Modifier.size(1.dp, 64.dp))
                 }
             }
         }

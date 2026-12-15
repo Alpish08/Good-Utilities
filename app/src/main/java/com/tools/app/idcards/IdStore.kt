@@ -20,7 +20,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** One stored ID: its name and whether it has a back. The images live encrypted in idcards/<id>_front|back. */
-data class IdCard(val id: String, val title: String, val hasBack: Boolean, val added: Long)
+/** [blur]: shown blurred until tapped (each time Virtual cards opens), e.g. a Social Security card. */
+data class IdCard(val id: String, val title: String, val hasBack: Boolean, val added: Long, val blur: Boolean = false)
 
 /**
  * ID cards: photos of your IDs (driver's license, Social Security card…), front and back. Everything (the list of
@@ -54,13 +55,13 @@ object IdStore {
         loaded = true
         cards.value = runCatching {
             val a = JSONArray(String(decrypt(index(c).readBytes())))
-            (0 until a.length()).map { i -> a.getJSONObject(i).run { IdCard(getString("id"), getString("t"), getBoolean("b"), getLong("a")) } }
+            (0 until a.length()).map { i -> a.getJSONObject(i).run { IdCard(getString("id"), getString("t"), getBoolean("b"), getLong("a"), optBoolean("z")) } }
         }.getOrDefault(emptyList())
     }
 
     private fun save(c: Context, list: List<IdCard>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("b", it.hasBack).put("a", it.added)) }
+        list.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("b", it.hasBack).put("a", it.added).apply { if (it.blur) put("z", true) }) }
         index(c).writeBytes(encrypt(a.toString().toByteArray()))
         cards.value = list
     }
@@ -91,6 +92,8 @@ object IdStore {
     }
 
     /** Moves a card to a new place in the stack. */
+    fun setBlur(c: Context, id: String, on: Boolean) = save(c, cards.value.map { if (it.id == id) it.copy(blur = on) else it })
+
     fun move(c: Context, from: Int, to: Int) {
         val l = cards.value.toMutableList()
         if (from !in l.indices || to !in l.indices) return
@@ -101,11 +104,11 @@ object IdStore {
     fun bytes(c: Context, id: String, back: Boolean): ByteArray? = runCatching { decrypt(file(c, id, back).readBytes()) }.getOrNull()
 
     /** A card from a backup: its images (already re-encoded) encrypted again with this phone's key, after the others. */
-    fun restore(c: Context, title: String, added: Long, front: ByteArray, back: ByteArray?) {
+    fun restore(c: Context, title: String, added: Long, front: ByteArray, back: ByteArray?, blur: Boolean = false) {
         val id = UUID.randomUUID().toString()
         file(c, id, false).writeBytes(encrypt(front))
         if (back != null) file(c, id, true).writeBytes(encrypt(back))
-        save(c, cards.value + IdCard(id, title, back != null, added))
+        save(c, cards.value + IdCard(id, title, back != null, added, blur))
     }
 
     /** The decrypted image, decoded for display (null if missing). */

@@ -76,18 +76,13 @@ import java.time.format.DateTimeFormatter
 
 private val DateFmt = DateTimeFormatter.ofPattern("d MMM yyyy")
 
-/** Main page of the Japanese reader: capture options, tile help, model status and "My words". */
+/** Main page of the Japanese reader: capture options, tile help, and model status. */
 @Composable
 fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) {
-        JpPrefs.init(ctx); WordStore.init(ctx); Translate.refresh(); DictJobs.refreshInfo()
+        JpPrefs.init(ctx); Translate.refresh(); DictJobs.refreshInfo()
     }
-    var practicing by remember { mutableStateOf(false) }
-    BackHandler(practicing) { practicing = false }
-    if (practicing) { Flashcards(onClose = { practicing = false }); return }
-
-    val words by WordStore.words.collectAsState()
     val dictVersion by DictJobs.version.collectAsState()
     val dictState by DictJobs.state.collectAsState()
     val assets by DictJobs.assets.collectAsState()
@@ -228,96 +223,6 @@ fun JapaneseReaderScreen(onBack: () -> Unit, notice: String? = null) {
                 t(R.string.jp_romaji), summary = t(R.string.jp_show_latin_letters_under_the_kana),
                 trailing = { OneUiSwitch(JpPrefs.romaji) }, onClick = { JpPrefs.changeRomaji(!JpPrefs.romaji) },
             )
-        }
-
-        sectionLabel(t(R.string.jp_my_words, words.size), trailing = {
-            if (words.isNotEmpty()) Text(t(R.string.jp_practice), fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = OneUi.colors.accent, modifier = Modifier.clip(CircleShape).clickable { practicing = true }.padding(horizontal = 12.dp, vertical = 6.dp))
-        })
-        if (words.isEmpty()) {
-            card("empty") {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t(R.string.jp_no_words_yet), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = OneUi.colors.text)
-                    Text(t(R.string.jp_tap_the_star_on_a_word_while_reading_a), fontSize = 13.5.sp, lineHeight = 19.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-        } else {
-            cardList(words, key = { "word-" + it.id }) { w -> SavedWordRow(w) }
-        }
-    }
-}
-
-@Composable
-private fun SavedWordRow(w: SavedWord) {
-    val c = OneUi.colors
-    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            RubyWord(w.segments, 26.sp)
-            Text(w.meaning.ifEmpty { t(R.string.jp_no_meaning_saved) }, fontSize = 14.sp, lineHeight = 19.sp, color = c.text, maxLines = 3, modifier = Modifier.padding(top = 2.dp))
-            Text(
-                listOf(w.pos, "added " + DateFmt.format(Instant.ofEpochMilli(w.added).atZone(ZoneId.systemDefault()))).filter { it.isNotEmpty() }.joinToString(" · "),
-                fontSize = 12.sp, color = c.textSecondary, modifier = Modifier.padding(top = 3.dp),
-            )
-        }
-        Box(Modifier.size(44.dp).clip(CircleShape).clickable { WordStore.remove(w.key) }, contentAlignment = Alignment.Center) {
-            Icon(OneUiIcons.Close, t(R.string.pdf_delete), tint = c.textSecondary, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-/** Simple flashcards: word first, tap to reveal reading + meaning, then Again / Got it. */
-@Composable
-private fun Flashcards(onClose: () -> Unit) {
-    val c = OneUi.colors
-    val saved by WordStore.words.collectAsState()
-    // A snapshot of the deck for this session: least-known first, oldest first.
-    val deck = remember { mutableStateOf(saved.sortedWith(compareBy({ it.box }, { it.added }))) }
-    var queue by remember { mutableStateOf(deck.value) }
-    var revealed by remember { mutableStateOf(false) }
-    var done by remember { mutableIntStateOf(0) }
-    var gotIt by remember { mutableIntStateOf(0) }
-    val missed = remember { mutableSetOf<String>() }
-    val total = deck.value.size
-    val card = queue.firstOrNull()
-
-    ToolPage(t(R.string.jp_practice), onClose) {
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (card == null) {
-                Spacer(Modifier.weight(1f))
-                Text(t(R.string.convert_all_done), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = c.text)
-                Text(t(R.string.jp_of_words_knew_on_the_first_go_come_bac, gotIt, total), fontSize = 15.sp, lineHeight = 21.sp, color = c.textSecondary, modifier = Modifier.padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                PillButton(t(R.string.jp_back_to_my_words), onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp))
-                Spacer(Modifier.weight(1f))
-            } else {
-                Text(t(R.string.jp_to_go, (total - queue.size + 1).coerceAtMost(total), total, queue.size), fontSize = 13.5.sp, color = c.textSecondary, modifier = Modifier.padding(top = 12.dp, bottom = 12.dp))
-                Box(
-                    Modifier.weight(1f).fillMaxWidth().clip(OneUi.CardShape).background(c.card).clickable { revealed = true }.padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // Before the reveal there is no furigana: you try to read it first.
-                        RubyWord(card.segments, 52.sp, showRuby = revealed)
-                        if (revealed) {
-                            Text(card.reading.ifEmpty { card.word }, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = c.accent, modifier = Modifier.padding(top = 18.dp))
-                            if (JpPrefs.romaji) Text(Kana.toRomaji(card.reading), fontSize = 15.sp, color = c.textSecondary)
-                            Text(card.meaning.ifEmpty { t(R.string.jp_no_meaning_saved) }, fontSize = 18.sp, lineHeight = 25.sp, color = c.text, modifier = Modifier.padding(top = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            if (card.pos.isNotEmpty()) Text(card.pos, fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 8.dp))
-                        } else {
-                            Text(t(R.string.jp_tap_to_reveal), fontSize = 15.sp, color = c.textSecondary, modifier = Modifier.padding(top = 28.dp))
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton(t(R.string.jp_again), {
-                        WordStore.setBox(card.key, 0); missed.add(card.key)
-                        queue = queue.drop(1) + card; revealed = false; done++
-                    }, modifier = Modifier.weight(1f), tonal = true, enabled = revealed)
-                    PillButton(t(R.string.jp_got_it), {
-                        WordStore.setBox(card.key, card.box + 1)
-                        if (card.key !in missed) gotIt++
-                        queue = queue.drop(1); revealed = false; done++
-                    }, modifier = Modifier.weight(1f), enabled = revealed)
-                }
-            }
         }
     }
 }

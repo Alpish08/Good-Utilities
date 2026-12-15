@@ -82,11 +82,13 @@ internal fun ReaderBar(
     title: String, onBack: () -> Unit, modifier: Modifier = Modifier, alpha: Float = 0.94f,
     /** PDF pages: the bar turns a see-through grey and blurs the pages scrolling under it. */
     haze: dev.chrisbanes.haze.HazeState? = null,
+    /** Overrides the bar's colour (Text editor's grey over its white page). */
+    tint: androidx.compose.ui.graphics.Color? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val c = OneUi.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val fill = if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
+    val fill = tint ?: if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
     Row(
         modifier.fillMaxWidth()
             .then(haze?.let { blurBehind(it, c.background) } ?: Modifier)

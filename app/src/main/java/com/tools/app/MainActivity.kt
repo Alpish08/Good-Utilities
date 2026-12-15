@@ -39,7 +39,7 @@ import com.tools.app.music.MusicScreen
 import com.tools.app.music.MusicSettingsScreen
 import com.tools.app.ui.theme.OneUiTheme
 
-enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, Scan, BatchRename, AppCloner, VideoSettings, AppLockSettings }
+enum class Route { Home, Battery, PdfEditor, Converter, Compressor, Random, VideoDownloader, Reader, QrCode, Print, Japanese, GuideAppLock, GuideBattery, About, AppLockPin, PrivateDns, Music, MusicSettings, YouTubeSignIn, ColorPicker, Blur, AppLock, ChargeLimit, AudioMerge, AudioTrim, BackgroundRemover, ApkExtractor, IconMaker, CardBalance, Briefs, IdCards, Counter, CornerCrop, AboutDetails, Scan, BatchRename, AppCloner, VideoSettings, AppLockSettings, TextEditor }
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Back stack, e.g. "Home,Music". Kept as a string so it survives process recreation. */
@@ -172,6 +172,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         Route.VideoDownloader -> com.tools.app.video.VideoDownloaderScreen(onBack = ::pop, onOpenSettings = { push(Route.VideoSettings) })
                         Route.VideoSettings -> com.tools.app.video.VideoSettingsScreen(onBack = ::pop)
                         Route.Reader -> com.tools.app.reader.ReaderHomeScreen(onBack = ::pop)
+                        Route.TextEditor -> com.tools.app.texteditor.TextEditorHome(onBack = ::pop)
                         Route.QrCode -> com.tools.app.qr.QrScreen(onBack = ::pop)
                         Route.Japanese -> com.tools.app.japanese.JapaneseReaderScreen(onBack = ::pop)
                         Route.Print -> com.tools.app.print.PrintScreen(onBack = ::pop)

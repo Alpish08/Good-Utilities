@@ -52,6 +52,7 @@ import com.tools.app.ui.OneUiDialog
 import com.tools.app.ui.OneUiScaffold
 import com.tools.app.ui.OverflowMenu
 import com.tools.app.ui.PillButton
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.width
@@ -89,6 +90,8 @@ fun CardBalanceScreen(onBack: () -> Unit) {
     var spend by remember { mutableStateOf(true) }
     var note by remember { mutableStateOf("") }
     var dialog by remember { mutableStateOf<Dialog?>(null) }
+    var setupName by remember { mutableStateOf("") }
+    var setupStart by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Entry?>(null) }
     var deleted by remember { mutableStateOf<List<Entry>>(emptyList()) }
     // Multi-select (long-press a payment): My Files / Reminder style, with Delete in a floating action bar.
@@ -144,7 +147,13 @@ fun CardBalanceScreen(onBack: () -> Unit) {
             onToggleAll = { selected = if (selected.size == allIds.size) emptySet() else allIds.toSet() },
             onCancel = { selecting = false; selected = emptySet() },
         ) else null,
-        bottomBar = if (selecting) ({
+        bottomBar = if (card == null) ({
+            // First visit: the fixed blue button creates the card set up above.
+            PillButton(
+                t(R.string.card_create), onClick = { CardStore.addCard(context, setupName.ifBlank { t(R.string.card_debit_card) }, CardStore.parse(setupStart) ?: 0L) },
+                modifier = Modifier.fillMaxWidth().then(Modifier.imePadding()),
+            )
+        }) else if (selecting) ({
             com.tools.app.ui.SelectionActions(
                 listOf(
                     Triple(com.tools.app.ui.OneUiIcons.Delete, t(R.string.pdf_delete)) {
@@ -176,7 +185,7 @@ fun CardBalanceScreen(onBack: () -> Unit) {
         },
     ) {
         if (card == null) {
-            card("setup") { SetupCard(onCreate = { name, start -> CardStore.addCard(context, name, start) }) }
+            card("setup") { SetupCard(setupName, { setupName = it }, setupStart, { setupStart = it }) }
             return@OneUiScaffold
         }
 
@@ -294,15 +303,10 @@ fun CardBalanceScreen(onBack: () -> Unit) {
         Dialog.Add -> {
             var name by remember { mutableStateOf("") }
             var start by remember { mutableStateOf("") }
-            var primary by remember { mutableStateOf(false) }
+            // A new card joins as an extra one; ⋮ › Make primary puts it on Home and the widget.
             OneUiDialog(t(R.string.card_add_card), { dialog = null }, buttons = listOf(t(R.string.ui_cancel) to { dialog = null }, t(R.string.pdf_add) to {
-                CardStore.addCard(context, name, CardStore.parse(start) ?: 0L, primary); dialog = null
+                CardStore.addCard(context, name, CardStore.parse(start) ?: 0L, primary = false); dialog = null
             })) {
-                com.tools.app.ui.ChoiceChips(listOf(t(R.string.card_primary), t(R.string.card_secondary)), if (primary) 0 else 1, { primary = it == 0 }, popup = true)
-                Text(
-                    if (primary) t(R.string.card_shown_on_home_and_in_the_widget) else t(R.string.card_open_it_from_switch_card),
-                    fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
-                )
                 PlainField(name, { name = it.take(40) }, t(R.string.card_card_name), Modifier.fillMaxWidth(), capitalize = true, popup = true)
                 Text(t(R.string.card_your_starting_balance), fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 MoneyField(start, { if (CardStore.acceptable(it)) start = it }, Modifier.fillMaxWidth(), popup = true)
@@ -361,19 +365,16 @@ fun CardBalanceScreen(onBack: () -> Unit) {
 
 /** First visit: name the card and say how much of it is yours. */
 @Composable
-private fun SetupCard(onCreate: (String, Long) -> Unit) {
+private fun SetupCard(name: String, onName: (String) -> Unit, start: String, onStart: (String) -> Unit) {
     val c = OneUi.colors
-    var name by remember { mutableStateOf("") }
-    var start by remember { mutableStateOf("") }
-    Column(Modifier.padding(18.dp)) {
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
         Text(t(R.string.card_set_up_a_card), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.text)
-        PlainField(name, { name = it.take(40) }, t(R.string.card_card_name_e_g_debit_card), Modifier.padding(top = 14.dp).fillMaxWidth(), capitalize = true)
+        PlainField(name, { onName(it.take(40)) }, t(R.string.card_card_name_e_g_debit_card), Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth(), capitalize = true)
+    }
+    com.tools.app.ui.CardDivider()
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
         Text(t(R.string.card_how_much_of_it_is_yours_right_now), fontSize = 14.sp, color = c.textSecondary, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
-        MoneyField(start, { if (CardStore.acceptable(it)) start = it }, Modifier.fillMaxWidth())
-        PillButton(
-            t(R.string.card_create), onClick = { onCreate(name.ifBlank { t(R.string.card_debit_card) }, CardStore.parse(start) ?: 0L) },
-            modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-        )
+        MoneyField(start, { if (CardStore.acceptable(it)) onStart(it) }, Modifier.fillMaxWidth())
     }
 }
 

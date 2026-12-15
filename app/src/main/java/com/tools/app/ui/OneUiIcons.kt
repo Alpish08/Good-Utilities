@@ -491,11 +491,85 @@ object OneUiIcons {
         }
     }
 
+    // ---- Text editor's Markdown bar: Samsung Notes-style line glyphs (1.6–2 strokes, rounded ends) ----
+
+    val MdHeading: ImageVector by lazy {
+        icon("MdHeading") { line(1.8f) { moveTo(6.5f, 5f); verticalLineTo(19f); moveTo(17.5f, 5f); verticalLineTo(19f); moveTo(6.5f, 12f); horizontalLineTo(17.5f) } }
+    }
+    val MdBold: ImageVector by lazy {
+        icon("MdBold") {
+            line(2.2f) {
+                moveTo(7.5f, 5.2f); verticalLineTo(18.8f); horizontalLineTo(13.6f); arcTo(3.45f, 3.45f, 0f, false, false, 13.6f, 11.9f); horizontalLineTo(7.5f)
+                moveTo(7.5f, 11.9f); horizontalLineTo(12.8f); arcTo(3.35f, 3.35f, 0f, false, false, 12.8f, 5.2f); horizontalLineTo(7.5f)
+            }
+        }
+    }
+    val MdItalic: ImageVector by lazy {
+        icon("MdItalic") { line(1.6f) { moveTo(10.5f, 5f); horizontalLineTo(17.5f); moveTo(6.5f, 19f); horizontalLineTo(13.5f); moveTo(14f, 5f); lineTo(10f, 19f) } }
+    }
+    val MdStrike: ImageVector by lazy {
+        icon("MdStrike") {
+            line(1.6f) {
+                moveTo(16.4f, 7.6f); curveTo(15.7f, 5.9f, 14.1f, 5f, 12f, 5f); curveTo(9.4f, 5f, 7.7f, 6.4f, 7.7f, 8.3f); curveTo(7.7f, 9.6f, 8.5f, 10.5f, 9.8f, 11.1f)
+                moveTo(14.6f, 13.2f); curveTo(15.8f, 13.8f, 16.5f, 14.6f, 16.5f, 15.8f); curveTo(16.5f, 17.8f, 14.6f, 19f, 12f, 19f); curveTo(9.6f, 19f, 7.9f, 18f, 7.2f, 16.3f)
+                moveTo(4.5f, 12.2f); horizontalLineTo(19.5f)
+            }
+        }
+    }
+    val MdChecklist: ImageVector by lazy {
+        icon("MdChecklist") {
+            line(1.6f) { roundRect(4.6f, 4.6f, 19.4f, 19.4f, 3.6f) }
+            line(1.6f) { moveTo(8.4f, 12.3f); lineTo(11f, 14.9f); lineTo(15.8f, 9.8f) }
+        }
+    }
+    val MdBullets: ImageVector by lazy {
+        icon("MdBullets") {
+            fill { circle(5.6f, 6.8f, 1.15f); circle(5.6f, 12f, 1.15f); circle(5.6f, 17.2f, 1.15f) }
+            line(1.6f) { moveTo(9.6f, 6.8f); horizontalLineTo(19.6f); moveTo(9.6f, 12f); horizontalLineTo(19.6f); moveTo(9.6f, 17.2f); horizontalLineTo(19.6f) }
+        }
+    }
+    val MdNumbers: ImageVector by lazy {
+        icon("MdNumbers") {
+            line(1.25f) {
+                moveTo(4.7f, 5.6f); lineTo(5.9f, 4.8f); verticalLineTo(8.8f)
+                moveTo(4.5f, 11f); curveTo(4.7f, 10.3f, 5.2f, 10f, 5.8f, 10f); curveTo(6.5f, 10f, 7f, 10.5f, 7f, 11.1f); curveTo(7f, 12f, 4.5f, 12.8f, 4.5f, 13.8f); horizontalLineTo(7f)
+                moveTo(4.6f, 15.3f); horizontalLineTo(6.9f); lineTo(5.6f, 16.8f); curveTo(6.4f, 16.8f, 7f, 17.3f, 7f, 18f); curveTo(7f, 18.7f, 6.4f, 19.2f, 5.7f, 19.2f); curveTo(5.2f, 19.2f, 4.8f, 19f, 4.6f, 18.7f)
+            }
+            line(1.6f) { moveTo(10.2f, 6.8f); horizontalLineTo(19.6f); moveTo(10.2f, 12f); horizontalLineTo(19.6f); moveTo(10.2f, 17.2f); horizontalLineTo(19.6f) }
+        }
+    }
+    val MdQuote: ImageVector by lazy {
+        icon("MdQuote") {
+            fill { circle(7.6f, 10.4f, 2.4f); circle(15.6f, 10.4f, 2.4f) }
+            line(1.6f) { moveTo(10f, 10.4f); curveTo(10f, 13.8f, 8.6f, 15.9f, 6.2f, 17.2f); moveTo(18f, 10.4f); curveTo(18f, 13.8f, 16.6f, 15.9f, 14.2f, 17.2f) }
+        }
+    }
+    val MdCode: ImageVector by lazy {
+        icon("MdCode") { line(1.6f) { moveTo(8.6f, 7.4f); lineTo(4f, 12f); lineTo(8.6f, 16.6f); moveTo(15.4f, 7.4f); lineTo(20f, 12f); lineTo(15.4f, 16.6f) } }
+    }
+    val MdLink: ImageVector by lazy {
+        icon("MdLink") {
+            line(1.6f) {
+                moveTo(12.9f, 7f); lineTo(14.2f, 5.7f); arcToRelative(3.5f, 3.5f, 0f, false, true, 4.95f, 4.95f); lineTo(16.5f, 13.3f); arcToRelative(3.5f, 3.5f, 0f, false, true, -4.95f, 0f)
+                moveTo(11.1f, 17f); lineTo(9.8f, 18.3f); arcToRelative(3.5f, 3.5f, 0f, false, true, -4.95f, -4.95f); lineTo(7.5f, 10.7f); arcToRelative(3.5f, 3.5f, 0f, false, true, 4.95f, 0f)
+                moveTo(9.6f, 14.4f); lineTo(14.4f, 9.6f)
+            }
+        }
+    }
+
+    /** One UI's pen (Calendar's edit button beside its name): an outlined pencil, rounded end top-right, tip bottom-left. */
+    val EditPen: ImageVector by lazy {
+        icon("EditPen") {
+            line(1.6f) { moveTo(14.9f, 5.1f); lineTo(5.9f, 14.1f); lineTo(4.8f, 19.2f); lineTo(9.9f, 18.1f); lineTo(18.9f, 9.1f); arcTo(2.83f, 2.83f, 0f, false, false, 14.9f, 5.1f); close() }
+            line(1.6f) { moveTo(5.9f, 14.1f); lineTo(9.9f, 18.1f) }
+        }
+    }
+
+    /** Samsung's clipboard (Samsung Keyboard's toolbar): a rounded board with the clip as a tab hanging from its top. */
     val ContentPaste: ImageVector by lazy {
         icon("ContentPaste") {
-            line(1.8f) { moveTo(8.6f, 4.8f); horizontalLineTo(8f); arcTo(3.2f, 3.2f, 0f, false, false, 4.8f, 8f); verticalLineTo(17.6f); arcTo(3.2f, 3.2f, 0f, false, false, 8f, 20.8f); horizontalLineTo(16f); arcTo(3.2f, 3.2f, 0f, false, false, 19.2f, 17.6f); verticalLineTo(8f); arcTo(3.2f, 3.2f, 0f, false, false, 16f, 4.8f); horizontalLineTo(15.4f) }
-            line(1.8f) { roundRect(8.6f, 2.9f, 15.4f, 6.5f, 1.6f) }
-            line(1.8f) { moveTo(8.6f, 12f); horizontalLineTo(15.4f); moveTo(8.6f, 15.8f); horizontalLineTo(13f) }
+            line(1.8f) { roundRect(5.2f, 3.2f, 18.8f, 20.8f, 3.4f) }
+            line(1.8f) { moveTo(8.3f, 3.2f); verticalLineTo(5.2f); arcTo(1.7f, 1.7f, 0f, false, false, 10f, 6.9f); horizontalLineTo(14f); arcTo(1.7f, 1.7f, 0f, false, false, 15.7f, 5.2f); verticalLineTo(3.2f) }
         }
     }
 

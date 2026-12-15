@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -53,11 +54,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
 
-internal enum class TKind { Para, Heading, Bullet, Quote, Code, Rule, Gap }
+/** Widest a column of text gets (dp), for line lengths that read well. */
+internal const val ReadingWidth = 680
+
+internal enum class TKind { Para, Heading, Bullet, Quote, Code, Rule, Gap, Table }
+
+/** Table blocks keep their rows on lines and their cells split by this (so search still reads the text). */
+internal const val CELL = '\u001F'
 
 internal class TBlock(val kind: TKind, val level: Int, val text: AnnotatedString)
 
-private val inline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|\\*(.+?)\\*|`([^`]+)`|\\[([^\\]]+)]\\(([^)]*)\\)")
+private val inline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|\\*(.+?)\\*|`([^`]+)`|\\[([^\\]]+)]\\(([^)]*)\\)|~~(.+?)~~")
 
 private fun styled(s: String): AnnotatedString = buildAnnotatedString {
     var last = 0
@@ -69,7 +76,8 @@ private fun styled(s: String): AnnotatedString = buildAnnotatedString {
             g[2].isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(g[2]) }
             g[3].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[3]) }
             g[4].isNotEmpty() -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0x33888888))) { append(g[4]) }
-            else -> withStyle(SpanStyle(color = Color(0xFF3679FD))) { append(g[5]) }
+            g[5].isNotEmpty() -> withStyle(SpanStyle(color = Color(0xFF3679FD))) { append(g[5]) }
+            else -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(g[7]) }
         }
         last = m.range.last + 1
     }
@@ -106,12 +114,32 @@ internal fun parseText(raw: String, markdown: Boolean): List<TBlock> {
             line.isBlank() -> { flush(); if (out.lastOrNull()?.kind != TKind.Gap) out.add(TBlock(TKind.Gap, 0, AnnotatedString(""))) }
             heading.matches(line) -> { flush(); val m = heading.find(line)!!; out.add(TBlock(TKind.Heading, m.groupValues[1].length, styled(m.groupValues[2].trim()))) }
             Regex("^\\s*([-*_])(\\s*\\1){2,}\\s*$").matches(line) -> { flush(); out.add(TBlock(TKind.Rule, 0, AnnotatedString(""))) }
+            t.startsWith("|") && lines.getOrNull(i + 1)?.trim()?.let { Regex("^\\|?\\s*:?-{2,}.*\\|").containsMatchIn(it) } == true -> {
+                flush()
+                fun cells(l: String) = l.trim().removePrefix("|").removeSuffix("|").split('|').map { it.trim() }
+                val rows = arrayListOf(cells(t)); i += 2
+                while (i < lines.size && lines[i].trimStart().startsWith("|")) { rows.add(cells(lines[i])); i++ }
+                i--
+                out.add(TBlock(TKind.Table, 0, buildAnnotatedString {
+                    rows.forEachIndexed { r, row ->
+                        if (r > 0) append('\n')
+                        row.forEachIndexed { k, cell -> if (k > 0) append(CELL); if (r == 0) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(styled(cell)) } else append(styled(cell)) }
+                    }
+                }))
+            }
             t.startsWith(">") -> { flush(); out.add(TBlock(TKind.Quote, 0, styled(t.removePrefix(">").trim()))) }
             bullet.matches(line) -> {
                 flush()
                 val m = bullet.find(line)!!
                 val marker = if (m.groupValues[2][0].isDigit()) m.groupValues[2] else "•"
-                out.add(TBlock(TKind.Bullet, m.groupValues[1].length / 2, buildAnnotatedString { append("$marker  "); append(styled(m.groupValues[3])) }))
+                val box = Regex("^\\[([ xX])]\\s+(.*)$").find(m.groupValues[3])
+                out.add(TBlock(TKind.Bullet, m.groupValues[1].length / 2, buildAnnotatedString {
+                    when {
+                        box == null -> { append("$marker  "); append(styled(m.groupValues[3])) }
+                        box.groupValues[1] == " " -> { append("☐  "); append(styled(box.groupValues[2])) }
+                        else -> { append("☑  "); withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = Color(0xFF8A8A90))) { append(styled(box.groupValues[2])) } }
+                    }
+                }))
             }
             else -> para.add(t)
         }
@@ -187,7 +215,9 @@ internal fun TextViewer(
             }
         }
         SelectionContainer(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = navBottom + 32.dp)) {
+            // A comfortable line length in landscape: the text keeps to a centred column instead of 1000 dp lines.
+            val side = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - ReadingWidth) / 2).coerceAtLeast(20).dp
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = navBottom + 32.dp)) {
                 items(blocks.size) { bi ->
                     val b = blocks[bi]
                     val fs = settings.fontSize
@@ -199,24 +229,56 @@ internal fun TextViewer(
                             s, (s + query.trim().length).coerceAtMost(b.text.length),
                         )
                     }
-                    when (b.kind) {
-                        TKind.Gap -> Box(Modifier.height((fs * 0.7f).dp))
-                        TKind.Rule -> HorizontalDivider(Modifier.padding(vertical = 14.dp), 1.dp, c.divider)
-                        TKind.Heading -> {
-                            val scale = when (b.level) { 1 -> 1.7f; 2 -> 1.45f; 3 -> 1.25f; else -> 1.1f }
-                            Text(shown, fontSize = (fs * scale).sp, lineHeight = (fs * scale * 1.3f).sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-                        }
-                        TKind.Bullet -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.text, modifier = Modifier.padding(start = (12 + b.level * 18).dp, top = 2.dp, bottom = 2.dp))
-                        TKind.Quote -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.textSecondary, fontStyle = FontStyle.Italic, modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 2.dp))
-                        TKind.Code -> Text(
-                            shown, fontSize = (fs * 0.88f).sp, lineHeight = (fs * 1.4f).sp, fontFamily = FontFamily.Monospace, color = c.text,
-                            modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card).padding(14.dp),
-                        )
-                        TKind.Para -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.text, modifier = Modifier.padding(vertical = 1.dp))
-                    }
+                    TBlockView(b, shown, fs)
                 }
             }
         }
     }
     if (infoOpen) InfoDialog(info, null, null) { infoOpen = false }
+}
+
+/** One block of a text or Markdown document, as One Reader draws it (also Text editor's Preview). */
+@Composable
+internal fun TBlockView(b: TBlock, shown: AnnotatedString, fs: Float) {
+    val c = OneUi.colors
+    when (b.kind) {
+        TKind.Gap -> Box(Modifier.height((fs * 0.7f).dp))
+        TKind.Rule -> HorizontalDivider(Modifier.padding(vertical = 14.dp), 1.dp, c.divider)
+        TKind.Heading -> {
+            val scale = when (b.level) { 1 -> 1.7f; 2 -> 1.45f; 3 -> 1.25f; else -> 1.1f }
+            Text(shown, fontSize = (fs * scale).sp, lineHeight = (fs * scale * 1.3f).sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+        }
+        TKind.Bullet -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.text, modifier = Modifier.padding(start = (12 + b.level * 18).dp, top = 2.dp, bottom = 2.dp))
+        TKind.Quote -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.textSecondary, fontStyle = FontStyle.Italic, modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 2.dp))
+        TKind.Code -> Text(
+            shown, fontSize = (fs * 0.88f).sp, lineHeight = (fs * 1.4f).sp, fontFamily = FontFamily.Monospace, color = c.text,
+            modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card).padding(14.dp),
+        )
+        TKind.Para -> Text(shown, fontSize = fs.sp, lineHeight = (fs * 1.55f).sp, color = c.text, modifier = Modifier.padding(vertical = 1.dp))
+        TKind.Table -> {
+            // Rows of equal-width cells in a rounded card, a hairline between rows.
+            val rows = remember(shown) {
+                var at = 0
+                shown.text.split('\n').map { line ->
+                    var k = at
+                    val cells = line.split(CELL).map { cell -> shown.subSequence(k, k + cell.length).also { k += cell.length + 1 } }
+                    at += line.length + 1; cells
+                }
+            }
+            val cols = rows.maxOf { it.size }
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card),
+            ) {
+                rows.forEachIndexed { r, row ->
+                    if (r > 0) HorizontalDivider(thickness = 1.dp, color = c.divider)
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+                        for (k in 0 until cols) Text(
+                            row.getOrNull(k) ?: AnnotatedString(""), fontSize = (fs * 0.9f).sp, lineHeight = (fs * 1.35f).sp, color = c.text,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
