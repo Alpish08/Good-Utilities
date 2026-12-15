@@ -530,12 +530,13 @@ object OneUiIcons {
     }
     val MdNumbers: ImageVector by lazy {
         icon("MdNumbers") {
-            line(1.25f) {
-                moveTo(4.7f, 5.6f); lineTo(5.9f, 4.8f); verticalLineTo(8.8f)
-                moveTo(4.5f, 11f); curveTo(4.7f, 10.3f, 5.2f, 10f, 5.8f, 10f); curveTo(6.5f, 10f, 7f, 10.5f, 7f, 11.1f); curveTo(7f, 12f, 4.5f, 12.8f, 4.5f, 13.8f); horizontalLineTo(7f)
-                moveTo(4.6f, 15.3f); horizontalLineTo(6.9f); lineTo(5.6f, 16.8f); curveTo(6.4f, 16.8f, 7f, 17.3f, 7f, 18f); curveTo(7f, 18.7f, 6.4f, 19.2f, 5.7f, 19.2f); curveTo(5.2f, 19.2f, 4.8f, 19f, 4.6f, 18.7f)
+            // Small digits on well-spaced rows, so 1, 2 and 3 don't run into each other.
+            line(1.15f) {
+                moveTo(4.9f, 3.75f); lineTo(5.9f, 3.15f); verticalLineTo(6.45f)
+                moveTo(4.6f, 11.10f); curveTo(4.8f, 10.55f, 5.2f, 10.35f, 5.75f, 10.35f); curveTo(6.4f, 10.35f, 6.85f, 10.75f, 6.85f, 11.30f); curveTo(6.85f, 12.10f, 4.6f, 12.75f, 4.6f, 13.65f); horizontalLineTo(6.95f)
+                moveTo(4.65f, 17.55f); horizontalLineTo(6.8f); lineTo(5.6f, 18.95f); curveTo(6.35f, 18.95f, 6.9f, 19.40f, 6.9f, 19.95f); curveTo(6.9f, 20.50f, 6.35f, 20.85f, 5.7f, 20.85f); curveTo(5.25f, 20.85f, 4.85f, 20.70f, 4.6f, 20.40f)
             }
-            line(1.6f) { moveTo(10.2f, 6.8f); horizontalLineTo(19.6f); moveTo(10.2f, 12f); horizontalLineTo(19.6f); moveTo(10.2f, 17.2f); horizontalLineTo(19.6f) }
+            line(1.6f) { moveTo(10.2f, 4.8f); horizontalLineTo(19.6f); moveTo(10.2f, 12.0f); horizontalLineTo(19.6f); moveTo(10.2f, 19.2f); horizontalLineTo(19.6f) }
         }
     }
     val MdQuote: ImageVector by lazy {

@@ -177,9 +177,31 @@ fun OneUiTheme(
             LocalOneUi provides c,
             LocalContentColor provides c.text,
             androidx.compose.foundation.LocalIndication provides if (dark) PressHighlight.Dark else PressHighlight.Light,
-            content = content,
-        )
+        ) { NoKeyboardTextBox(content) }
     }
+}
+
+/**
+ * Keeps the keyboard from covering the screen with its own text box in landscape (Gboard on stock Android, e.g. the
+ * Retroid Pocket 6), so you type straight into the app's field. Compose already asks for no full screen, but Gboard
+ * ignores that; the "no extract UI" flag is the one it honours.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun NoKeyboardTextBox(content: @Composable () -> Unit) {
+    androidx.compose.ui.platform.InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(
+                androidx.compose.ui.platform.PlatformTextInputMethodRequest { attrs ->
+                    request.createInputConnection(attrs).also {
+                        attrs.imeOptions = attrs.imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+                            android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
+                    }
+                },
+            )
+        },
+        content = content,
+    )
 }
 
 /**
