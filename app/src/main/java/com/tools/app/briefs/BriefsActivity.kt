@@ -87,6 +87,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tools.app.reader.ReaderBar
+import androidx.compose.ui.graphics.compositeOver
 import com.tools.app.ui.ListRow
 import com.tools.app.ui.OneUiDialog
 import com.tools.app.ui.OneUiIcons
@@ -394,6 +395,16 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
     var web by remember { mutableStateOf<WebView?>(null) }
     var sizing by remember { mutableStateOf(false) }
     var contents by remember { mutableStateOf(false) }
+    // Search the article, like the document reader: WebView's own find highlights every match and steps through them.
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf(0 to 0) } // (current, total)
+    BackHandler(enabled = searching) { searching = false; query = "" }
+    LaunchedEffect(web) { web?.setFindListener { active, total, done -> if (done) found = active to total } }
+    LaunchedEffect(query, searching, web) {
+        val w = web ?: return@LaunchedEffect
+        if (searching && query.isNotEmpty()) w.findAllAsync(query) else { w.clearMatches(); found = 0 to 0 }
+    }
     val speech = rememberSpeech(uid)
     val topDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value + 64f
     // Tap the page to hide the header and the system bars for reading, and tap again to bring them back (as the PDF viewer).
@@ -490,7 +501,15 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
         Column(Modifier.align(Alignment.TopCenter)) {
             val bar: @Composable () -> Unit = {
                 // No fill of its own: the page draws the frosted strip under it (see page()), as the PDF reader's header.
-                ReaderBar(plainTitle(brief.sender), onBack = onBack, alpha = if (a == null) 0.94f else 0f) {
+                if (searching) com.tools.app.reader.SearchBar(
+                    query, { query = it },
+                    status = when { query.isEmpty() -> ""; found.second == 0 -> t(R.string.reader_no_results); else -> t(R.string.reader_of, found.first + 1, found.second) },
+                    onPrev = { web?.findNext(false) }, onNext = { web?.findNext(true) },
+                    onClose = { searching = false; query = "" },
+                    // Its own solid header colour: with the keyboard open the page shifts, and its frosted strip with it.
+                    tint = com.tools.app.reader.frostedBar(c.isDark).compositeOver(c.background),
+                ) else ReaderBar(plainTitle(brief.sender), onBack = onBack, alpha = if (a == null) 0.94f else 0f) {
+                    if (a != null) com.tools.app.ui.ToolbarIcon(com.tools.app.ui.OneUiIcons.Search, t(R.string.home_search)) { searching = true; bars = true }
                     OverflowMenu(buildList {
                         if ((a?.headings?.size ?: 0) >= 3) add(t(R.string.reader_contents) to { contents = true })
                         add(t(R.string.pdf_text_size) to { sizing = true })
@@ -514,7 +533,7 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
             }
             // The header keeps the app's own (dark) frosted look over a light page, like the PDF viewer over white pages.
             androidx.compose.animation.AnimatedVisibility(
-                visible = bars,
+                visible = bars || searching,
                 enter = fadeIn(tween(220, easing = com.tools.app.ui.theme.OneUiEasing)) + androidx.compose.animation.slideInVertically(tween(300, easing = com.tools.app.ui.theme.OneUiEasing)) { -it / 2 },
                 exit = fadeOut(tween(180, easing = com.tools.app.ui.theme.OneUiEasing)) + androidx.compose.animation.slideOutVertically(tween(260, easing = com.tools.app.ui.theme.OneUiEasing)) { -it / 2 },
             ) { bar() }

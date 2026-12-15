@@ -115,12 +115,14 @@ internal fun SearchBar(
     query: String, onQuery: (String) -> Unit, status: String,
     onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, alpha: Float = 0.94f,
     haze: dev.chrisbanes.haze.HazeState? = null,
+    /** Overrides the bar's colour (Briefs: a solid copy of its header, which the page itself can't keep in place). */
+    tint: androidx.compose.ui.graphics.Color? = null,
 ) {
     val c = OneUi.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val fill = if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
+    val fill = tint ?: if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
     Row(
         modifier.fillMaxWidth()
             .then(haze?.let { blurBehind(it, c.background) } ?: Modifier)
@@ -131,11 +133,12 @@ internal fun SearchBar(
             Icon(OneUiIcons.ArrowBack, t(R.string.reader_close_search), tint = c.text, modifier = Modifier.size(24.dp))
         }
         Row(
-            Modifier.weight(1f).height(42.dp).clip(CircleShape).background(com.tools.app.ui.pillColor(c.isDark))
-                .border(0.6.dp, com.tools.app.ui.pillEdge(c.isDark), CircleShape).padding(start = 12.dp, end = 4.dp),
+            Modifier.weight(1f).height(42.dp).clip(CircleShape)
+                // Outline only: the bar shows through; outline, icon and text in the full text colour (white in dark).
+                .border(1.dp, c.text, CircleShape).padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(OneUiIcons.Search, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+            Icon(OneUiIcons.Search, null, tint = c.text, modifier = Modifier.size(22.dp))
             BasicTextField(
                 query, onQuery, singleLine = true,
                 textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
@@ -145,7 +148,7 @@ internal fun SearchBar(
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = c.textSecondary)
+                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = c.text)
                             inner()
                         }
                         if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, modifier = Modifier.padding(start = 8.dp))

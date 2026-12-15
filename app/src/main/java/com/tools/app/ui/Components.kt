@@ -196,9 +196,14 @@ fun FrostBackground(modifier: Modifier, shape: Shape, alpha: () -> Float = { 1f 
                     )
                 } ?: Modifier,
             )
-            .background(if (haze != null) menuTint(c.popup, c.isDark) else chipColor(c.isDark)),
+            .background(if (haze != null) menuTint(c.popup, c.isDark) else chipColor(c.isDark))
+            .hairline(shape),
     )
 }
+
+/** Home's tab bar and search bar outline (0.5 dp, 5 % white on dark, 5 % black on light), on floating things only: popups, ⋮ menus, floating buttons (flat cards stay edgeless, as One UI's). */
+fun hairlineColor(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)
+fun Modifier.hairline(shape: Shape): Modifier = composed { border(0.5.dp, hairlineColor(OneUi.colors.isDark), shape) }
 
 /** #222222, as opaque as the search pill. */
 fun chipColor(dark: Boolean) = if (dark) Color(0xFF222222) else Color(0xFFE6E6EB)
@@ -1630,6 +1635,8 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
                     spotColor = Color.Black.copy(alpha = if (OneUi.colors.isDark) 0.9f else 0.5f),
                 )
                 .clip(shape)
+                // Home's tab bar and search bar outline.
+                .hairline(shape)
                 .onGloballyPositioned { onScreen = it.positionOnScreen() },
         ) {
             if (snap != null) {
@@ -1857,6 +1864,7 @@ fun OneUiDialog(
             // Portrait: edge to edge (12 dp margins). Landscape: a fixed width, centred, like Samsung's own popups.
             val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             Box(Modifier.then(if (landscape) Modifier.width(420.dp) else Modifier.fillMaxWidth()).clip(RoundedCornerShape(28.dp))
+                .hairline(RoundedCornerShape(28.dp))
                 .pointerInput(Unit) { detectTapGestures { } }.onGloballyPositioned { onScreen = it.positionOnScreen() }) {
             if (shot != null) {
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize().blur(MenuBlurRadius, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)) {
