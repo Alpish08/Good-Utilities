@@ -247,6 +247,9 @@ class PressHighlight private constructor(private val color: Color) : androidx.co
     companion object {
         val Light = PressHighlight(Color(0x14000000))
         val Dark = PressHighlight(Color(0x1FFFFFFF))
+        /** Samsung's card rows and ⋮ menu items (SamsungPress): a brighter fill, 20 % white measured in Settings and Clock. */
+        val RowDark = PressHighlight(Color(0x33FFFFFF))
+        val RowLight = PressHighlight(Color(0x1F000000))
     }
 }
 

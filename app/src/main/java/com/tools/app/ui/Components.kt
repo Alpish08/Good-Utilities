@@ -91,6 +91,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawBehind
@@ -211,7 +212,21 @@ val CardMargin = 10.dp
 /** How far lists fade out at the top and bottom edges. */
 val FadeLength = 38.dp
 private val RowPadding = 18.dp
-private val RowHighlightInset = 5.dp
+/**
+ * Press highlight styles, each switchable on its own (true = Samsung's, false = ours).
+ * Samsung's (Settings, Clock): the row fills edge to edge, clipped by its card's or menu's own corners, at 20 % white
+ * (measured: a 23 grey row turns 69, Clock's 38 menu turns 81). Ours: an inset rounded capsule at 12 %.
+ * Cards (rows, master switch pills) use Samsung's; ⋮ menus keep ours, which matches the popups' buttons and the
+ * tab bar's inset presses.
+ */
+const val SamsungCardPress = true
+const val SamsungMenuPress = false
+private val RowHighlightInset = if (SamsungCardPress) 0.dp else 5.dp
+/** The highlight those rows and menu items use: Samsung's brighter fill, or the app's usual one. */
+@Composable
+internal fun rowIndication(samsung: Boolean = SamsungCardPress): androidx.compose.foundation.Indication =
+    if (samsung) (if (OneUi.colors.isDark) com.tools.app.ui.theme.PressHighlight.RowDark else com.tools.app.ui.theme.PressHighlight.RowLight)
+    else LocalIndication.current
 /** Gap between card groups (each card contributes half). */
 internal val CardGap = 20.dp
 private val DividerInset = 16.dp
@@ -930,10 +945,10 @@ fun ListRow(
             // The press highlight is a rounded card of its own, 5 dp inside the row (like the ⋮ menu's items), with
             // corners concentric with the card's; the padding inside shrinks by the same 5 dp so nothing moves.
             .padding(RowHighlightInset)
-            .clip(RoundedCornerShape(OneUi.CardRadius - RowHighlightInset))
+            .then(if (SamsungCardPress) Modifier else Modifier.clip(RoundedCornerShape(OneUi.CardRadius - RowHighlightInset)))
             .then(
-                if (onLongClick != null) Modifier.combinedClickable(source, LocalIndication.current, enabled = enabled, onClick = { onClick?.invoke() }, onLongClick = onLongClick)
-                else if (onClick != null) Modifier.clickable(source, LocalIndication.current, enabled = enabled, onClick = onClick) else Modifier,
+                if (onLongClick != null) Modifier.combinedClickable(source, rowIndication(), enabled = enabled, onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+                else if (onClick != null) Modifier.clickable(source, rowIndication(), enabled = enabled, onClick = onClick) else Modifier,
             )
             .heightIn(min = 56.dp - RowHighlightInset * 2)
             .padding(horizontal = RowPadding - RowHighlightInset, vertical = (if (leadingMedia) RowPadding else 15.dp) - RowHighlightInset)
@@ -1010,7 +1025,7 @@ fun MasterSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
                 .fillMaxWidth()
                 .padding(RowHighlightInset)
                 .clip(CircleShape)
-                .toggleable(checked, source, LocalIndication.current, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(checked, source, rowIndication(), enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .heightIn(min = 56.dp - RowHighlightInset * 2)
                 .padding(start = RowPadding - RowHighlightInset, end = 18.dp - RowHighlightInset, top = 8.dp - RowHighlightInset, bottom = 8.dp - RowHighlightInset)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.45f; scaleX = scale; scaleY = scale },
@@ -1102,9 +1117,9 @@ fun RoundCheck(
         }
     }
     val ring = c.textSecondary.copy(alpha = 0.7f)
-    // Solid, in the grey of Reminder's selected cards (#2F2F31; white in light mode): our cards are see-through, so a
-    // cutout showed the dark page behind them instead.
-    val tickColor = if (c.isDark) Color(0xFF2F2F31) else Color.White
+    // Solid, in the card's own resting grey (what the card shows unpressed; white in light mode): our cards are
+    // see-through, so a cutout showed the dark page behind them instead.
+    val tickColor = c.card.compositeOver(c.background)
     Box(
         modifier
             .size(20.dp)
@@ -1661,22 +1676,26 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
                     .heightIn(max = maxH)
                     .fadingEdges(menuScroll)
                     .verticalScroll(menuScroll)
-                    .padding(5.dp)
+                    // Samsung: no inset, so the first and last items' highlights reach the menu's rounded corners.
+                    .padding(if (SamsungMenuPress) 0.dp else 5.dp)
                     .widthIn(min = 150.dp)
                     .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
             ) {
-                for ((label, action) in items) {
+                items.forEachIndexed { i, (label, action) ->
                     val source = remember { MutableInteractionSource() }
                     val scale by pressScale(source, to = 0.961f)
+                    // The 5 dp the menu no longer pads goes to its end items, so the text sits where it did.
+                    val edge = if (SamsungMenuPress) 5.dp else 0.dp
                     Text(
                         label, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.text,
                         maxLines = 1,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 51.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable(source, LocalIndication.current) { open = false; backdrop = null; action() }
-                            .padding(horizontal = 22.dp)
+                            .heightIn(min = 51.dp + (if (i == 0) edge else 0.dp) + (if (i == items.lastIndex) edge else 0.dp))
+                            .then(if (SamsungMenuPress) Modifier else Modifier.clip(RoundedCornerShape(20.dp)))
+                            .clickable(source, rowIndication(SamsungMenuPress)) { open = false; backdrop = null; action() }
+                            .padding(horizontal = if (SamsungMenuPress) 27.dp else 22.dp)
+                            .padding(top = if (i == 0) edge else 0.dp, bottom = if (i == items.lastIndex) edge else 0.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                             .graphicsLayer { scaleX = scale; scaleY = scale },
                     )
