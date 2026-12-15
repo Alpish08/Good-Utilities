@@ -530,13 +530,13 @@ object OneUiIcons {
     }
     val MdNumbers: ImageVector by lazy {
         icon("MdNumbers") {
-            // Small digits on well-spaced rows, so 1, 2 and 3 don't run into each other.
-            line(1.15f) {
-                moveTo(4.9f, 3.75f); lineTo(5.9f, 3.15f); verticalLineTo(6.45f)
-                moveTo(4.6f, 11.10f); curveTo(4.8f, 10.55f, 5.2f, 10.35f, 5.75f, 10.35f); curveTo(6.4f, 10.35f, 6.85f, 10.75f, 6.85f, 11.30f); curveTo(6.85f, 12.10f, 4.6f, 12.75f, 4.6f, 13.65f); horizontalLineTo(6.95f)
-                moveTo(4.65f, 17.55f); horizontalLineTo(6.8f); lineTo(5.6f, 18.95f); curveTo(6.35f, 18.95f, 6.9f, 19.40f, 6.9f, 19.95f); curveTo(6.9f, 20.50f, 6.35f, 20.85f, 5.7f, 20.85f); curveTo(5.25f, 20.85f, 4.85f, 20.70f, 4.6f, 20.40f)
+            // Samsung Notes' numbered list: small digits on the same rows as the bullet list icon.
+            line(1.0f) {
+                moveTo(5.0f, 6.30f); lineTo(5.85f, 5.50f); verticalLineTo(8.10f)
+                moveTo(4.75f, 11.30f); curveTo(4.9f, 10.85f, 5.25f, 10.70f, 5.7f, 10.70f); curveTo(6.2f, 10.70f, 6.55f, 11.02f, 6.55f, 11.45f); curveTo(6.55f, 12.10f, 4.75f, 12.60f, 4.75f, 13.30f); horizontalLineTo(6.65f)
+                moveTo(4.8f, 15.90f); horizontalLineTo(6.5f); lineTo(5.55f, 17.00f); curveTo(6.15f, 17.00f, 6.6f, 17.35f, 6.6f, 17.80f); curveTo(6.6f, 18.20f, 6.15f, 18.50f, 5.65f, 18.50f); curveTo(5.3f, 18.50f, 4.95f, 18.38f, 4.75f, 18.12f)
             }
-            line(1.6f) { moveTo(10.2f, 4.8f); horizontalLineTo(19.6f); moveTo(10.2f, 12.0f); horizontalLineTo(19.6f); moveTo(10.2f, 19.2f); horizontalLineTo(19.6f) }
+            line(1.6f) { moveTo(9.6f, 6.8f); horizontalLineTo(19.6f); moveTo(9.6f, 12.0f); horizontalLineTo(19.6f); moveTo(9.6f, 17.2f); horizontalLineTo(19.6f) }
         }
     }
     val MdQuote: ImageVector by lazy {
