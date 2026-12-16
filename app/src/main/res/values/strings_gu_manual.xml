@@ -246,6 +246,13 @@
     <string name="rename_replace_note">Any case matches. Extensions stay as they are.</string>
     <string name="rename_undo">Undo</string>
     <string name="backup_title">Backup</string>
+    <string name="id_tip_edit_title">Edit or rearrange</string>
+    <string name="id_tip_edit">⋮ › Edit card changes a card\'s name and photos, and adds or removes its back. ⋮ › Rearrange shows arrows under the cards that move the one in view.</string>
+    <string name="id_tip_blur_title">Blur preview</string>
+    <string name="id_tip_blur">⋮ › Blur preview hides a card until you tap it, each time you open Virtual cards.</string>
+    <string name="id_edit_card">Edit card</string>
+    <string name="id_rearrange">Rearrange</string>
+    <string name="te_copy_all">Copy all</string>
     <string name="te_dark_on">Turn on dark mode</string>
     <string name="te_dark_off">Turn off dark mode</string>
     <string name="lock_scramble">Scramble numbers</string>
@@ -291,7 +298,7 @@
     <string name="te_open_file">Open file</string>
     <string name="te_new_file">New file</string>
     <string name="te_empty_title">Edit any file as text</string>
-    <string name="te_empty_body">Open a note, Markdown, code or settings file, or start a new one from ⋮.</string>
+    <string name="te_empty_body">Open a note, Markdown, code or settings file, or start a new one.</string>
     <string name="te_recent">Recent</string>
     <string name="te_cant_open_recent">That file is gone or can\'t be opened anymore</string>
     <string name="te_remove_recent">Remove from recents</string>

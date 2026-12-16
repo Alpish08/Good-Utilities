@@ -76,8 +76,12 @@ object IdStore {
     fun rename(c: Context, id: String, title: String) =
         save(c, cards.value.map { if (it.id == id) it.copy(title = title.ifBlank { it.title }) else it })
 
+    /** Bumped whenever a card's photo changes, so the pictures on screen load again. */
+    val revision = androidx.compose.runtime.mutableIntStateOf(0)
+
     fun replace(c: Context, id: String, back: Boolean, image: ByteArray) {
         file(c, id, back).writeBytes(encrypt(normalise(image)))
+        revision.intValue++
         if (back) save(c, cards.value.map { if (it.id == id) it.copy(hasBack = true) else it })
     }
 

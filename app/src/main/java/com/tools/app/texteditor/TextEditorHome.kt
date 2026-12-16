@@ -28,7 +28,7 @@ import com.tools.app.ui.sectionLabel
 import com.tools.app.ui.t
 import com.tools.app.ui.theme.IconColors
 
-/** Text editor's page: + opens any file, ⋮ › New file starts an empty one, and the files you edited are listed. */
+/** Text editor's page: Open file / New file (⋮ › New file once there are recents) start one, and the files you edited are listed. */
 @Composable
 fun TextEditorHome(onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -61,9 +61,13 @@ fun TextEditorHome(onBack: () -> Unit) {
     }
 
     if (recents.isEmpty()) {
-        ToolPage(t(R.string.home_text_editor), onBack, expandable = false, actions = { more() }) {
+        // New file sits under Open file here (grey, stacked like Compressor's), so ⋮ only holds Tips.
+        ToolPage(t(R.string.home_text_editor), onBack, expandable = false, actions = { OverflowMenu(listOf(com.tools.app.ui.tipsItem(editorTips()))) }) {
             Box(Modifier.weight(1f)) {
-                com.tools.app.ui.EmptyState(Icons.Rounded.EditNote, IconColors.Gray, t(R.string.te_empty_title), t(R.string.te_empty_body), t(R.string.te_open_file), open)
+                com.tools.app.ui.EmptyState(
+                    Icons.Rounded.EditNote, IconColors.Gray, t(R.string.te_empty_title), t(R.string.te_empty_body), t(R.string.te_open_file), open,
+                    secondary = t(R.string.te_new_file) to newFile,
+                )
             }
         }
         return

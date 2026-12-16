@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI popup closing: the way it opens, reversed. It slips down a little, shrinks towards the bottom and fades. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/accelerate_quad"
+    android:shareInterpolator="true">
+    <scale android:fromXScale="1" android:toXScale="0.94" android:fromYScale="1" android:toYScale="0.94"
+        android:pivotX="50%" android:pivotY="100%" android:duration="180" />
+    <translate android:fromYDelta="0" android:toYDelta="2%" android:duration="180" />
+    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="160" />
+</set>

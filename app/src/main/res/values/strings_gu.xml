@@ -943,8 +943,8 @@
     <string name="id_name_e_g_driver_s_license">Name (e.g. Driver\'s license)</string>
     <string name="id_your_ids_front_and_back">Your IDs, front and back</string>
     <string name="id_keep_a_copy_of_your_ids_here_they_re_l">Keep a copy of your IDs here. They\'re locked with your fingerprint and encrypted on this phone, and screenshots are blocked.</string>
-    <string name="id_crop_in_gallery_first">Crop in Gallery first</string>
-    <string name="id_crop_and_straighten_the_photos_in_gall">Crop and straighten the photos in Gallery (Edit › crop finds the card\'s edges), then pick them here, or share a photo to \"Add to Virtual cards\".</string>
+    <string name="id_crop_in_gallery_first">Line up the corners</string>
+    <string name="id_crop_and_straighten_the_photos_in_gall">After you pick a photo, drag its corners onto the card\'s edges and it\'s straightened to an ID card\'s shape. You can also share a photo to \"Add to Virtual cards\".</string>
     <string name="id_turn_a_card_over">Turn a card over</string>
     <string name="id_swipe_down_or_up_on_a_card_to_see_its">Swipe down or up on a card to see its back.</string>
     <string name="id_id_card">ID card</string>

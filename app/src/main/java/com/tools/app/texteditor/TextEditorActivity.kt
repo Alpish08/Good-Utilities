@@ -409,6 +409,12 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
                     t(R.string.te_save_as) to { saveAs.launch(d?.let { if (it.isNew) it.name + ".md" else it.name } ?: "") },
                     (t(R.string.home_search) to { searching = true; preview = false }).takeIf { d != null },
                     t(R.string.video_share) to { share(ctx, d, value.text, dirty) },
+                    t(R.string.te_copy_all) to {
+                        ctx.getSystemService(android.content.ClipboardManager::class.java)
+                            .setPrimaryClip(android.content.ClipData.newPlainText(d?.name ?: "", value.text))
+                        // Android 13+ confirms copies itself.
+                        if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(ctx, t(R.string.reader_copied), Toast.LENGTH_SHORT).show()
+                    },
                     (if (wrap) t(R.string.te_dont_wrap) else t(R.string.te_wrap)) to { wrap = !wrap; TextFile.setWrap(ctx, wrap) },
                     (if (dark) t(R.string.te_dark_off) else t(R.string.te_dark_on)) to { onDark(!dark) },
                     com.tools.app.ui.tipsItem(editorTips()),

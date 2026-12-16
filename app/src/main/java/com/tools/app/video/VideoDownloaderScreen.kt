@@ -171,7 +171,8 @@ private fun LinkCard(s: VState) {
     val busy = s.phase == VPhase.Downloading
     RoundCard {
         Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // As tall as the ✕ / paste button even while it is hidden (downloading), so the card doesn't shrink.
+            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = s.link,
                     onValueChange = VideoDownloader::setLink,

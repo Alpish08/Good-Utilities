@@ -1860,6 +1860,8 @@ fun OneUiDialog(
         androidx.compose.runtime.SideEffect {
             @Suppress("DEPRECATION")
             dialogWindow?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            // Android's own dialog close grows the card as it fades; close inwards instead, like the ⋮ menu.
+            dialogWindow?.setWindowAnimations(com.tools.app.R.style.OneUiDialogAnimation)
         }
         val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
         // The dialog's window fills the screen (the card sits at the bottom, above the keyboard), so the system never

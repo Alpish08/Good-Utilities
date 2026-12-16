@@ -464,6 +464,13 @@ object OneUiIcons {
         }
     }
 
+    /** [ArrowBack] mirrored: Samsung's forward chevron. */
+    val ArrowForward: ImageVector by lazy {
+        icon("ArrowForward") {
+            line(1.8f) { moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f) }
+        }
+    }
+
     val Backspace: ImageVector by lazy {
         icon("Backspace") {
             line(1.8f) { moveTo(9f, 5.5f); horizontalLineTo(18.5f); arcTo(2.5f, 2.5f, 0f, false, true, 21f, 8f); verticalLineTo(16f); arcTo(2.5f, 2.5f, 0f, false, true, 18.5f, 18.5f); horizontalLineTo(9f); lineTo(3.5f, 12f); close() }

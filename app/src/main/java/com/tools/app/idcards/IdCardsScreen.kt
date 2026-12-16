@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -28,6 +29,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,6 +95,7 @@ private val CardShape = RoundedCornerShape(12.dp)
 private sealed interface Page {
     data object List : Page
     data object Add : Page
+    data class Edit(val id: String) : Page
 }
 
 /**
@@ -103,6 +109,8 @@ fun IdCardsScreen(onBack: () -> Unit) {
     val cards by IdStore.cards.collectAsState()
     val pending by IdStore.pendingShare.collectAsState()
     var page by remember { mutableStateOf<Page>(if (pending != null) Page.Add else Page.List) }
+    // The card in view, so coming back from editing lands on it again.
+    var shown by remember { mutableStateOf(0) }
 
     // No screenshots or recents preview while open (IdStore.SECURE; off while testing).
     val window = (context as? Activity)?.window
@@ -112,11 +120,18 @@ fun IdCardsScreen(onBack: () -> Unit) {
     }
 
     when (page) {
-        Page.List -> CardList(cards, onBack, onAdd = { page = Page.Add })
+        Page.List -> CardList(cards, onBack, onAdd = { page = Page.Add }, startPage = shown, onEdit = { i -> shown = i; page = Page.Edit(cards[i].id) })
         Page.Add -> {
             val done = { IdStore.pendingShare.value = null; page = Page.List }
             BackHandler { done() }
             AddCard(pending, onDone = done)
+        }
+        is Page.Edit -> {
+            val editing = cards.firstOrNull { it.id == (page as Page.Edit).id }
+            val done = { page = Page.List }
+            BackHandler { done() }
+            if (editing == null) androidx.compose.runtime.LaunchedEffect(Unit) { done() }
+            else AddCard(null, editing = editing, onDone = done)
         }
     }
 }
@@ -128,11 +143,11 @@ fun IdCardsScreen(onBack: () -> Unit) {
  * them (with Wallet's own haptic tick), swipe down (or tap) to turn one over. The ⋮ menu acts on the card in view.
  */
 @Composable
-private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit) {
+private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit, startPage: Int = 0, onEdit: (Int) -> Unit = {}) {
     val context = LocalContext.current
     val c = OneUi.colors
     val view = androidx.compose.ui.platform.LocalView.current
-    val pager = androidx.compose.foundation.pager.rememberPagerState { cards.size }
+    val pager = androidx.compose.foundation.pager.rememberPagerState(startPage.coerceIn(0, (cards.size - 1).coerceAtLeast(0))) { cards.size }
     val current = cards.getOrNull(pager.currentPage.coerceAtMost(cards.lastIndex))
     // Each card's turn, in half-turns of 180°: swiping down adds one, swiping up takes one away, so it always turns
     // the way you swipe. Odd = showing the back.
@@ -143,37 +158,13 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
     // Blurred cards tapped open this visit; leaving Virtual cards blurs them again.
     var revealed by remember { mutableStateOf(setOf<String>()) }
     val scope = rememberCoroutineScope()
-    var replacingBack by remember { mutableStateOf(false) }
-    // A replacement photo goes through the corner editor first (straightened to the card's shape).
-    var straightening by remember { mutableStateOf<Pair<IdCard, android.graphics.Bitmap>?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        IdStore.picking = false
-        val card = current
-        if (uri != null && card != null) scope.launch {
-            val bmp = withContext(Dispatchers.IO) { runCatching { com.tools.app.ui.Images.load(context, uri, 3000) }.getOrNull() } ?: return@launch
-            straightening = card to bmp
-        }
-    }
-    straightening?.let { (card, bmp) ->
-        BackHandler { straightening = null }
-        com.tools.app.crop.CornerCropPage(
-            title = t(R.string.id_adjust_corners), picture = bmp, onBack = { straightening = null },
-            doneLabel = t(R.string.home_done), aspect = com.tools.app.ui.Perspective.CARD_ASPECT,
-        ) { flat ->
-            val back = replacingBack
-            scope.launch {
-                withContext(Dispatchers.IO) { IdStore.replace(context, card.id, back, jpeg(flat)) }
-                if (showingBack(card.id) != back) turns = turns + (card.id to (turns[card.id] ?: 0) + 1)
-                straightening = null
-            }
-        }
-        return
-    }
-    fun pick(back: Boolean) {
-        replacingBack = back; IdStore.picking = true
-        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    }
-
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // ⋮ › Rearrange: ‹ › keys under the cards move the card in view one place each tap (portrait only; Back or ⋮ ›
+    // Done ends it). Where the name's second line ends, in the page's coordinates, to centre the keys below it.
+    var rearranging by remember { mutableStateOf(false) }
+    var labelBottom by remember { mutableStateOf(0f) }
+    if (rearranging && (landscape || cards.size < 2)) rearranging = false
+    BackHandler(rearranging) { rearranging = false }
     // Samsung Wallet's card-switch haptic (SemHaptic type 50025, measured from Wallet: a short, sharp tick).
     var lastPage by remember { mutableStateOf(-1) }
     androidx.compose.runtime.LaunchedEffect(pager) {
@@ -185,6 +176,9 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
+    var pageHeight by remember { mutableStateOf(0) }
+    Box(Modifier.fillMaxSize().onSizeChanged { pageHeight = it.height }) {
     OneUiScaffold(
         title = t(R.string.home_virtual_cards),
         expandedTitle = true, titleLocked = true, // always the big title, never folding
@@ -196,17 +190,13 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
             val tips = com.tools.app.ui.tipsItem(ID_TIPS)
             if (card == null) OverflowMenu(listOf(tips))
             else OverflowMenu(buildList {
+                if (cards.size > 1 && !landscape) add((if (rearranging) t(R.string.home_done) else t(R.string.id_rearrange)) to { rearranging = !rearranging })
                 add(t(R.string.id_rename) to { renaming = true })
-                // Order: the card in view moves one place, and the pager follows it.
-                val at = cards.indexOf(card)
-                if (at > 0) add(t(R.string.id_move_left) to { IdStore.move(context, at, at - 1); scope.launch { pager.scrollToPage(at - 1) } })
-                if (at < cards.lastIndex) add(t(R.string.id_move_right) to { IdStore.move(context, at, at + 1); scope.launch { pager.scrollToPage(at + 1) } })
                 add((if (card.blur) t(R.string.id_dont_blur) else t(R.string.id_blur)) to {
                     IdStore.setBlur(context, card.id, !card.blur); revealed = revealed - card.id
                 })
-                add(t(R.string.id_replace_front) to { pick(false) })
-                add((if (card.hasBack) t(R.string.id_replace_back) else t(R.string.id_add_back)) to { pick(true) })
-                if (card.hasBack) add(t(R.string.id_remove_back) to { IdStore.removeBack(context, card.id); turns = turns - card.id })
+                // Front, back (add, replace or remove) and name, on the Add card page.
+                add(t(R.string.id_edit_card) to { onEdit(cards.indexOf(card)) })
                 add(t(R.string.pdf_delete) to { deleting = true })
                 add(tips)
             })
@@ -242,10 +232,30 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
                 Text(current.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, modifier = Modifier.padding(top = 14.dp))
                 Text(
                     if (!current.hasBack) t(R.string.id_front_only) else if (showingBack(current.id)) t(R.string.id_back) else t(R.string.id_front),
-                    fontSize = 13.5.sp, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 13.5.sp, color = c.textSecondary,
+                    modifier = Modifier.padding(top = 2.dp).onGloballyPositioned { labelBottom = it.positionInRoot().y + it.size.height },
                 )
             }
         }
+    }
+
+    }
+    if (rearranging && labelBottom > 0f && pageHeight > 0) {
+        val at = pager.currentPage.coerceAtMost(cards.lastIndex)
+        fun move(to: Int) {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            IdStore.move(context, at, to); scope.launch { pager.scrollToPage(to) }
+        }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val keyPx = with(density) { 72.dp.toPx() }
+        Row(
+            Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(0, ((labelBottom + pageHeight) / 2f - keyPx / 2f).toInt()) },
+            horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
+        ) {
+            ArrowKey(OneUiIcons.ArrowBack, t(R.string.id_move_left), enabled = at > 0) { move(at - 1) }
+            ArrowKey(OneUiIcons.ArrowForward, t(R.string.id_move_right), enabled = at < cards.lastIndex) { move(at + 1) }
+        }
+    }
     }
 
     val card = current
@@ -264,6 +274,17 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit)
     }
 }
 
+/** Counter's round key, grey, with a ‹ or › in it (Rearrange: moves the card in view). Faded at the ends. */
+@Composable
+private fun ArrowKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val c = OneUi.colors
+    Box(
+        Modifier.size(72.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(CircleShape).background(c.tonal)
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = c.text, modifier = Modifier.size(30.dp)) }
+}
+
 /** A card that turns over the way you swipe: down and its top comes towards you, up and its bottom does. */
 @Composable
 private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal: () -> Unit = {}, onSwipe: (down: Boolean) -> Unit) {
@@ -272,11 +293,21 @@ private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal
     // The nearest half-turn decides which face is visible; the face is drawn relative to it so it never shows mirrored.
     val half = kotlin.math.round(angle / 180f).toInt()
     val back = Math.floorMod(half, 2) == 1 && card.hasBack
+    // Both faces decoded up front, so the turn swaps pictures at its edge-on moment without a blank frame (each face
+    // used to be decrypted only once it came round, showing the bare card for a moment).
+    val context = LocalContext.current
+    val rev = IdStore.revision.intValue
+    val front by produceState<Bitmap?>(null, card.id, rev) { value = withContext(Dispatchers.IO) { IdStore.image(context, card.id, false) } }
+    val reverse by produceState<Bitmap?>(null, card.id, card.hasBack, rev) {
+        value = if (card.hasBack) withContext(Dispatchers.IO) { IdStore.image(context, card.id, true) } else null
+    }
+    // Half way through a turn the card dips a little (it's lifted off the screen to turn), then settles back.
+    val lift = kotlin.math.sin(Math.PI * (angle / 180f - kotlin.math.floor(angle / 180f))).toFloat()
     // Blurred (⋮ › Blur until tapped): one tap shows it until Virtual cards is opened again.
     val blur by animateFloatAsState(if (hidden) 1f else 0f, tween(320, easing = com.tools.app.ui.theme.OneUiEasing), label = "blur")
     Box(contentAlignment = Alignment.Center) {
         CardFace(
-            card, back = back, crop = true, blur = blur,
+            card, image = if (back) reverse else front, crop = true, blur = blur,
             modifier = Modifier.fillMaxWidth().aspectRatio(CardRatio)
                 .pointerInput(card.id, hidden) { if (hidden) detectTapGestures { onReveal() } }
                 .pointerInput(card.id) {
@@ -286,6 +317,7 @@ private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal
                 .graphicsLayer {
                     rotationX = -(angle - half * 180f)
                     cameraDistance = 14f * density
+                    scaleX = 1f - 0.06f * lift; scaleY = scaleX
                 }
                 .shadow(10.dp, CardShape, ambientColor = Color(0x88000000), spotColor = Color(0xAA000000))
                 .clip(CardShape)
@@ -314,14 +346,10 @@ private fun PageCapsules(count: Int, current: Int) {
 
 /** One side of a card, decrypted in memory for display. */
 @Composable
-private fun CardFace(card: IdCard, back: Boolean, modifier: Modifier = Modifier, crop: Boolean = false, blur: Float = 0f) {
-    val context = LocalContext.current
+private fun CardFace(card: IdCard, image: Bitmap?, modifier: Modifier = Modifier, crop: Boolean = false, blur: Float = 0f) {
     val c = OneUi.colors
-    val bmp by produceState<Bitmap?>(null, card.id, back, card.hasBack) {
-        value = withContext(Dispatchers.IO) { IdStore.image(context, card.id, back) }
-    }
     Box(modifier.background(c.card), contentAlignment = Alignment.Center) {
-        val b = bmp
+        val b = image
         if (b != null) Image(
             b.asImageBitmap(), card.title,
             contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
@@ -336,12 +364,22 @@ private fun CardFace(card: IdCard, back: Boolean, modifier: Modifier = Modifier,
 // ---------------------------------------------------------------- add
 
 @Composable
-private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
+private fun AddCard(shared: ByteArray?, onDone: () -> Unit, editing: IdCard? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(editing?.title ?: "") }
     var front by remember { mutableStateOf(shared) }
     var back by remember { mutableStateOf<ByteArray?>(null) }
+    // Editing: the card's own photos to start with; only the sides you change are saved again (no re-encoding).
+    var frontChanged by remember { mutableStateOf(false) }
+    var backChanged by remember { mutableStateOf(false) }
+    if (editing != null) androidx.compose.runtime.LaunchedEffect(editing.id) {
+        withContext(Dispatchers.IO) {
+            val f = IdStore.bytes(context, editing.id, false)
+            val b = if (editing.hasBack) IdStore.bytes(context, editing.id, true) else null
+            withContext(Dispatchers.Main) { if (!frontChanged) front = f; if (!backChanged) back = b }
+        }
+    }
     var pickingBack by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var side by rememberSaveable { mutableStateOf(0) }
@@ -367,7 +405,7 @@ private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
         ) { flat ->
             scope.launch {
                 val bytes = withContext(Dispatchers.Default) { jpeg(flat) }
-                if (pickingBack) { back = bytes; side = 1 } else { front = bytes; side = 0 }
+                if (pickingBack) { back = bytes; backChanged = true; side = 1 } else { front = bytes; frontChanged = true; side = 0 }
                 straightening = null
             }
         }
@@ -378,7 +416,7 @@ private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    OneUiScaffold(title = t(R.string.card_add_card), onBack = onDone, actions = { com.tools.app.ui.TipsMenu(ID_TIPS) }) {
+    OneUiScaffold(title = if (editing != null) t(R.string.id_edit_card) else t(R.string.card_add_card), onBack = onDone, actions = { com.tools.app.ui.TipsMenu(ID_TIPS) }) {
         // Front | Back, like the Compressor's Video | Audio | Photo, over one photo slot for the chosen side.
         item("side") {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -387,7 +425,7 @@ private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
         }
         item("photo") {
             if (side == 0) PhotoSlot(null, front, onPick = { pick(false) })
-            else PhotoSlot(null, back, onPick = { pick(true) }, onClear = back?.let { { back = null } }, hint = t(R.string.id_optional))
+            else PhotoSlot(null, back, onPick = { pick(true) }, onClear = back?.let { { back = null; backChanged = true } }, hint = t(R.string.id_optional))
         }
         // The name goes under the photo, centred, just where the cards page shows it; Save sits beside it on the
         // line, so it's in reach without scrolling.
@@ -402,7 +440,15 @@ private fun AddCard(shared: ByteArray?, onDone: () -> Unit) {
                         val f = front ?: return@PillButton
                         saving = true
                         scope.launch {
-                            withContext(Dispatchers.IO) { IdStore.add(context, name.trim(), f, back) }
+                            withContext(Dispatchers.IO) {
+                                if (editing == null) IdStore.add(context, name.trim(), f, back)
+                                else {
+                                    if (name.trim() != editing.title) IdStore.rename(context, editing.id, name.trim())
+                                    if (frontChanged) IdStore.replace(context, editing.id, false, f)
+                                    val b = back
+                                    if (backChanged) { if (b != null) IdStore.replace(context, editing.id, true, b) else if (editing.hasBack) IdStore.removeBack(context, editing.id) }
+                                }
+                            }
                             onDone()
                         }
                     },
@@ -502,6 +548,8 @@ private val ID_TIPS = listOf(
     com.tools.app.ui.Tip(t(R.string.id_your_ids_front_and_back), t(R.string.id_keep_a_copy_of_your_ids_here_they_re_l)),
     com.tools.app.ui.Tip(t(R.string.id_crop_in_gallery_first), t(R.string.id_crop_and_straighten_the_photos_in_gall)),
     com.tools.app.ui.Tip(t(R.string.id_turn_a_card_over), t(R.string.id_swipe_down_or_up_on_a_card_to_see_its)),
+    com.tools.app.ui.Tip(t(R.string.id_tip_edit_title), t(R.string.id_tip_edit)),
+    com.tools.app.ui.Tip(t(R.string.id_tip_blur_title), t(R.string.id_tip_blur)),
 )
 
 /**
@@ -512,5 +560,6 @@ private val ID_TIPS = listOf(
 private fun landscapeCardWidth(): androidx.compose.ui.unit.Dp? {
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
     if (h >= com.tools.app.ui.CompactHeight) return null
-    return ((h - 64.dp - 20.dp - 80.dp) * CardRatio).coerceAtLeast(200.dp)
+    // 10 % under the tallest that fits, so the card doesn't crowd the short screen.
+    return ((h - 64.dp - 20.dp - 80.dp) * CardRatio * 0.9f).coerceAtLeast(200.dp)
 }

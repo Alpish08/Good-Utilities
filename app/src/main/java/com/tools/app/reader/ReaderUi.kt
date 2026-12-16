@@ -134,11 +134,12 @@ internal fun SearchBar(
         }
         Row(
             Modifier.weight(1f).height(42.dp).clip(CircleShape)
-                // Outline only: the bar shows through; outline, icon and text in the full text colour (white in dark).
-                .border(1.dp, c.text, CircleShape).padding(start = 12.dp, end = 4.dp),
+                // No fill or outline: the header shows through. Icon and hint in the grey of Card balance's "$ 0.00",
+                // typed text in the full text colour.
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(OneUiIcons.Search, null, tint = c.text, modifier = Modifier.size(22.dp))
+            Icon(OneUiIcons.Search, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
             BasicTextField(
                 query, onQuery, singleLine = true,
                 textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
@@ -148,7 +149,7 @@ internal fun SearchBar(
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = c.text)
+                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = c.textSecondary)
                             inner()
                         }
                         if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, modifier = Modifier.padding(start = 8.dp))

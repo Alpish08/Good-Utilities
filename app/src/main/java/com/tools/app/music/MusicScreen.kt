@@ -181,7 +181,8 @@ private fun LinkCard(s: AppState) {
     val busy = s.phase == Phase.Downloading
     RoundCard {
         Column(Modifier.padding(start = 20.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // As tall as the ✕ / paste button even while it is hidden (downloading), so the card doesn't shrink.
+            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = s.link,
                     onValueChange = MusicDownloader::setLink,
@@ -237,7 +238,9 @@ private fun PlaylistCard(playlist: Playlist, s: AppState) {
                 )
             }
         }
-        if (s.phase == Phase.Downloading) ThinProgress(s.overallProgress, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp))
+        // The download bar gets its own row, centred between the cover and the card's bottom edge (the row above
+        // already leaves `inset` under the cover).
+        if (s.phase == Phase.Downloading) ThinProgress(s.overallProgress, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = inset + 6.dp))
     }
 }
 
