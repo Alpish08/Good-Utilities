@@ -169,6 +169,7 @@ fun CardBalanceScreen(onBack: () -> Unit) {
             val tips = com.tools.app.ui.tipsItem(listOf(
                 com.tools.app.ui.Tip(t(R.string.card_what_it_s_for), t(R.string.card_manage_your_spending_log_purchases_and)),
                 com.tools.app.ui.Tip(t(R.string.card_select_and_delete), t(R.string.card_long_press_a_payment_to_start_selectin)),
+                com.tools.app.ui.Tip(t(R.string.card_tip_cards_title), t(R.string.card_tip_cards)),
             ))
             if (card == null) OverflowMenu(listOf(tips))
             else OverflowMenu(

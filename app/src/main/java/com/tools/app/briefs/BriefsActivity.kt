@@ -711,4 +711,5 @@ private fun timeAgo(t: Long): String {
 private val BRIEFS_TIPS = listOf(
     com.tools.app.ui.Tip(t(R.string.briefs_what_it_is), t(R.string.briefs_your_newsletters_and_articles_from_one)),
     com.tools.app.ui.Tip(t(R.string.briefs_new_briefs_on_their_own), t(R.string.briefs_in_gmail_make_a_filter_for_your_newsle)),
+    com.tools.app.ui.Tip(t(R.string.briefs_tip_search_title), t(R.string.briefs_tip_search)),
 )

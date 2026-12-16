@@ -153,7 +153,6 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit,
     // the way you swipe. Odd = showing the back.
     var turns by remember { mutableStateOf(mapOf<String, Int>()) }
     fun showingBack(id: String) = Math.floorMod(turns[id] ?: 0, 2) == 1
-    var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     // Blurred cards tapped open this visit; leaving Virtual cards blurs them again.
     var revealed by remember { mutableStateOf(setOf<String>()) }
@@ -191,7 +190,6 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit,
             if (card == null) OverflowMenu(listOf(tips))
             else OverflowMenu(buildList {
                 if (cards.size > 1 && !landscape) add((if (rearranging) t(R.string.home_done) else t(R.string.id_rearrange)) to { rearranging = !rearranging })
-                add(t(R.string.id_rename) to { renaming = true })
                 add((if (card.blur) t(R.string.id_dont_blur) else t(R.string.id_blur)) to {
                     IdStore.setBlur(context, card.id, !card.blur); revealed = revealed - card.id
                 })
@@ -259,13 +257,6 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit,
     }
 
     val card = current
-    if (renaming && card != null) {
-        var name by remember { mutableStateOf(card.title) }
-        OneUiDialog(
-            t(R.string.id_rename), onDismiss = { renaming = false },
-            buttons = listOf(t(R.string.ui_cancel) to { renaming = false }, t(R.string.dns_save) to { IdStore.rename(context, card.id, name.trim()); renaming = false }),
-        ) { NameField(name, { name = it.take(40) }, popup = true) }
-    }
     if (deleting && card != null) OneUiDialog(
         t(R.string.card_delete, card.title), onDismiss = { deleting = false },
         buttons = listOf(t(R.string.ui_cancel) to { deleting = false }, t(R.string.pdf_delete) to { deleting = false; IdStore.delete(context, card.id) }),
@@ -505,25 +496,6 @@ private fun CardNameField(value: String, onChange: (String) -> Unit) {
         }
         Box(Modifier.width(150.dp).height(1.dp).background(com.tools.app.ui.pillEdge(c.isDark)))
         Text(t(R.string.id_e_g_driver_s_license), fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
-@Composable
-private fun NameField(value: String, onChange: (String) -> Unit, popup: Boolean = false) {
-    val c = OneUi.colors
-    Box(
-        Modifier.fillMaxWidth().height(48.dp).textBox(popup = popup)
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (value.isEmpty()) Text(t(R.string.id_name_e_g_driver_s_license), fontSize = 16.sp, color = c.textSecondary)
-        BasicTextField(
-            value, onChange, singleLine = true,
-            textStyle = TextStyle(fontFamily = SamsungFont, fontSize = 16.sp, color = c.text),
-            cursorBrush = SolidColor(c.accent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

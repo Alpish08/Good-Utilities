@@ -137,8 +137,6 @@ fun DieFace(sides: Int, value: Int, size: Dp, modifier: Modifier = Modifier) {
 fun TumblingDie(sides: Int, value: Int, size: Dp, rollId: Int, index: Int, tick: () -> Unit) {
     val rotation = remember { Animatable(0f) }
     val lift = remember { Animatable(0f) }
-    val sy = remember { Animatable(1f) }
-    val sx = remember { Animatable(1f) }
     var rolling by remember { mutableStateOf(false) }
     var shown by remember { mutableIntStateOf(value) }
     val px = with(LocalDensity.current) { size.toPx() }
@@ -160,12 +158,6 @@ fun TumblingDie(sides: Int, value: Int, size: Dp, rollId: Int, index: Int, tick:
                 })
             }
             launch {
-                sy.animateTo(1f, keyframes { durationMillis = DiceRollMs; 1f at 0; 1.06f at 200; 0.86f at 430; 1.03f at 560; 1f at DiceRollMs })
-            }
-            launch {
-                sx.animateTo(1f, keyframes { durationMillis = DiceRollMs; 1f at 0; 0.96f at 200; 1.12f at 430; 0.99f at 560; 1f at DiceRollMs })
-            }
-            launch {
                 val t0 = System.nanoTime()
                 while (true) {
                     val p = ((System.nanoTime() - t0) / 1_000_000f / (DiceRollMs - 80)).coerceAtMost(1f)
@@ -182,9 +174,12 @@ fun TumblingDie(sides: Int, value: Int, size: Dp, rollId: Int, index: Int, tick:
     DieFace(
         sides, if (rolling) shown else value, size,
         Modifier.graphicsLayer {
+            // A rigid spin and hop: no squash and stretch (uneven scales on a turning die skewed it out of shape).
+            // It only grows a little, evenly, at the top of its hop, as if nearer.
             rotationZ = rotation.value
             translationY = lift.value
-            scaleX = sx.value; scaleY = sy.value
+            val near = 1f + 0.08f * (-lift.value / (0.5f * px)).coerceIn(0f, 1f)
+            scaleX = near; scaleY = near
         },
     )
 }

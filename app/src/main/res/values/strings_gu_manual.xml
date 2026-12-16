@@ -246,6 +246,12 @@
     <string name="rename_replace_note">Any case matches. Extensions stay as they are.</string>
     <string name="rename_undo">Undo</string>
     <string name="backup_title">Backup</string>
+    <string name="te_tip_copy_title">Copy and share</string>
+    <string name="te_tip_copy">⋮ › Copy all puts the whole file on the clipboard, and Share sends it to another app.</string>
+    <string name="briefs_tip_search_title">Search an article</string>
+    <string name="briefs_tip_search">Tap the magnifier in an article to find words in it. The arrows jump between matches.</string>
+    <string name="card_tip_cards_title">More than one card</string>
+    <string name="card_tip_cards">Cards switches between your cards. ⋮ › Add card adds another, and Make primary puts a card on Home and the widget.</string>
     <string name="id_tip_edit_title">Edit or rearrange</string>
     <string name="id_tip_edit">⋮ › Edit card changes a card\'s name and photos, and adds or removes its back. ⋮ › Rearrange shows arrows under the cards that move the one in view.</string>
     <string name="id_tip_blur_title">Blur preview</string>
@@ -261,7 +267,7 @@
     <string name="home_text_editor_summary">Open and edit any file as text, with Markdown</string>
     <string name="te_tip_any_file">Opens any file as text: notes, Markdown, code, settings files and logs. Saving keeps its encoding and line endings as they were. To open files here from My Files, use Open with › Text editor.</string>
     <string name="te_markdown">Markdown</string>
-    <string name="te_tip_markdown">In .md files, formatting shows as you type (headings, bold, lists, links). The bar at the bottom adds it, and the eye button shows the finished page.</string>
+    <string name="te_tip_markdown">In .md files, formatting shows as you type (headings, bold, lists, links). The bar at the bottom adds it, and ⋮ › Preview shows the finished page.</string>
     <string name="te_saving">Saving</string>
     <string name="te_tip_saving">Save writes over the file you opened. If that isn\'t allowed, Save as lets you choose a place. Leaving with unsaved changes asks first.</string>
     <string name="te_untitled">Untitled</string>

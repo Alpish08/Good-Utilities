@@ -155,6 +155,7 @@ internal fun editorTips() = listOf(
     Tip(t(R.string.home_text_editor), t(R.string.te_tip_any_file)),
     Tip(t(R.string.te_markdown), t(R.string.te_tip_markdown)),
     Tip(t(R.string.te_saving), t(R.string.te_tip_saving)),
+    Tip(t(R.string.te_tip_copy_title), t(R.string.te_tip_copy)),
 )
 
 @Composable

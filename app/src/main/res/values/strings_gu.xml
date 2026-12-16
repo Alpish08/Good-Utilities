@@ -964,7 +964,7 @@
     <string name="random_max">Max</string>
     <string name="random_how_many">How many</string>
     <string name="random_no_repeats">No repeats</string>
-    <string name="random_tap_the_dice_or_shake_your_phone_to_ro">Tap the dice or shake your phone to roll</string>
+    <string name="random_tap_the_dice_or_shake_your_phone_to_ro">Tap the dice or shake your phone to roll.</string>
     <string name="random_generate">Generate</string>
     <string name="random_roll">Roll</string>
     <string name="random_tap_generate">Tap Generate</string>
@@ -1008,7 +1008,7 @@
     <string name="briefs_gmail_didn_t_accept_the_address_or_app">Gmail didn\'t accept the address or app password. App passwords are 16 letters, made in your Google Account › Security.</string>
     <string name="briefs_no_internet_connection">No internet connection.</string>
     <string name="jp_share_an_image">Share an image</string>
-    <string name="jp_share_an_image_from_any_app_and_pick_r">Share an image from any app and pick Read Japanese.</string>
+    <string name="jp_share_an_image_from_any_app_and_pick_r">Share an image from any app and pick Japanese reader.</string>
     <string name="jp_recognition">Recognition</string>
     <string name="jp_text_is_recognised_on_this_phone_horiz">Text is recognised on this phone. Horizontal text works best; vertical manga text is supported but less reliable.</string>
     <string name="jp_credits">Credits</string>

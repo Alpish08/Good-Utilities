@@ -271,7 +271,7 @@ fun RandomScreen(onBack: () -> Unit) {
                     }
                     if (error != null) Text(error, fontSize = 13.sp, color = c.error, modifier = Modifier.padding(top = 2.dp))
                 } else {
-                    SettingRow(t(R.string.random_dice)) { Stepper(st.diceCount, 1, 6) { st.diceCount = it } }
+                    SettingRow(t(R.string.random_dice)) { Stepper(st.diceCount, 1, 5) { st.diceCount = it } }
                     androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = c.divider)
                     // Six short options: they share the row's width instead of scrolling past the card's edge.
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
