@@ -132,14 +132,16 @@ internal fun SearchBar(
         Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Icon(OneUiIcons.ArrowBack, t(R.string.reader_close_search), tint = c.text, modifier = Modifier.size(24.dp))
         }
+        val dim = c.text.copy(alpha = 0.6f)
         Row(
             Modifier.weight(1f).height(42.dp).clip(CircleShape)
-                // No fill or outline: the header shows through. Icon and hint in the grey of Card balance's "$ 0.00",
-                // typed text in the full text colour.
-                .padding(start = 12.dp, end = 4.dp),
+                // No fill or outline: the header shows through, so the magnifier sits just after ‹ (no pill padding
+                // left over). Icon and hint are the text colour at 60 %: grey on the solid bars, and still readable
+                // where the frosted bar turns mid-grey over a white page (a fixed grey all but vanished there).
+                .padding(start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(OneUiIcons.Search, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+            Icon(OneUiIcons.Search, null, tint = dim, modifier = Modifier.size(22.dp))
             BasicTextField(
                 query, onQuery, singleLine = true,
                 textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
@@ -149,15 +151,15 @@ internal fun SearchBar(
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = c.textSecondary)
+                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = dim)
                             inner()
                         }
-                        if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                        if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = dim, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                     }
                 },
             )
             if (query.isNotEmpty()) Box(Modifier.size(34.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
-                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = c.textSecondary, modifier = Modifier.size(18.dp))
+                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = dim, modifier = Modifier.size(18.dp))
             } else Box(Modifier.size(8.dp))
         }
         ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev)
