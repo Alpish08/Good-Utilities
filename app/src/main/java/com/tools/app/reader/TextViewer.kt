@@ -195,11 +195,12 @@ internal fun TextViewer(
     LaunchedEffect(current) { hits.getOrNull(current)?.let { list.animateScrollToItem(it.first) } }
     val byBlock by remember(hits) { derivedStateOf { hits.withIndex().groupBy({ it.value.first }, { it.index to it.value.second }) } }
 
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(c.background)) {
         if (searching) {
             SearchBar(
-                query, { query = it },
-                status = when { query.isBlank() -> ""; hits.isEmpty() -> t(R.string.reader_no_results); else -> t(R.string.reader_of, current + 1, hits.size) },
+                status = when { query.isBlank() -> ""; hits.isEmpty() -> t(R.string.reader_no_results); else -> t(R.string.reader_n_found, hits.size.toString()) },
+                position = if (hits.isEmpty()) "" else t(R.string.reader_of, current + 1, hits.size),
                 onPrev = { step(-1) }, onNext = { step(1) }, onClose = { searching = false }, alpha = 1f,
             )
         } else {
@@ -233,6 +234,8 @@ internal fun TextViewer(
                 }
             }
         }
+    }
+    if (searching) SearchPill(query, { query = it }, onClose = { searching = false }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
     }
     if (infoOpen) InfoDialog(info, null, null) { infoOpen = false }
 }

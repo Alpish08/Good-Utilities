@@ -498,12 +498,15 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
             modifier = Modifier.fillMaxSize(),
         )
 
+        // The search field along the bottom, over the keyboard (the header shows how many were found).
+        if (searching) com.tools.app.reader.SearchPill(query, { query = it }, onClose = { searching = false; query = "" }, Modifier.align(Alignment.BottomCenter))
+
         Column(Modifier.align(Alignment.TopCenter)) {
             val bar: @Composable () -> Unit = {
                 // No fill of its own: the page draws the frosted strip under it (see page()), as the PDF reader's header.
                 if (searching) com.tools.app.reader.SearchBar(
-                    query, { query = it },
-                    status = when { query.isEmpty() -> ""; found.second == 0 -> t(R.string.reader_no_results); else -> t(R.string.reader_of, found.first + 1, found.second) },
+                    status = when { query.isEmpty() -> ""; found.second == 0 -> t(R.string.reader_no_results); else -> t(R.string.reader_n_found, found.second.toString()) },
+                    position = if (found.second == 0) "" else t(R.string.reader_of, found.first + 1, found.second),
                     onPrev = { web?.findNext(false) }, onNext = { web?.findNext(true) },
                     onClose = { searching = false; query = "" },
                     // Its own solid header colour: with the keyboard open the page shifts, and its frosted strip with it.

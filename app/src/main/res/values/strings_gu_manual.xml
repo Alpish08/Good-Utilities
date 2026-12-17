@@ -246,6 +246,7 @@
     <string name="rename_replace_note">Any case matches. Extensions stay as they are.</string>
     <string name="rename_undo">Undo</string>
     <string name="backup_title">Backup</string>
+    <string name="reader_n_found">%1$s found</string>
     <string name="te_tip_copy_title">Copy and share</string>
     <string name="te_tip_copy">⋮ › Copy all puts the whole file on the clipboard, and Share sends it to another app.</string>
     <string name="briefs_tip_search_title">Search an article</string>

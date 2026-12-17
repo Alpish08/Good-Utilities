@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -162,6 +163,8 @@ fun SearchBar(
     onClose: () -> Unit,
     placeholder: String = t(R.string.home_search),
     modifier: Modifier = Modifier,
+    /** false: the page already sits above the keyboard (imePadding), so the bar doesn't add the keyboard's height. */
+    followKeyboard: Boolean = true,
 ) {
     val c = OneUi.colors
     val focus = remember { FocusRequester() }
@@ -175,6 +178,7 @@ fun SearchBar(
         if (keyboardOpening) hadIme = true
         else if (hadIme) { hadIme = false; if (latestQuery.isEmpty()) onClose() }
     }
+    val hazeState = LocalHazeState.current
     val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = c.text)
     val hint = if (c.isDark) Color(0xFFA3A3A7) else Color(0xFF8A8A8F)
     // Where the bar sits. Samsung Keyboard slides faster than the insets report, so following the keyboard
@@ -187,6 +191,7 @@ fun SearchBar(
     var held by remember { mutableStateOf(0) }
     if (target > 0) held = target
     val lift = when {
+        !followKeyboard -> 0
         target > 0 -> target
         current > 0 -> held
         else -> 0
@@ -222,7 +227,11 @@ fun SearchBar(
                     } ?: Modifier,
                 )
                 .border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape)
-                .drawBehind { drawRect(searchPillBase(c.isDark)) }
+                // With nothing blurred under it (a page that isn't a blur source), see-through grey let the text behind
+                // show through: solid grey then.
+                .drawBehind {
+                    drawRect(if (hazeState != null) searchPillBase(c.isDark) else searchPillBase(c.isDark).copy(alpha = 1f).compositeOver(c.background))
+                }
                 .clickable(interactionSource = null, indication = null) { focus.requestFocus() }
                 .padding(start = 17.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

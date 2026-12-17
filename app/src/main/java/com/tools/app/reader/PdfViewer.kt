@@ -28,8 +28,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -181,6 +183,14 @@ internal fun PdfViewer(
     var outline by remember { mutableStateOf<List<OutlineEntry>>(emptyList()) }
     var meta by remember { mutableStateOf<PdfMeta?>(null) }
     var selection by remember { mutableStateOf<Selection?>(null) }
+    // Dragging a selection handle: the fixed end and where the dragged one is (PDF points); the latest wins.
+    var handleTarget by remember { mutableStateOf<HandleTarget?>(null) }
+    var handleDrag by remember { mutableStateOf(false) }
+    LaunchedEffect(doc) {
+        snapshotFlow { handleTarget }.collectLatest { t ->
+            if (t != null) doc.selectRange(t.page, t.fx, t.fy, t.x, t.y)?.let { selection = it }
+        }
+    }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = where.first)
 
     LaunchedEffect(doc) { outline = doc.outline() }
@@ -273,6 +283,7 @@ internal fun PdfViewer(
             ContinuousPages(
                 doc, zoom, listState, where, settings.night, search, selection, jump, topPad, bottomPad,
                 onScrolling = { scrolling = it }, onTap = toggleBars,
+                onHandle = { handleTarget = it }, onHandleDrag = { handleDrag = it },
                 onLongPress = { p, x, y, sx, sy ->
                     pressX = sx; pressY = sy
                     scope.launch {
@@ -295,12 +306,12 @@ internal fun PdfViewer(
         ) {
             if (search.active) {
                 SearchBar(
-                    search.query, { search.query = it },
                     status = when {
                         search.query.isBlank() -> ""
                         search.hits.isEmpty() -> if (search.running) "…" else t(R.string.reader_no_results)
-                        else -> t(R.string.reader_of, search.current + 1, search.hits.size) + if (search.running) "+" else ""
+                        else -> t(R.string.reader_n_found, search.hits.size.toString() + if (search.running) "+" else "")
                     },
+                    position = if (search.hits.isEmpty()) "" else t(R.string.reader_of, search.current + 1, search.hits.size),
                     onPrev = { step(-1) }, onNext = { step(1) }, onClose = { search.active = false },
                     haze = haze,
                 )
@@ -348,12 +359,15 @@ internal fun PdfViewer(
             }
         }
 
+        // ---- search field, over the keyboard ----
+        if (search.active) SearchPill(search.query, { search.query = it }, onClose = { search.active = false }, Modifier.align(Alignment.BottomCenter), haze = haze)
+
         // ---- selection popup ----
         AnimatedVisibility(
-            visible = selection != null,
+            visible = selection != null && !handleDrag,
             // Just above the pressed word, centred on it (kept on screen), or below it when that would hide under the toolbar.
             modifier = Modifier.align(Alignment.TopStart).offset {
-                val above = pressY - 88.dp.toPx()
+                val above = pressY - 90.dp.toPx()
                 val margin = 12.dp.toPx()
                 val x = (pressX - popupW / 2f).coerceIn(margin, (constraints.maxWidth - popupW - margin).coerceAtLeast(margin))
                 IntOffset(x.roundToInt(), (if (above > (topPad + 8.dp).toPx()) above else pressY + 40.dp.toPx()).roundToInt())
@@ -364,7 +378,9 @@ internal fun PdfViewer(
             val s = remember(selection) { selection } ?: return@AnimatedVisibility
             // The ⋮ menu's look, one row wide: frosted card, rounded corners, shadow; each item is a rounded pill just
             // as wide as its label, with the same small gap on both sides of the divider.
-            val shape = RoundedCornerShape(22.dp)
+            // A little (7.5 %) smaller than the ⋮ menu's items (every size × 0.925), with the brighter 20 % press highlight.
+            val shape = RoundedCornerShape(20.dp)
+            val press = if (c.isDark) com.tools.app.ui.theme.PressHighlight.RowDark else com.tools.app.ui.theme.PressHighlight.RowLight
             Row(
                 Modifier
                     .padding(10.dp)
@@ -376,23 +392,25 @@ internal fun PdfViewer(
                     .clip(shape)
                     .then(blurBehind(haze, c.background))
                     .background(c.popup.copy(alpha = com.tools.app.ui.MenuAlpha(c.isDark)))
-                    .padding(4.dp),
+                    .padding(3.7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val item = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(18.dp))
-                Box(item.clickable { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-                    Text(t(R.string.reader_copy), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                val item = Modifier.heightIn(min = 41.dp).clip(RoundedCornerShape(16.5.dp))
+                val copySource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val allSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                Box(item.clickable(copySource, press) { copyToClipboard(ctx, doc.info.name, s.text); selection = null }.padding(horizontal = 16.5.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_copy), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
                 }
-                Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(16.dp).background(c.divider))
-                Box(item.clickable { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-                    Text(t(R.string.reader_select_all_on_page), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
+                Box(Modifier.padding(horizontal = 3.7.dp).width(1.dp).height(15.dp).background(c.divider))
+                Box(item.clickable(allSource, press) { scope.launch { selection = doc.allText(s.page).takeIf { it.text.isNotBlank() } ?: s } }.padding(horizontal = 16.5.dp), contentAlignment = Alignment.Center) {
+                    Text(t(R.string.reader_select_all_on_page), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
                 }
             }
         }
 
         // ---- page pill ----
         AnimatedVisibility(
-            visible = pill,
+            visible = pill && !search.active, // the search pill takes the bottom while searching
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom + 20.dp),
             enter = fadeIn(tween(160)) + scaleIn(tween(240, easing = OneUiEasing), 0.85f),
             exit = fadeOut(tween(260)) + scaleOut(tween(260), 0.9f),
@@ -462,9 +480,12 @@ private fun ContinuousPages(
     search: SearchState, selection: Selection?, jump: Jump?,
     topPad: androidx.compose.ui.unit.Dp, bottomPad: androidx.compose.ui.unit.Dp,
     onScrolling: (Boolean) -> Unit, onTap: () -> Unit, onLongPress: (page: Int, x: Float, y: Float, screenX: Float, screenY: Float) -> Unit,
+    onHandle: (HandleTarget) -> Unit = {}, onHandleDrag: (Boolean) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    // A finger on a selection handle: the page doesn't pan under it.
+    val grabbing = remember { booleanArrayOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wPx = constraints.maxWidth
         val hPx = constraints.maxHeight
@@ -580,7 +601,7 @@ private fun ContinuousPages(
                                 val now = ev.calculateCentroid()
                                 if (prev.isSpecified && now.isSpecified) transformBy(prev, now, zs.z * zc)
                                 ev.changes.forEach { if (it.positionChanged()) it.consume() }
-                            } else if (!pinching && down == 1 && zs.z > 1f) {
+                            } else if (!pinching && down == 1 && zs.z > 1f && !grabbing[0]) {
                                 val ch = ev.changes.first { it.pressed }
                                 val dx = ch.position.x - ch.previousPosition.x
                                 val dy = ch.position.y - ch.previousPosition.y
@@ -644,11 +665,11 @@ private fun ContinuousPages(
                     items(doc.pageCount, key = { it }) { i ->
                         val pw = doc.pageW(i); val ph = doc.pageH(i)
                         val hh = (wPx * ph / pw).roundToInt().coerceAtLeast(1)
-                        PageCanvas(
-                            doc, i, wPx, hh, night, tiles[i], search.byPage[i], search.current,
-                            selection?.takeIf { it.page == i },
-                            Modifier.fillMaxWidth().height(with(density) { hh.toDp() }),
-                        )
+                        Box(Modifier.fillMaxWidth().height(with(density) { hh.toDp() })) {
+                            val sel = selection?.takeIf { it.page == i }
+                            PageCanvas(doc, i, wPx, hh, night, tiles[i], search.byPage[i], search.current, sel, Modifier.fillMaxSize())
+                            if (sel != null && sel.rects.isNotEmpty()) SelectionHandles(sel, wPx / pw, zs.z, grabbing, onHandle, onHandleDrag)
+                        }
                     }
                 }
             }
@@ -837,6 +858,78 @@ private fun SinglePages(
 }
 
 // ---------------------------------------------------------------------------------------------
+
+/** A handle being dragged: the selection runs from the fixed point (fx, fy) to (x, y), in PDF points on [page]. */
+class HandleTarget(val page: Int, val fx: Float, val fy: Float, val x: Float, val y: Float)
+
+/**
+ * One UI's two selection handles, accent teardrops under the start and end of the selected text. Dragging one
+ * moves that end of the selection (the other stays put), so it can grow past the long-pressed word.
+ */
+@Composable
+private fun BoxScope.SelectionHandles(sel: Selection, scale: Float, zoom: Float, grabbing: BooleanArray, onHandle: (HandleTarget) -> Unit, onDragging: (Boolean) -> Unit) {
+    val c = OneUi.colors
+    val density = LocalDensity.current
+    // The rectangles don't come in reading order: the start is the left end of the top line, the end the right end
+    // of the bottom one.
+    val first = remember(sel) {
+        val top = sel.rects.minBy { it.centerY() }
+        sel.rects.filter { kotlin.math.abs(it.centerY() - top.centerY()) < top.height() / 2 }.minBy { it.left }
+    }
+    val last = remember(sel) {
+        val bottom = sel.rects.maxBy { it.centerY() }
+        sel.rects.filter { kotlin.math.abs(it.centerY() - bottom.centerY()) < bottom.height() / 2 }.maxBy { it.right }
+    }
+    // Drawn inside the zoomed page, so divided by the zoom to stay the same size on screen.
+    val touch = 40.dp / zoom
+    val touchPx = with(density) { touch.toPx() }
+    for (isStart in listOf(true, false)) {
+        val r = if (isStart) first else last
+        // The end stays where it is; the dragged handle aims at the middle of the line it was under.
+        val fixed = if (isStart) last else first
+        val fx = if (isStart) fixed.right - 0.5f else fixed.left + 0.5f
+        val fy = fixed.centerY()
+        val hx = (if (isStart) r.left else r.right) * scale
+        val hy = r.bottom * scale
+        val latest = androidx.compose.runtime.rememberUpdatedState(Triple(fx, fy, r))
+        Box(
+            Modifier
+                .offset { IntOffset((hx - touchPx / 2f).roundToInt(), hy.roundToInt()) }
+                .size(touch)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false); grabbing[0] = true
+                        do { val e = awaitPointerEvent() } while (e.changes.any { it.pressed })
+                        grabbing[0] = false
+                    }
+                }
+                .pointerInput(isStart, sel.page) {
+                    var px = 0f; var py = 0f
+                    detectDragGestures(
+                        onDragStart = {
+                            val (_, _, rr) = latest.value
+                            px = if (isStart) rr.left else rr.right; py = rr.centerY()
+                            onDragging(true)
+                        },
+                        onDragEnd = { onDragging(false) },
+                        onDragCancel = { onDragging(false) },
+                    ) { ch, d ->
+                        ch.consume()
+                        px += d.x / scale; py += d.y / scale
+                        val (ffx, ffy, _) = latest.value
+                        onHandle(HandleTarget(sel.page, ffx, ffy, px, py))
+                    }
+                },
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.align(Alignment.TopCenter).size(20.dp / zoom)) {
+                val rad = size.width / 2f
+                drawCircle(c.accent, rad, Offset(rad, rad))
+                // the corner that points at the text: top-right for the start handle, top-left for the end
+                drawRect(c.accent, if (isStart) Offset(rad, 0f) else Offset(0f, 0f), Size(rad, rad))
+            }
+        }
+    }
+}
 
 @Composable
 private fun PageCanvas(

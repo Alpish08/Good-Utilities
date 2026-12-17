@@ -79,7 +79,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.tools.app.R
 import com.tools.app.reader.ReaderBar
-import com.tools.app.reader.SearchBar
 import com.tools.app.reader.TBlockView
 import com.tools.app.reader.parseText
 import com.tools.app.ui.OneUiDialog
@@ -386,7 +385,7 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
 
         // The document viewers' header: frosted over what scrolls under it, always shown.
         if (searching) {
-            SearchBar(
+            com.tools.app.reader.FieldSearchBar(
                 query, { query = it; current = -1 },
                 status = when { query.isEmpty() -> ""; hits.isEmpty() -> t(R.string.reader_no_results); else -> t(R.string.reader_of, current + 1, hits.size) },
                 onPrev = { if (hits.isNotEmpty()) current = (current - 1 + hits.size) % hits.size },

@@ -1,5 +1,6 @@
 package com.tools.app.reader
 
+import kotlin.math.roundToInt
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.content.Context
@@ -157,6 +158,22 @@ class PdfDoc private constructor(
                 val s = p.selectContent(b, b) ?: return@use null
                 val text = s.selectedTextContents.joinToString(" ") { it.text }.trim()
                 if (text.isEmpty()) null else Selection(i, text, s.selectedTextContents.flatMap { it.bounds })
+            }
+        }.getOrNull()
+    }
+
+    /** The text between two points on page [i] (PDF points), for dragging a selection's handles. */
+    suspend fun selectRange(i: Int, ax: Float, ay: Float, bx: Float, by: Float): Selection? = withContext(dispatcher) {
+        ensureActive()
+        if (closed) return@withContext null
+        runCatching {
+            renderer.openPage(i).use { p ->
+                fun pick(a: Point, b: Point) = p.selectContent(
+                    android.graphics.pdf.models.selection.SelectionBoundary(a), android.graphics.pdf.models.selection.SelectionBoundary(b),
+                )?.takeIf { s -> s.selectedTextContents.any { it.text.isNotBlank() } }
+                val a = Point(ax.roundToInt(), ay.roundToInt()); val b = Point(bx.roundToInt(), by.roundToInt())
+                val s = pick(a, b) ?: pick(b, a) ?: return@use null
+                Selection(i, s.selectedTextContents.joinToString(" ") { it.text }.trim(), s.selectedTextContents.flatMap { it.bounds })
             }
         }.getOrNull()
     }

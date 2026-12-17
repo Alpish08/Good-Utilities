@@ -317,6 +317,7 @@
         <!-- Document reader: can be set as the default app for PDFs, Word files and text -->
         <activity
             android:name=".reader.ReaderActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:label="@string/document_reader"
             android:taskAffinity="${applicationId}.reader"
@@ -375,6 +376,7 @@
              where Recents names it "Briefs". -->
         <activity
             android:name=".briefs.BriefsActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="false"
             android:label="@string/briefs"
             android:icon="@mipmap/ic_briefs"

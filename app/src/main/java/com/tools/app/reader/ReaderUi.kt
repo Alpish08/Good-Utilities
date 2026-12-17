@@ -1,5 +1,6 @@
 package com.tools.app.reader
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.tools.app.ui.textBox
 
 import com.tools.app.R
@@ -107,11 +108,68 @@ internal fun ReaderBar(
 }
 
 /**
- * Search toolbar: the same frosted bar as the reader's own (the pages blur under it), with One UI's search field
- * (My Files' pill: search glass, the query, "3 of 17", clear) and previous / next.
+ * Search toolbar: the same frosted bar as the reader's own (the pages blur under it), with close, a plain "17 found"
+ * and previous / next. The field itself is [SearchPill] at the bottom, over the keyboard (Home's search pill).
  */
 @Composable
 internal fun SearchBar(
+    status: String,
+    /** "3 of 17", small and grey beside the arrows. */
+    position: String,
+    onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, alpha: Float = 0.94f,
+    haze: dev.chrisbanes.haze.HazeState? = null,
+    /** Overrides the bar's colour (Briefs: a solid copy of its header, which the page itself can't keep in place). */
+    tint: androidx.compose.ui.graphics.Color? = null,
+) {
+    val c = OneUi.colors
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val fill = tint ?: if (haze != null) frostedBar(c.isDark) else c.background.copy(alpha = alpha)
+    Row(
+        modifier.fillMaxWidth()
+            .then(haze?.let { blurBehind(it, c.background) } ?: Modifier)
+            .background(fill).padding(top = top).height(BarHeight).padding(start = 4.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 52 dp like the reader's own ‹, so it doesn't shift when search opens.
+        Box(Modifier.size(52.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Icon(OneUiIcons.ArrowBack, t(R.string.reader_close_search), tint = c.text, modifier = Modifier.size(24.dp))
+        }
+        Text(
+            status, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 2.dp, end = 4.dp),
+        )
+        if (position.isNotEmpty()) Text(position, fontSize = 13.sp, color = c.text.copy(alpha = 0.6f), maxLines = 1, modifier = Modifier.padding(end = 4.dp))
+        ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev)
+        ToolbarIcon(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext)
+    }
+}
+
+/**
+ * The search field of [SearchBar]: Home's frosted pill along the bottom, riding on the keyboard, focused straight away.
+ * Hiding the keyboard with nothing typed ends the search ([onClose]).
+ */
+@Composable
+internal fun SearchPill(
+    query: String, onQuery: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier,
+    /** false where the page is already laid out above the keyboard and navigation bar (Text editor). */
+    raised: Boolean = true,
+    /** The page's blur source, so the pill frosts it like the header does (solid grey without one). */
+    haze: dev.chrisbanes.haze.HazeState? = null,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(com.tools.app.ui.LocalHazeState provides haze) {
+        com.tools.app.ui.SearchBar(
+            query, onQuery, onClose, followKeyboard = raised,
+            modifier = modifier.then(if (raised) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        )
+    }
+}
+
+/**
+ * The earlier search toolbar, with the field in the header itself (search glass, the query, "3 of 17", clear) and
+ * previous / next. Text editor keeps it: there the keyboard and format bar already fill the bottom.
+ */
+@Composable
+internal fun FieldSearchBar(
     query: String, onQuery: (String) -> Unit, status: String,
     onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, alpha: Float = 0.94f,
     haze: dev.chrisbanes.haze.HazeState? = null,
@@ -129,7 +187,8 @@ internal fun SearchBar(
             .background(fill).padding(top = top).height(BarHeight).padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        // 52 dp like the reader's own ‹, so it doesn't shift when search opens.
+        Box(Modifier.size(52.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Icon(OneUiIcons.ArrowBack, t(R.string.reader_close_search), tint = c.text, modifier = Modifier.size(24.dp))
         }
         val dim = c.text.copy(alpha = 0.6f)
