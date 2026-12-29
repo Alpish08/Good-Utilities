@@ -26,12 +26,14 @@ class EditorLook(
     private val codeBg: Color,
     private val hits: List<IntRange>,
     private val current: Int,
+    /** WhatsApp formatting: *bold*, _italic_, ~strike~ (single marks), styled in any file. */
+    private val whatsapp: Boolean = false,
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val s = text.text
         val b = AnnotatedString.Builder(s)
         // Styling a whole book on every keystroke would lag: past this, plain text (search hits still show).
-        if (markdown && s.length < 300_000) style(s, b)
+        if ((markdown || whatsapp) && s.length < 300_000) style(s, b)
         hits.forEachIndexed { i, r ->
             if (r.last < s.length) b.addStyle(SpanStyle(background = if (i == current) Color(0xFFFF8A00) else Color(0xFFFFE600), color = Color.Black), r.first, r.last + 1)
         }
@@ -49,7 +51,7 @@ class EditorLook(
             when {
                 t.startsWith("```") || t.startsWith("~~~") -> { fenced = !fenced; b.addStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = faint), at, end) }
                 fenced -> b.addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBg), at, end)
-                Regex("^#{1,6} ").containsMatchIn(t) -> {
+                !whatsapp && Regex("^#{1,6} ").containsMatchIn(t) -> {
                     val level = t.takeWhile { it == '#' }.length
                     b.addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = when (level) { 1 -> 1.45.em; 2 -> 1.3.em; 3 -> 1.15.em; else -> 1.05.em }), at, end)
                     b.addStyle(mark, at + indent, at + indent + level)
@@ -71,6 +73,7 @@ class EditorLook(
         for (m in Regex("`([^`]+)`").findAll(line)) {
             b.addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBg), at + m.range.first, at + m.range.last + 1)
         }
+        if (whatsapp) { whatsappInline(line, at, b, mark); return }
         for (m in Regex("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1").findAll(line)) {
             b.addStyle(SpanStyle(fontWeight = FontWeight.Bold), at + m.range.first, at + m.range.last + 1)
             b.addStyle(mark, at + m.range.first, at + m.range.first + 2); b.addStyle(mark, at + m.range.last - 1, at + m.range.last + 1)
@@ -87,6 +90,20 @@ class EditorLook(
             b.addStyle(SpanStyle(color = accent), at + m.range.first + 1, textEnd)
             b.addStyle(mark, at + m.range.first, at + m.range.first + 1); b.addStyle(mark, textEnd, at + m.range.last + 1)
         }
+    }
+
+    /** WhatsApp's single marks: *bold*, _italic_, ~strike~, each with its marks faded. */
+    private fun whatsappInline(line: String, at: Int, b: AnnotatedString.Builder, mark: SpanStyle) {
+        fun each(c: Char, style: SpanStyle) {
+            val q = Regex.escape(c.toString())
+            for (m in Regex("(?<![$q\\w])$q(?=\\S)([^$q\\n]+?)(?<=\\S)$q(?![$q\\w])").findAll(line)) {
+                b.addStyle(style, at + m.range.first, at + m.range.last + 1)
+                b.addStyle(mark, at + m.range.first, at + m.range.first + 1); b.addStyle(mark, at + m.range.last, at + m.range.last + 1)
+            }
+        }
+        each('*', SpanStyle(fontWeight = FontWeight.Bold))
+        each('_', SpanStyle(fontStyle = FontStyle.Italic))
+        each('~', SpanStyle(textDecoration = TextDecoration.LineThrough))
     }
 }
 

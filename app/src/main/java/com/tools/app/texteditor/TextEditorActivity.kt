@@ -1,5 +1,8 @@
 package com.tools.app.texteditor
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -173,6 +176,7 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
     val redo = remember { mutableStateListOf<TextFieldValue>() }
     var lastEdit by remember { mutableStateOf(0L) }
     var wrap by remember { mutableStateOf(TextFile.wrap(ctx)) }
+    var whatsapp by remember { mutableStateOf(TextFile.whatsapp(ctx)) }
     val numbers = true
     var preview by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
@@ -309,8 +313,8 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
                 ),
                 fontFamily = if (prose) com.tools.app.ui.theme.SamsungFont else FontFamily.Monospace,
             )
-            val look = remember(d?.markdown, hits, current, c.accent) {
-                EditorLook(d?.markdown == true, c.accent, c.textSecondary, c.textSecondary.copy(alpha = 0.16f), hits, current)
+            val look = remember(d?.markdown, hits, current, c.accent, whatsapp) {
+                EditorLook(d?.markdown == true, c.accent, c.textSecondary, c.textSecondary.copy(alpha = 0.16f), hits, current, whatsapp)
             }
             val measurer = rememberTextMeasurer()
             val digits = starts.size.toString().length.coerceAtLeast(2)
@@ -434,18 +438,34 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
                 .height(42.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            FormatButton(OneUiIcons.MdBold, t(R.string.te_bold)) { change(MdFormat.wrap(value, "**")) }
-            FormatButton(OneUiIcons.MdItalic, t(R.string.te_italic)) { change(MdFormat.wrap(value, "*")) }
-            FormatButton(OneUiIcons.MdStrike, t(R.string.te_strike)) { change(MdFormat.wrap(value, "~~")) }
-            FormatButton(OneUiIcons.MdHeading, t(R.string.te_heading)) { change(MdFormat.linePrefix(value, "## ")) }
-            FormatButton(OneUiIcons.MdChecklist, t(R.string.te_checklist)) { change(MdFormat.linePrefix(value, "- [ ] ")) }
+            // WhatsApp formatting (the last button): single marks, and no headings, checklists or links there.
+            FormatButton(OneUiIcons.MdBold, t(R.string.te_bold)) { change(MdFormat.wrap(value, if (whatsapp) "*" else "**")) }
+            FormatButton(OneUiIcons.MdItalic, t(R.string.te_italic)) { change(MdFormat.wrap(value, if (whatsapp) "_" else "*")) }
+            FormatButton(OneUiIcons.MdStrike, t(R.string.te_strike)) { change(MdFormat.wrap(value, if (whatsapp) "~" else "~~")) }
+            FormatButton(OneUiIcons.MdHeading, t(R.string.te_heading), enabled = !whatsapp) { change(MdFormat.linePrefix(value, "## ")) }
+            FormatButton(OneUiIcons.MdChecklist, t(R.string.te_checklist), enabled = !whatsapp) { change(MdFormat.linePrefix(value, "- [ ] ")) }
             FormatButton(OneUiIcons.MdBullets, t(R.string.te_list)) { change(MdFormat.linePrefix(value, "- ")) }
             FormatButton(OneUiIcons.MdNumbers, t(R.string.te_numbered)) { change(MdFormat.linePrefix(value, "1. ")) }
             FormatButton(OneUiIcons.MdQuote, t(R.string.te_quote)) { change(MdFormat.linePrefix(value, "> ")) }
             FormatButton(OneUiIcons.MdCode, t(R.string.te_code)) { change(MdFormat.wrap(value, "`")) }
-            FormatButton(OneUiIcons.MdLink, t(R.string.te_link)) {
+            FormatButton(OneUiIcons.MdLink, t(R.string.te_link), enabled = !whatsapp) {
                 val v = MdFormat.wrap(value, "[", "](https://)", t(R.string.te_link_text))
                 change(v.copy(selection = TextRange(v.selection.end + 2, v.selection.end + 10)))
+            }
+            // Alternative formatting: a circle, filled while WhatsApp's marks are on.
+            val waLabel = t(R.string.te_whatsapp_formatting)
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).clickable(onClickLabel = waLabel) {
+                    whatsapp = !whatsapp; TextFile.setWhatsapp(ctx, whatsapp)
+                    Toast.makeText(ctx, t(if (whatsapp) R.string.te_whatsapp_on else R.string.te_whatsapp_off), Toast.LENGTH_SHORT).show()
+                }.semantics { contentDescription = waLabel; stateDescription = if (whatsapp) "On" else "Off" },
+                contentAlignment = Alignment.Center,
+            ) {
+                val ink = c.text
+                androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                    val r = 5.1.dp.toPx() // 60 % of the first 8.5 dp
+                    if (whatsapp) drawCircle(ink, r) else drawCircle(ink, r - 0.8.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
+                }
             }
         }
     }

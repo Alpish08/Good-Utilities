@@ -1742,7 +1742,8 @@ fun OverflowMenu(
             }
             // A long menu that scrolls fades at its top and bottom, like the popups' lists (the card itself doesn't).
             val menuScroll = androidx.compose.foundation.rememberScrollState()
-            Box(Modifier.background(if (snap != null) c.popup.copy(alpha = MenuAlpha(c.isDark)) else c.popup)) {
+            // The floating buttons' and tab bar's frost (menuTint), over the blurred page.
+            Box(Modifier.background(if (snap != null) menuTint(c.popup, c.isDark) else c.popup)) {
             Column(
                 Modifier
                     .heightIn(max = maxH)

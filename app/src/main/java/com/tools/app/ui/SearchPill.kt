@@ -260,7 +260,11 @@ fun SearchBar(
                 )
             }
             if (query.isNotEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).clickable { onQueryChange("") }, contentAlignment = Alignment.Center) {
-                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = c.text, modifier = Modifier.size(22.dp))
+                // Beside the white ↓ ↑ (My Files style), ✕ is smaller and grey, so the arrows read as the main buttons.
+                Icon(
+                    OneUiIcons.Close, t(R.string.about_clear), tint = if (plain) c.text.copy(alpha = 0.6f) else c.text,
+                    modifier = Modifier.size(if (plain) 18.dp else 22.dp),
+                )
             } else if (trailing == null) Spacer(Modifier.width(16.dp))
             trailing?.invoke()
         }

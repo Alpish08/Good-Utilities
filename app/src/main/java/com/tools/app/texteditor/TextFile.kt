@@ -167,4 +167,7 @@ object TextFile {
     /** ⋮ › Turn on dark mode: the editor's own, light by default whatever the phone uses. */
     fun dark(c: Context) = prefs(c).getBoolean("dark", false)
     fun setDark(c: Context, on: Boolean) = prefs(c).edit().putBoolean("dark", on).apply()
+    /** The format bar's last button: WhatsApp's marks (*bold*, _italic_, ~strike~) instead of Markdown's. */
+    fun whatsapp(c: Context) = prefs(c).getBoolean("whatsapp", false)
+    fun setWhatsapp(c: Context, on: Boolean) = prefs(c).edit().putBoolean("whatsapp", on).apply()
 }
