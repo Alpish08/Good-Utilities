@@ -388,6 +388,7 @@ fun TextEditorScreen(path: String?, uri: Uri?, onClose: () -> Unit, dark: Boolea
             com.tools.app.reader.FieldSearchBar(
                 query, { query = it; current = -1 },
                 status = when { query.isEmpty() -> ""; hits.isEmpty() -> t(R.string.reader_no_results); else -> t(R.string.reader_of, current + 1, hits.size) },
+                hasResults = hits.isNotEmpty(),
                 onPrev = { if (hits.isNotEmpty()) current = (current - 1 + hits.size) % hits.size },
                 onNext = { if (hits.isNotEmpty()) current = (current + 1) % hits.size },
                 onClose = { searching = false }, alpha = 1f,

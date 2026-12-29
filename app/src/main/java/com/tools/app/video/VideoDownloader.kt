@@ -199,6 +199,9 @@ object VideoDownloader {
             it.copy(phase = VPhase.Downloading, error = null, noAccess = false, progress = 0f, status = t(R.string.video_starting), speed = "",
                 current = 1, total = items.size, saved = emptyList(), failed = 0, savedLabel = Storage.label(folder))
         }
+        // A notification (a Live Update on Android 16) that also keeps the download going when you leave the app.
+        val app = com.tools.app.ui.Strings.app
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(app, android.content.Intent(app, VideoDownloadService::class.java)) }
         downloadJob = scope.launch {
             val ctx = context.await()
             val root = File(ctx.cacheDir, "video-work").apply { deleteRecursively(); mkdirs() }

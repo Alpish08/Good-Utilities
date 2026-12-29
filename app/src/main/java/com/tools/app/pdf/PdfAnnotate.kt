@@ -1,5 +1,6 @@
 package com.tools.app.pdf
 
+import com.tools.app.ui.cardRim
 import com.tools.app.ui.textBox
 
 import androidx.compose.foundation.layout.heightIn
@@ -332,7 +333,7 @@ fun PdfAnnotateScreen(
 
         // The chosen tool's options, in a card above the tools.
         Column(
-            Modifier.padding(horizontal = CardMargin, vertical = 4.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 12.dp),
+            Modifier.padding(horizontal = CardMargin, vertical = 4.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape).padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (tool != Tool.Eraser) Row(

@@ -63,7 +63,7 @@ private val Dark = OneUiColors(
     accent = SamsungBlue, onAccent = Color.White, accentContainer = Color(0xFF16264A),
     tonal = Color(0xFF2A2A2D), divider = Color(0x1AFFFFFF), switchOff = Color(0xFF5A5A5E),
     error = Color(0xFFFF5A5F), sliderTrack = Color(0xFF5F5F61), success = Color(0xFF4CD964), isDark = true,
-    popup = Color(0xFF262626),
+    popup = Color(0xFF262629), // a touch of blue like the other dark surfaces (pure grey read as warm beside them)
 )
 
 /**
@@ -166,7 +166,7 @@ fun OneUiTheme(
     val dark = darkOverride ?: isSystemInDarkTheme()
     if (landscapeHidesStatusBar) LandscapeStatusBar()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.remember { Glow.load(ctx) }
+    androidx.compose.runtime.remember { Glow.load(ctx); UiStyle.load(ctx) }
     val c = (if (dark) Dark else Light).withPalette(Glow.style)
     val surface = c.card.compositeOver(c.background)
     val scheme = if (dark) darkColorScheme(primary = c.accent, background = c.background, surface = surface, onSurface = c.text)

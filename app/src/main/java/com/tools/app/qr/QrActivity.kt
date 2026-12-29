@@ -1,5 +1,6 @@
 package com.tools.app.qr
 
+import com.tools.app.ui.cardRim
 import com.tools.app.R
 import com.tools.app.ui.t
 import android.content.Intent
@@ -86,6 +87,7 @@ class QrActivity : ComponentActivity() {
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(30.dp))
                                 .background(c.card)
+                                .cardRim(RoundedCornerShape(30.dp))
                                 .clickable(remember { MutableInteractionSource() }, null) { }
                                 .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

@@ -98,13 +98,7 @@ fun VideoDownloaderScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         }
 
         when (val e = engine.engine) {
-            EngineState.Preparing -> card("engine") {
-                ListRow(
-                    t(R.string.music_preparing_download_engine),
-                    summary = t(R.string.music_unpacking_yt_dlp_and_ffmpeg_only_happe),
-                    trailing = { com.tools.app.ui.OneUiSpinner(Modifier.size(24.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp) },
-                )
-            }
+            // Preparing: nothing shown (it flashed by after every cold start); only a failure gets a card.
             is EngineState.Failed -> card("engine") {
                 ListRow(t(R.string.music_download_engine_failed_to_start), summary = e.message, summaryColor = OneUi.colors.error)
             }
@@ -272,8 +266,8 @@ private fun ProgressCard(s: VState) {
                 if (s.total > 1) t(R.string.music_downloading_of, s.current, s.total) else s.status.removeSuffix("…").ifBlank { t(R.string.video_downloading) } + "…",
                 fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text,
             )
-            ThinProgress(s.progress, Modifier.padding(top = 12.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            // The bar itself is fixed above Cancel at the bottom.
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 Text(
                     listOfNotNull(if (s.total > 1) s.status.removeSuffix("…") else null, s.speed.ifBlank { null }).joinToString(" · "),
                     fontSize = 13.sp, color = c.textSecondary, modifier = Modifier.weight(1f),
@@ -335,7 +329,13 @@ private fun bottomBar(s: VState, engineReady: Boolean, onOpen: () -> Unit): (@Co
         }
     }
     VPhase.Downloading -> {
-        { PillButton(t(R.string.ui_cancel), onClick = VideoDownloader::cancel, tonal = true, modifier = Modifier.fillMaxWidth()) }
+        {
+            // The download bar sits fixed above Cancel, as wide as the button.
+            Column(Modifier.fillMaxWidth()) {
+                ThinProgress(s.progress, Modifier.padding(bottom = 14.dp))
+                PillButton(t(R.string.ui_cancel), onClick = VideoDownloader::cancel, tonal = true, modifier = Modifier.fillMaxWidth())
+            }
+        }
     }
     VPhase.Finished -> {
         { PillButton(t(R.string.music_new_link), onClick = VideoDownloader::reset, modifier = Modifier.fillMaxWidth()) }

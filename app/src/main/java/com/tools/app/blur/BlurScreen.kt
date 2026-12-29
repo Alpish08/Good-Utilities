@@ -1,5 +1,6 @@
 package com.tools.app.blur
 
+import com.tools.app.ui.cardRim
 import com.tools.app.R
 import com.tools.app.ui.t
 import com.tools.app.ui.EditorSplit
@@ -206,6 +207,7 @@ fun BlurScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
                 .clip(OneUi.CardShape)
                 .background(c.card)
+                .cardRim(OneUi.CardShape)
                 .padding(18.dp),
         ) {
             SegmentedControl(listOf(t(R.string.blur_whole_image), t(R.string.blur_brush)), mode, { mode = it })

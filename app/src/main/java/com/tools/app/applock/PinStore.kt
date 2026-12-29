@@ -46,6 +46,11 @@ object PinStore {
     fun scrambled(c: Context) = scrambleFile(c).exists()
     fun setScrambled(c: Context, on: Boolean) { if (on) scrambleFile(c).writeText("1") else scrambleFile(c).delete() }
 
+    /** App lock › Black background: the lock card without the app's colour fade (a file, so the :lock process sees it). */
+    private fun blackFile(c: Context) = File(c.filesDir, "applock_black")
+    fun black(c: Context) = blackFile(c).exists()
+    fun setBlack(c: Context, on: Boolean) { if (on) blackFile(c).writeText("1") else blackFile(c).delete() }
+
     /** Slow on purpose (~tens of ms); call off the main thread. */
     fun verify(c: Context, pin: String): Boolean {
         val (len, salt, hash) = read(c) ?: return false

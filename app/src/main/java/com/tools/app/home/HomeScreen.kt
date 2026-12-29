@@ -1,5 +1,7 @@
 package com.tools.app.home
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.translate
 import com.tools.app.ui.popupOption
 import androidx.compose.material.icons.rounded.Scanner
 import androidx.compose.material.icons.rounded.Crop
@@ -91,11 +93,74 @@ class HomeState {
     val list = LazyListState()
     /** Selected bottom tab (Media, Files, Images, Device, Miscellaneous); -1 = none, every tool shows. */
     var tab by androidx.compose.runtime.mutableIntStateOf(-1)
+    /** Set by the "Search tools" app shortcut: Home opens its search. */
+    var openSearch by mutableStateOf(false)
+}
+
+/**
+ * The app icon's long-press shortcuts besides the bypass ones: Search tools, and the last tool you opened (its own
+ * name and coloured icon). Dynamic shortcuts, redrawn whenever the last tool changes.
+ */
+private object ToolShortcuts {
+    private const val KEY = "last_tool"
+    private fun prefs(c: android.content.Context) = c.getSharedPreferences("home", android.content.Context.MODE_PRIVATE)
+    fun last(c: android.content.Context): Route? = prefs(c).getString(KEY, null)?.let { n -> Route.entries.firstOrNull { it.name == n } }
+    fun remember(c: android.content.Context, r: Route) = prefs(c).edit().putString(KEY, r.name).apply()
+
+    /** A launcher shortcut icon: [painter] in white on [bg], as an adaptive bitmap (each launcher masks its shape). */
+    fun icon(painter: androidx.compose.ui.graphics.painter.Painter, bg: Color, density: androidx.compose.ui.unit.Density): androidx.core.graphics.drawable.IconCompat {
+        val px = 432
+        val bmp = androidx.compose.ui.graphics.ImageBitmap(px, px)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp),
+            androidx.compose.ui.geometry.Size(px.toFloat(), px.toFloat()),
+        ) {
+            drawRect(bg)
+            // The glyph at Home's own proportion: 62 % of the icon's visible 72 of 108 dp.
+            val g = px * 0.41f
+            translate((px - g) / 2f, (px - g) / 2f) {
+                with(painter) { draw(androidx.compose.ui.geometry.Size(g, g), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)) }
+            }
+        }
+        return androidx.core.graphics.drawable.IconCompat.createWithAdaptiveBitmap(bmp.asAndroidBitmap())
+    }
+}
+
+/** Keeps the app shortcuts in step with the last tool opened (and the palette's accent for Search tools). */
+@Composable
+private fun PublishShortcuts(last: Tool?) {
+    val context = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val accent = OneUi.colors.accent
+    val search = androidx.compose.ui.graphics.vector.rememberVectorPainter(com.tools.app.ui.OneUiIcons.Search)
+    val tool = androidx.compose.ui.graphics.vector.rememberVectorPainter(last?.icon ?: com.tools.app.ui.OneUiIcons.Search)
+    LaunchedEffect(last?.route, accent) {
+        runCatching {
+            val list = buildList {
+                add(
+                    androidx.core.content.pm.ShortcutInfoCompat.Builder(context, "search_tools")
+                        .setShortLabel(t(R.string.shortcut_search_tools))
+                        .setIcon(ToolShortcuts.icon(search, accent, density))
+                        .setIntent(com.tools.app.MainActivity.searchTools(context)).setRank(0).build(),
+                )
+                if (last != null) add(
+                    androidx.core.content.pm.ShortcutInfoCompat.Builder(context, "last_tool")
+                        .setShortLabel(last.title)
+                        .setIcon(ToolShortcuts.icon(tool, last.color, density))
+                        .setIntent(com.tools.app.MainActivity.openTool(context, last.route)).setRank(1).build(),
+                )
+            }
+            androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(context, list)
+        }
+    }
 }
 
 @Composable
 fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     val context = LocalContext.current
+    // The last tool opened, for its app shortcut.
+    var lastTool by remember { mutableStateOf(ToolShortcuts.last(context)) }
+    val openTool: (Route) -> Unit = { r -> lastTool = r; ToolShortcuts.remember(context, r); open(r) }
     val lock by AppLock.config.collectAsState()
     val music by MusicDownloader.state.collectAsState()
     val limit = ChargeLimit.activeLimit(context)
@@ -193,6 +258,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     // Search opens from the toolbar's search button as a full-width bar at the bottom.
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
+    LaunchedEffect(state.openSearch) { if (state.openSearch) { searching = true; state.openSearch = false } }
     val morph = remember { com.tools.app.ui.SearchMorphProgress() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -203,6 +269,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
     }
     androidx.activity.compose.BackHandler(enabled = searching) { closeSearch() }
     val q = query.trim()
+    PublishShortcuts(groups.flatMap { it.second }.firstOrNull { it.route == lastTool })
     val matches = if (q.isEmpty()) emptyList() else groups.flatMap { it.second }.filter {
         it.title.contains(q, ignoreCase = true) || it.summary.contains(q, ignoreCase = true)
     }
@@ -289,7 +356,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
         if (searching && q.isNotEmpty()) {
             sectionLabel(if (matches.isEmpty()) t(R.string.home_no_tools_found) else t(R.string.home_results), key = "search-label")
             if (matches.isNotEmpty()) cardList(matches, key = { "found-" + it.route.name }, dividerStart = IconRowDivider) { t ->
-                ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { closeSearch(); open(t.route) })
+                ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { closeSearch(); openTool(t.route) })
             }
             return@OneUiScaffold
         }
@@ -334,7 +401,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
             if (pinnedTools.isNotEmpty()) {
                 sectionLabel(t(R.string.home_pinned), key = "all-pinned")
                 cardList(pinnedTools, key = { "all-" + it.route.name }, dividerStart = IconRowDivider) { t ->
-                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) }, onLongClick = { togglePin(t.route) })
+                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { openTool(t.route) }, onLongClick = { togglePin(t.route) })
                 }
             }
             groups.forEach { (label, tools) ->
@@ -342,7 +409,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                 if (rest.isEmpty()) return@forEach
                 sectionLabel(label, key = "all-$label")
                 cardList(rest, key = { "all-" + it.route.name }, dividerStart = IconRowDivider) { t ->
-                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) }, onLongClick = { togglePin(t.route) })
+                    ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { openTool(t.route) }, onLongClick = { togglePin(t.route) })
                 }
             }
             return@OneUiScaffold
@@ -359,7 +426,7 @@ fun HomeScreen(state: HomeState, open: (Route) -> Unit) {
                     )
                     com.tools.app.ui.RoundCard {
                         tools.forEachIndexed { i, t ->
-                            ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { open(t.route) })
+                            ListRow(t.title, summary = t.summary, leading = { ColorIcon(t.icon, t.color) }, onClick = { openTool(t.route) })
                             if (i != tools.lastIndex) com.tools.app.ui.CardDivider(IconRowDivider)
                         }
                     }
@@ -389,16 +456,21 @@ private fun GlowPicker(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val Glow = com.tools.app.ui.theme.Glow
     var picked by remember { mutableStateOf(Glow.style) }
+    val Style = com.tools.app.ui.theme.UiStyle
+    var pickedStyle by remember { mutableStateOf(Style.nineFive) }
+    var pickedAmoled by remember { mutableStateOf(Glow.amoled) }
     com.tools.app.ui.theme.PalettePreview(picked) {
         com.tools.app.ui.OneUiDialog(
             t(R.string.home_color_palette), onDismiss,
             buttons = listOf(t(R.string.home_done) to {
                 onDismiss()
+                if (pickedStyle != Style.nineFive) Style.choose(context, pickedStyle)
+                if (pickedAmoled != Glow.amoled) Glow.setAmoled(context, pickedAmoled)
                 if (picked != Glow.style) Glow.choose(context, picked)
             }),
         ) {
             Text(t(R.string.home_color_palette_summary), fontSize = 14.sp, color = OneUi.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
-            com.tools.app.ui.theme.GlowStyle.entries.forEach { g ->
+            com.tools.app.ui.theme.GlowStyle.entries.filter { it != com.tools.app.ui.theme.GlowStyle.Amoled }.forEach { g ->
                 androidx.compose.foundation.layout.Row(
                     Modifier.fillMaxWidth().popupOption { picked = g }
                         .padding(horizontal = 6.dp, vertical = 11.dp),
@@ -406,6 +478,24 @@ private fun GlowPicker(onDismiss: () -> Unit) {
                 ) {
                     com.tools.app.ui.theme.PaletteSwatch(g) { com.tools.app.ui.RadioDot(picked == g, tinted = true) }
                     Text(t(g.label), fontSize = 16.sp, color = OneUi.colors.text, modifier = Modifier.padding(start = 14.dp).weight(1f))
+                }
+            }
+            // AMOLED background (black Home page in dark mode) and Alternative look (One UI 9.5's lit edges and
+            // icon-only tabs; off = One UI 8.5 as it is). Applied on Done too.
+            listOf(
+                Triple(R.string.home_style_amoled, R.string.home_style_amoled_summary, pickedAmoled) to { pickedAmoled = !pickedAmoled },
+                Triple(R.string.home_style_alt, R.string.home_style_alt_summary, pickedStyle) to { pickedStyle = !pickedStyle },
+            ).forEachIndexed { i, (labels, flip) ->
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(top = if (i == 0) 8.dp else 0.dp).popupOption { flip() }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                        Text(t(labels.first), fontSize = 16.sp, color = OneUi.colors.text)
+                        Text(t(labels.second), fontSize = 13.sp, color = OneUi.colors.textSecondary)
+                    }
+                    com.tools.app.ui.OneUiSwitch(labels.third)
                 }
             }
         }

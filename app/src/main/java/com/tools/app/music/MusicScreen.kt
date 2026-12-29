@@ -120,13 +120,7 @@ fun MusicScreen(listState: LazyListState, onBack: () -> Unit, onOpenSettings: ()
         }
 
         when (val e = s.engine) {
-            EngineState.Preparing -> card("engine") {
-                ListRow(
-                    t(R.string.music_preparing_download_engine),
-                    summary = t(R.string.music_unpacking_yt_dlp_and_ffmpeg_only_happe),
-                    trailing = { com.tools.app.ui.OneUiSpinner(Modifier.size(24.dp), color = OneUi.colors.accent, strokeWidth = 2.5.dp) },
-                )
-            }
+            // Preparing: nothing shown (it flashed by after every cold start); only a failure gets a card.
             is EngineState.Failed -> card("engine") {
                 ListRow(t(R.string.music_download_engine_failed_to_start), summary = e.message, summaryColor = OneUi.colors.error)
             }
@@ -238,9 +232,6 @@ private fun PlaylistCard(playlist: Playlist, s: AppState) {
                 )
             }
         }
-        // The download bar gets its own row, centred between the cover and the card's bottom edge (the row above
-        // already leaves `inset` under the cover).
-        if (s.phase == Phase.Downloading) ThinProgress(s.overallProgress, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = inset + 6.dp))
     }
 }
 
@@ -341,7 +332,13 @@ private fun bottomBar(s: AppState, onDownload: () -> Unit, onRetry: () -> Unit, 
         }
     }
     Phase.Downloading -> {
-        { PillButton(t(R.string.ui_cancel), onClick = MusicDownloader::cancel, tonal = true, modifier = Modifier.fillMaxWidth()) }
+        {
+            // The download bar sits fixed above Cancel, as wide as the button.
+            Column(Modifier.fillMaxWidth()) {
+                ThinProgress(s.overallProgress, Modifier.padding(bottom = 14.dp))
+                PillButton(t(R.string.ui_cancel), onClick = MusicDownloader::cancel, tonal = true, modifier = Modifier.fillMaxWidth())
+            }
+        }
     }
     Phase.Finished -> {
         {

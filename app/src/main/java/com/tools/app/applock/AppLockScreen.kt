@@ -190,7 +190,6 @@ fun AppLockSettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
                 summaryColor = if (pinSet) c.accent else null,
                 onClick = onSetPin,
             )
-            if (pinSet) com.tools.app.ui.CardDivider()
             if (pinSet) {
                 var scramble by remember { mutableStateOf(PinStore.scrambled(context)) }
                 com.tools.app.ui.CardDivider()
@@ -204,6 +203,14 @@ fun AppLockSettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
             if (pinSet) ListRow(t(R.string.lock_remove_tools_pin), summary = t(R.string.lock_go_back_to_samsung_s_prompt), onClick = {
                 PinStore.clear(context); pinSet = false
             })
+            // For AMOLED screens: a plain black lock screen, without the fade in the locked app's colour.
+            var black by remember { mutableStateOf(PinStore.black(context)) }
+            com.tools.app.ui.CardDivider()
+            ListRow(
+                t(R.string.lock_black_background), summary = t(R.string.lock_black_background_summary),
+                trailing = { OneUiSwitch(black) },
+                onClick = { black = !black; PinStore.setBlack(context, black) },
+            )
         }
 
         sectionLabel(t(R.string.lock_lock_again))

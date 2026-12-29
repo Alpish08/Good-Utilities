@@ -1,5 +1,6 @@
 package com.tools.app.iconmaker
 
+import com.tools.app.ui.cardRim
 import com.tools.app.ui.textBox
 
 import com.tools.app.ui.popupOption
@@ -218,7 +219,7 @@ fun IconMakerScreen(onBack: () -> Unit) {
     val settings: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
     PackCard(list, pack, baseName, onPack = { choosingPack = true }, onBase = { choosingBase = true })
     Column(
-        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(vertical = 14.dp),
+        Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape).padding(vertical = 14.dp),
     ) {
         Text(t(R.string.home_background), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.padding(horizontal = 18.dp))
         com.tools.app.ui.ChoiceChips(
@@ -326,7 +327,7 @@ fun IconMakerScreen(onBack: () -> Unit) {
 @Composable
 private fun PackCard(packs: List<IconPack>?, pack: String?, baseName: String?, onPack: () -> Unit, onBase: () -> Unit) {
     val c = OneUi.colors
-    Column(Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card)) {
+    Column(Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape)) {
         ListRow(t(R.string.icon_icon_pack), summary = packs?.firstOrNull { it.pkg == pack }?.label ?: t(R.string.icon_loading), onClick = onPack)
         IconDivider()
         ListRow(t(R.string.icon_base_icon), summary = baseName?.let { "\"$it\"" } ?: t(R.string.icon_choose_the_pack_s_empty_tile), onClick = onBase)

@@ -42,6 +42,8 @@ class LockActivity : FragmentActivity() {
     private var launchAfter = false
     /** Going Home after a cancel: the cover stays a moment while Android animates the app away. */
     private var leaving = false
+    /** The solid card behind the PIN pad, faded in at the hand-off. */
+    private var cardView: android.view.View? = null
     private var prompt: BiometricPrompt? = null
     private val fallback = Runnable { handOff() }
     private val ui = CustomLockState()
@@ -76,13 +78,17 @@ class LockActivity : FragmentActivity() {
         }
         load(intent)
         if (isFinishing) return
+        handedOff = false // before buildContent, which starts the card invisible until the hand-off
         buildContent()
-        handedOff = false
     }
 
     private fun buildContent() {
         hasPin = PinStore.isSet(this)
-        val card = LockCard.build(this, target)
+        // Always the solid card: the blur is only the instant cover's, while the app opens. With a blurred cover it
+        // starts invisible (the cover would blur it in all at once) and fades in as the cover turns solid.
+        val card = LockCard.build(this, target, blurred = false)
+        cardView = card
+        if (LockCard.blurs(this) && !handedOff) card.alpha = 0f
         if (!hasPin) { setContentView(card); return }
         ui.pinLength = PinStore.length(this)
         ui.fingerprintAvailable = fingerprintReady()
@@ -142,7 +148,10 @@ class LockActivity : FragmentActivity() {
         // Focus means our identical card is on screen. The fingerprint sheet keeps the cover over it;
         // the PIN pad (in this window) needs it gone.
         ui.revealed = true
-        if (!hasPin || !ui.pinMode) prompt() else AppLockService.instance?.hideShield()
+        cardView?.takeIf { it.alpha < 1f }?.animate()?.alpha(1f)?.setDuration(LockCard.TO_SOLID_MS)
+            ?.setInterpolator(DecelerateInterpolator())?.start()
+        // PIN pad: the blurred cover fades out while the card fades in under it.
+        if (!hasPin || !ui.pinMode) prompt() else AppLockService.instance?.hideShield(fade = LockCard.blurs(this))
     }
 
     private fun load(intent: Intent) {
@@ -169,7 +178,7 @@ class LockActivity : FragmentActivity() {
             return
         }
         prompting = true
-        // Only Samsung's fingerprint icon shows: the cover stays over its card.
+        // Only Samsung's fingerprint icon shows: the cover (solid by now) stays over its card.
         AppLockService.instance?.coverPrompt(target)
         val info = BiometricPrompt.PromptInfo.Builder().setTitle(t(R.string.lock_unlock, label))
             .setAllowedAuthenticators(BIOMETRIC_STRONG).setNegativeButtonText(t(R.string.lock_use_pin))

@@ -1,5 +1,7 @@
 package com.tools.app.color
 
+import androidx.compose.ui.layout.onSizeChanged
+import com.tools.app.ui.cardRim
 import com.tools.app.R
 import com.tools.app.ui.t
 import com.tools.app.ui.EditorSplit
@@ -208,18 +210,30 @@ fun ColorPickerScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
                 .clip(OneUi.CardShape)
                 .background(c.card)
-                .padding(18.dp),
+                .cardRim(OneUi.CardShape),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(68.dp).clip(RoundedCornerShape(20.dp)).background(Color(argb)).border(1.dp, c.divider, RoundedCornerShape(20.dp)))
-                Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            // Like Music downloader's cover: the colour sits 10 dp from the card's left, top and bottom edges, its corners
+            // concentric with the card's, as tall as the values beside it (92 dp at least).
+            val inset = 10.dp
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            var textHeight by remember { mutableStateOf(0.dp) }
+            val swatchShape = RoundedCornerShape(OneUi.CardRadius - inset)
+            Row(Modifier.padding(inset), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(maxOf(92.dp, textHeight)).clip(swatchShape).background(Color(argb)).border(1.dp, c.divider, swatchShape))
+                Column(
+                    Modifier.padding(start = 16.dp).weight(1f)
+                        .onSizeChanged { textHeight = with(density) { it.height.toDp() } }
+                        .padding(top = 10.dp, bottom = 10.dp, end = 8.dp),
+                ) {
                     ValueLine(hex(argb), big = true) { copy(context, hex(argb)) }
                     ValueLine(rgb(argb)) { copy(context, rgb(argb)) }
                     ValueLine(hsl(argb)) { copy(context, hsl(argb)) }
                 }
             }
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
             if (palette.isNotEmpty()) Swatches(t(R.string.color_from_this_image), palette) { picked = it; PickerState.color = it }
             if (saved.isNotEmpty()) Swatches(t(R.string.color_saved_label), saved, onLongClick = { saved = SavedColors.remove(context, it) }) { picked = it; PickerState.color = it }
+            }
         }
         }
     }

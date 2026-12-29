@@ -79,8 +79,8 @@ class DownloadService : Service() {
 
     private val openApp by lazy {
         PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
+            this, 0, MainActivity.openTool(this, com.tools.app.Route.Music),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
@@ -88,18 +88,10 @@ class DownloadService : Service() {
         val cancel = PendingIntent.getService(
             this, 1, Intent(this, DownloadService::class.java).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_spool)
-            .setContentTitle(snap.current ?: t(R.string.music_preparing))
-            .setContentText(t(R.string.reader_of, minOf(snap.done + 1, snap.total), snap.total))
-            .setProgress(1000, snap.permille, false)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setContentIntent(openApp)
-            .addAction(0, t(R.string.ui_cancel), cancel)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+        return LiveUpdate.progress(
+            this, CHANNEL, snap.current ?: t(R.string.music_preparing),
+            t(R.string.reader_of, minOf(snap.done + 1, snap.total), snap.total), snap.permille, openApp, cancel,
+        )
     }
 
     private fun finished(s: AppState): Notification {

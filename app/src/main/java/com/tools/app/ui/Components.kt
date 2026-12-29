@@ -96,6 +96,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -117,6 +119,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -204,7 +208,27 @@ fun FrostBackground(modifier: Modifier, shape: Shape, alpha: () -> Float = { 1f 
 
 /** Home's tab bar and search bar outline (0.5 dp, 5 % white on dark, 5 % black on light), on floating things only: popups, ⋮ menus, floating buttons (flat cards stay edgeless, as One UI's). */
 fun hairlineColor(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)
-fun Modifier.hairline(shape: Shape): Modifier = composed { border(0.5.dp, hairlineColor(OneUi.colors.isDark), shape) }
+fun Modifier.hairline(shape: Shape): Modifier = composed {
+    if (FloatingRims) border(0.86.dp, if (OneUi.colors.isDark) topLitRim else topLitRimLight, shape)
+    else border(0.5.dp, hairlineColor(OneUi.colors.isDark), shape)
+}
+
+/**
+ * One UI 9.5 style (from Galaxy Wearable): floating things (tab bars, search pills, ⋮ menus, floating buttons,
+ * popups) lit from above. Dark: white 10 % along the top, 3.5 % at mid-height, nothing at the bottom. Light: white
+ * 70 % along the top, 30 % at mid-height. Off (One UI 8.5) = the flat hairline. Cards follow [CardRims].
+ */
+val FloatingRims: Boolean get() = com.tools.app.ui.theme.UiStyle.nineFive
+private val topLitRimLight = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.7f),
+    0.5f to Color.White.copy(alpha = 0.3f),
+    1f to Color.Transparent,
+)
+private val topLitRim = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.10f),
+    0.5f to Color.White.copy(alpha = 0.035f),
+    1f to Color.Transparent,
+)
 
 /** #222222, as opaque as the search pill. */
 fun chipColor(dark: Boolean) = if (dark) Color(0xFF222222) else Color(0xFFE6E6EB)
@@ -216,8 +240,8 @@ private val RowPadding = 18.dp
  * Press highlight styles, each switchable on its own (true = Samsung's, false = ours).
  * Samsung's (Settings, Clock): the row fills edge to edge, clipped by its card's or menu's own corners, at 20 % white
  * (measured: a 23 grey row turns 69, Clock's 38 menu turns 81). Ours: an inset rounded capsule at 12 %.
- * Cards (rows, master switch pills) use Samsung's; ⋮ menus keep ours, which matches the popups' buttons and the
- * tab bar's inset presses.
+ * Cards (rows, master switch pills) use Samsung's; ⋮ menus keep our inset capsule but with Samsung's brightness (so a
+ * pressed menu item matches a pressed card).
  */
 const val SamsungCardPress = true
 const val SamsungMenuPress = false
@@ -835,6 +859,42 @@ fun BottomBarHost(modifier: Modifier = Modifier, content: @Composable () -> Unit
     }
 }
 
+/**
+ * One UI 9.5 style, our own addition (Wearable's cards stay flat; only its floating things are lit): every card lit
+ * from above. A 0.86 dp rim (3 px at 560 dpi, as Wearable's floating pills): white 10 % along the top, fading to 3.5 %
+ * down the sides within 24 dp and out to nothing over the last 24 dp. Dark mode only (a white rim vanishes on a
+ * white card). Off (One UI 8.5) = flat, edgeless cards.
+ */
+val CardRims: Boolean get() = com.tools.app.ui.theme.UiStyle.nineFive
+private val RimFade = 24.dp
+
+/**
+ * The trial rim on a card ([CardRims]), drawn over it inside its clip. For one row of a card made of several
+ * ([cardList]): [first] and [last] say which of the card's edges this row has, so the rim only runs along those
+ * and the sides join up from row to row.
+ */
+fun Modifier.cardRim(shape: Shape, first: Boolean = true, last: Boolean = true): Modifier = composed {
+    if (!CardRims || !OneUi.colors.isDark) this else drawWithContent {
+        drawContent()
+        val w = 0.86.dp.toPx()
+        // A row without the card's top or bottom edge draws its outline taller, so that edge falls outside its clip.
+        val ext = 40.dp.toPx()
+        val top = if (first) 0f else -ext
+        val h = size.height + (if (first) 0f else ext) + (if (last) 0f else ext)
+        val fade = (RimFade.toPx() / h).coerceAtMost(0.5f)
+        val lit = Color.White.copy(alpha = 0.10f); val side = Color.White.copy(alpha = 0.035f)
+        val stops = buildList {
+            add(0f to if (first) lit else side)
+            if (first) add(fade to side)
+            if (last) { add(1f - fade to side); add(1f to Color.Transparent) } else add(1f to side)
+        }.toTypedArray()
+        val outline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width - w, h - w), layoutDirection, this)
+        translate(w / 2f, top + w / 2f) {
+            drawOutline(outline, Brush.verticalGradient(*stops, startY = 0f, endY = h), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        }
+    }
+}
+
 @Composable
 fun RoundCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -842,7 +902,8 @@ fun RoundCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
             .padding(horizontal = CardMargin, vertical = CardGap / 2)
             .fillMaxWidth()
             .clip(OneUi.CardShape)
-            .background(OneUi.colors.card),
+            .background(OneUi.colors.card)
+            .cardRim(OneUi.CardShape),
         content = content,
     )
 }
@@ -901,7 +962,8 @@ fun <T> LazyListScope.cardList(
         Modifier
             .padding(start = CardMargin, end = CardMargin, top = if (first) CardGap / 2 else 0.dp, bottom = if (last) CardGap / 2 else 0.dp)
             .clip(shape)
-            .background(OneUi.colors.card),
+            .background(OneUi.colors.card)
+            .cardRim(shape, first, last),
     ) {
         row(item)
         if (!last) HorizontalDivider(Modifier.padding(start = dividerStart, end = DividerInset), 1.dp, OneUi.colors.divider)
@@ -1017,7 +1079,8 @@ fun MasterSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
             .fillMaxWidth()
             // One UI 8.5 (Settings › All files access): a 56 dp pill, not a card.
             .clip(CircleShape)
-            .background(c.card),
+            .background(c.card)
+            .cardRim(CircleShape),
     ) {
         // Like a Settings row: the highlight is the same pill 5 dp inside, and the text and switch shrink a touch.
         Row(
@@ -1063,12 +1126,13 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
         last = checked
     }
     // Settings' switch press (recorded on the NFC switch): while held, the thumb shrinks to about 80 %; on release it
-    // slides over and grows back. (Samsung also rings it with a halo; left out here by choice.)
+    // slides over and grows back, ringed by Samsung's halo (a 28 dp disc behind the thumb) while held.
     val rowToggle = LocalRowToggle.current
     val toggle: ((Boolean) -> Unit)? = onCheckedChange ?: rowToggle?.let { r -> { _: Boolean -> r() } }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 150 else 250, easing = OneUiEasing), label = "switchPress")
+    val halo = if (c.isDark) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f)
     Box(
         modifier
             .size(width = 32.dp, height = 20.dp)
@@ -1083,6 +1147,7 @@ fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
                 val thumbR = (size.height - inset * 2) / 2f
                 val cx = inset + thumbR + (size.width - inset * 2 - thumbR * 2) * pos.value
                 val center = androidx.compose.ui.geometry.Offset(cx, size.height / 2f)
+                if (press > 0f) drawCircle(halo.copy(alpha = halo.alpha * press), radius = 14.dp.toPx(), center = center)
                 drawCircle(Color.White, radius = thumbR * (1f - 0.2f * press), center = center)
             },
     )
@@ -1587,8 +1652,15 @@ fun formatTotal(seconds: Int): String {
  * from a snapshot of the screen taken as the menu opens, blurred under a translucent tint (the page
  * behind can't change while the menu is open, so it looks identical to a live blur).
  */
+/** An icon button in a ⋮ menu's bottom row (Samsung Notes: favourite, lock, share, print, delete). */
+class MenuIcon(val icon: ImageVector, val label: String, val action: () -> Unit)
+
 @Composable
-fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
+fun OverflowMenu(
+    items: List<Pair<String, () -> Unit>>,
+    /** Samsung Notes' row of icon buttons along the menu's bottom, under a dashed line; it stays put while items scroll. */
+    icons: List<MenuIcon> = emptyList(),
+) {
     val c = OneUi.colors
     var open by remember { mutableStateOf(false) }
     var backdrop by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -1674,12 +1746,17 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
             Column(
                 Modifier
                     .heightIn(max = maxH)
+                    .widthIn(min = if (icons.isEmpty()) 150.dp else 48.dp * icons.size + 20.dp)
+                    .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+            ) {
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
                     .fadingEdges(menuScroll)
                     .verticalScroll(menuScroll)
                     // Samsung: no inset, so the first and last items' highlights reach the menu's rounded corners.
                     .padding(if (SamsungMenuPress) 0.dp else 5.dp)
-                    .widthIn(min = 150.dp)
-                    .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                    .fillMaxWidth(),
             ) {
                 items.forEachIndexed { i, (label, action) ->
                     val source = remember { MutableInteractionSource() }
@@ -1693,13 +1770,48 @@ fun OverflowMenu(items: List<Pair<String, () -> Unit>>) {
                             .fillMaxWidth()
                             .heightIn(min = 51.dp + (if (i == 0) edge else 0.dp) + (if (i == items.lastIndex) edge else 0.dp))
                             .then(if (SamsungMenuPress) Modifier else Modifier.clip(RoundedCornerShape(20.dp)))
-                            .clickable(source, rowIndication(SamsungMenuPress)) { open = false; backdrop = null; action() }
+                            .clickable(source, rowIndication(true)) { open = false; backdrop = null; action() } // cards' 20 %, in our inset capsule
                             .padding(horizontal = if (SamsungMenuPress) 27.dp else 22.dp)
                             .padding(top = if (i == 0) edge else 0.dp, bottom = if (i == items.lastIndex) edge else 0.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                             .graphicsLayer { scaleX = scale; scaleY = scale },
                     )
                 }
+            }
+            if (icons.isNotEmpty()) {
+                // Notes' dashed line (2 dp dashes, 2 dp gaps), lined up with the items' text, then the icons spread
+                // evenly across the menu, ~36 dp from the line to their centres and 34 dp from there to the bottom.
+                val dash = c.textSecondary.copy(alpha = 0.55f)
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 4.dp).height(1.dp)) {
+                    drawLine(
+                        dash, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+                        strokeWidth = size.height,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
+                    )
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 12.dp, bottom = 10.dp)) {
+                    icons.forEach { m ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            // Hold for its name, like the toolbar's buttons.
+                            var label by remember { mutableStateOf(false) }
+                            val iconView = LocalView.current
+                            Box(
+                                Modifier.size(48.dp).clip(CircleShape)
+                                    .combinedClickable(
+                                        interactionSource = remember { MutableInteractionSource() }, indication = rowIndication(true),
+                                        onClickLabel = m.label, hapticFeedbackEnabled = false,
+                                        onLongClick = { iconView.sharpTick(); label = true },
+                                    ) { open = false; backdrop = null; m.action() }
+                                    .semantics { contentDescription = m.label },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(m.icon, null, tint = c.text, modifier = Modifier.size(22.dp))
+                                if (label) IconLabel(m.label) { label = false }
+                            }
+                        }
+                    }
+                }
+            }
             }
             }
         }
@@ -2146,7 +2258,7 @@ fun SelectionActions(items: List<Triple<ImageVector, String, () -> Unit>>, enabl
                         )
                     } ?: Modifier,
                 )
-                .border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape)
+                .hairline(CircleShape)
                 .drawBehind { drawRect(searchPillBase(c.isDark)) }
                 // Like the tab pill: each button's 70 × 50 dp press capsule clears the pill's edge by 4 dp all round.
                 .padding(horizontal = 4.dp),

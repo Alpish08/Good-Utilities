@@ -1,5 +1,6 @@
 package com.tools.app.cutout
 
+import com.tools.app.ui.cardRim
 import com.tools.app.R
 import com.tools.app.ui.t
 import com.tools.app.ui.EditorSplit
@@ -237,7 +238,8 @@ fun BackgroundRemoverScreen(onBack: () -> Unit) {
                 .padding(horizontal = CardMargin, vertical = 6.dp)
                 .fillMaxWidth()
                 .clip(OneUi.CardShape)
-                .background(c.card),
+                .background(c.card)
+                .cardRim(OneUi.CardShape),
         ) {
             com.tools.app.ui.ListRow(
                 t(R.string.cutout_crop_to_subject), trailing = { com.tools.app.ui.OneUiSwitch(crop) }, onClick = { crop = !crop },

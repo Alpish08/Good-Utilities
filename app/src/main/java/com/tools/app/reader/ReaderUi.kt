@@ -139,8 +139,8 @@ internal fun SearchBar(
             modifier = Modifier.weight(1f).padding(start = 2.dp, end = 4.dp),
         )
         if (position.isNotEmpty()) Text(position, fontSize = 13.sp, color = c.text.copy(alpha = 0.6f), maxLines = 1, modifier = Modifier.padding(end = 4.dp))
-        ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev)
-        ToolbarIcon(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext)
+        // Next / previous live in the search pill at the bottom now (SearchPill), as in My Files.
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(end = 8.dp))
     }
 }
 
@@ -155,10 +155,27 @@ internal fun SearchPill(
     raised: Boolean = true,
     /** The page's blur source, so the pill frosts it like the header does (solid grey without one). */
     haze: dev.chrisbanes.haze.HazeState? = null,
+    /** Next / previous result at the pill's right end (My Files' PDF viewer: down, then up; grey with no results). */
+    onPrev: (() -> Unit)? = null, onNext: (() -> Unit)? = null, hasResults: Boolean = false,
 ) {
+    val c = OneUi.colors
     androidx.compose.runtime.CompositionLocalProvider(com.tools.app.ui.LocalHazeState provides haze) {
         com.tools.app.ui.SearchBar(
-            query, onQuery, onClose, followKeyboard = raised,
+            query, onQuery, onClose, followKeyboard = raised, plain = true,
+            trailing = if (onPrev == null || onNext == null) null else ({
+                val tint = if (hasResults) c.text else c.text.copy(alpha = 0.3f)
+                androidx.compose.foundation.layout.Row(Modifier.padding(end = 4.dp)) {
+                    listOf(
+                        Triple(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext),
+                        Triple(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev),
+                    ).forEach { (icon, label, go) ->
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).clickable(enabled = hasResults, onClickLabel = label, onClick = go),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp)) }
+                    }
+                }
+            }),
             modifier = modifier.then(if (raised) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         )
     }
@@ -175,6 +192,8 @@ internal fun FieldSearchBar(
     haze: dev.chrisbanes.haze.HazeState? = null,
     /** Overrides the bar's colour (Briefs: a solid copy of its header, which the page itself can't keep in place). */
     tint: androidx.compose.ui.graphics.Color? = null,
+    /** Greys out ↓ ↑ while nothing matches. */
+    hasResults: Boolean = true,
 ) {
     val c = OneUi.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -194,35 +213,42 @@ internal fun FieldSearchBar(
         val dim = c.text.copy(alpha = 0.6f)
         Row(
             Modifier.weight(1f).height(42.dp).clip(CircleShape)
-                // No fill or outline: the header shows through, so the magnifier sits just after ‹ (no pill padding
-                // left over). Icon and hint are the text colour at 60 %: grey on the solid bars, and still readable
-                // where the frosted bar turns mid-grey over a white page (a fixed grey all but vanished there).
-                .padding(start = 4.dp, end = 4.dp),
+                // No fill or outline: the header shows through. Like My Files' search: no magnifier, a bold hint.
+                // Hint, count and ✕ are the text colour at 60 %: grey on the solid bars, and still readable where the
+                // frosted bar turns mid-grey over a white page (a fixed grey all but vanished there).
+                .padding(start = 6.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(OneUiIcons.Search, null, tint = dim, modifier = Modifier.size(22.dp))
             BasicTextField(
                 query, onQuery, singleLine = true,
-                textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
+                textStyle = TextStyle(color = c.text, fontSize = 17.sp, fontFamily = com.tools.app.ui.theme.SamsungFont),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.weight(1f).padding(start = 8.dp).focusRequester(focus),
+                modifier = Modifier.weight(1f).focusRequester(focus),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 16.sp, color = dim)
+                            if (query.isEmpty()) Text(t(R.string.home_search), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = dim)
                             inner()
                         }
                         if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = dim, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                     }
                 },
             )
-            if (query.isNotEmpty()) Box(Modifier.size(34.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
-                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = dim, modifier = Modifier.size(18.dp))
+            if (query.isNotEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
+                Icon(OneUiIcons.Close, t(R.string.about_clear), tint = dim, modifier = Modifier.size(22.dp))
             } else Box(Modifier.size(8.dp))
         }
-        ToolbarIcon(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev)
-        ToolbarIcon(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext)
+        // My Files' order: next (↓), then previous (↑); grey until something matches.
+        val arrow = if (hasResults) c.text else c.text.copy(alpha = 0.3f)
+        listOf(
+            Triple(OneUiIcons.ChevronDown, t(R.string.reader_next_result), onNext),
+            Triple(OneUiIcons.ChevronUp, t(R.string.reader_previous_result), onPrev),
+        ).forEach { (icon, label, go) ->
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable(enabled = hasResults, onClickLabel = label, onClick = go), contentAlignment = Alignment.Center) {
+                Icon(icon, label, tint = arrow, modifier = Modifier.size(24.dp))
+            }
+        }
     }
 }
 

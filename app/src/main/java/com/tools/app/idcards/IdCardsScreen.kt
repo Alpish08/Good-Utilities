@@ -165,11 +165,17 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit,
     if (rearranging && (landscape || cards.size < 2)) rearranging = false
     BackHandler(rearranging) { rearranging = false }
     // Samsung Wallet's card-switch haptic (SemHaptic type 50025, measured from Wallet: a short, sharp tick).
+    // With it, Wallet's own card-switch sound, played from the Wallet app (see WalletSound).
     var lastPage by remember { mutableStateOf(-1) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        WalletSound.load(context)
+        onDispose { WalletSound.release() }
+    }
     androidx.compose.runtime.LaunchedEffect(pager) {
         androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { p ->
             if (lastPage >= 0 && p != lastPage) {
                 if (!view.performHapticFeedback(50025)) view.performHapticFeedback(android.view.HapticFeedbackConstants.SEGMENT_FREQUENT_TICK)
+                WalletSound.play(context)
             }
             lastPage = p
         }
@@ -217,9 +223,15 @@ private fun CardList(cards: List<IdCard>, onBack: () -> Unit, onAdd: () -> Unit,
             ) { i ->
                 val card = cards[i]
                 val hidden = card.blur && card.id !in revealed
+                // The cards beside the one in view sit a little smaller, and grow to full size as you swipe onto them.
+                androidx.compose.foundation.layout.Box(Modifier.graphicsLayer {
+                    val off = kotlin.math.abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                    scaleX = 1f - 0.08f * off; scaleY = scaleX
+                }) {
                 FlipCard(card, turns[card.id] ?: 0, hidden = hidden, onReveal = { revealed = revealed + card.id }, onSwipe = { down ->
                     if (card.hasBack && !hidden) turns = turns + (card.id to (turns[card.id] ?: 0) + if (down) 1 else -1)
                 })
+                }
             }
             }
         }
@@ -296,6 +308,7 @@ private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal
     val lift = kotlin.math.sin(Math.PI * (angle / 180f - kotlin.math.floor(angle / 180f))).toFloat()
     // Blurred (⋮ › Blur until tapped): one tap shows it until Virtual cards is opened again.
     val blur by animateFloatAsState(if (hidden) 1f else 0f, tween(320, easing = com.tools.app.ui.theme.OneUiEasing), label = "blur")
+    val swipe = androidx.compose.runtime.rememberUpdatedState(onSwipe)
     Box(contentAlignment = Alignment.Center) {
         CardFace(
             card, image = if (back) reverse else front, crop = true, blur = blur,
@@ -303,7 +316,8 @@ private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal
                 .pointerInput(card.id, hidden) { if (hidden) detectTapGestures { onReveal() } }
                 .pointerInput(card.id) {
                     var dy = 0f
-                    detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (kotlin.math.abs(dy) > 50f) onSwipe(dy > 0f) }) { _, d -> dy += d }
+                    // The latest onSwipe: the first one still thought a blurred card was hidden after a tap showed it.
+                    detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (kotlin.math.abs(dy) > 50f) swipe.value(dy > 0f) }) { _, d -> dy += d }
                 }
                 .graphicsLayer {
                     rotationX = -(angle - half * 180f)
@@ -312,7 +326,7 @@ private fun FlipCard(card: IdCard, turns: Int, hidden: Boolean = false, onReveal
                 }
                 .shadow(10.dp, CardShape, ambientColor = Color(0x88000000), spotColor = Color(0xAA000000))
                 .clip(CardShape)
-                .border(1.dp, com.tools.app.ui.pillEdge(c.isDark), CardShape),
+                .border(2.dp, com.tools.app.ui.pillEdge(c.isDark), CardShape),
         )
         if (blur > 0f) Column(
             Modifier.graphicsLayer { alpha = blur }, horizontalAlignment = Alignment.CenterHorizontally,

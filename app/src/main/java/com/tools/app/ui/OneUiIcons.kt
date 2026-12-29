@@ -576,8 +576,10 @@ object OneUiIcons {
     /** Samsung's clipboard (Samsung Keyboard's toolbar): a rounded board with the clip as a tab hanging from its top. */
     val ContentPaste: ImageVector by lazy {
         icon("ContentPaste") {
-            line(1.8f) { roundRect(5.2f, 3.2f, 18.8f, 20.8f, 3.4f) }
-            line(1.8f) { moveTo(8.3f, 3.2f); verticalLineTo(5.2f); arcTo(1.7f, 1.7f, 0f, false, false, 10f, 6.9f); horizontalLineTo(14f); arcTo(1.7f, 1.7f, 0f, false, false, 15.7f, 5.2f); verticalLineTo(3.2f) }
+            // Samsung Keyboard's clipboard key, measured side by side on the phone: a wider board (0.86 of its height)
+            // with tighter corners, a wide squared clip, and a 2.0 stroke (1.8 read thinner than the keyboard's).
+            line(2.0f) { roundRect(3.7f, 2.4f, 20.3f, 21.6f, 3.0f) }
+            line(2.0f) { moveTo(8.4f, 2.4f); verticalLineTo(5.0f); arcTo(1.2f, 1.2f, 0f, false, false, 9.6f, 6.2f); horizontalLineTo(14.4f); arcTo(1.2f, 1.2f, 0f, false, false, 15.6f, 5.0f); verticalLineTo(2.4f) }
         }
     }
 
@@ -689,6 +691,20 @@ object OneUiIcons {
         icon("AppPackage") {
             line(1.6f) { moveTo(12f, 3f); lineTo(20f, 7.5f); verticalLineTo(16.5f); lineTo(12f, 21f); lineTo(4f, 16.5f); verticalLineTo(7.5f); close() }
             line(1.6f) { moveTo(4f, 7.5f); lineTo(12f, 12f); lineTo(20f, 7.5f); moveTo(12f, 12f); verticalLineTo(21f) }
+        }
+    }
+
+    /** Samsung Notes' print button: a rounded printer, the sheet on top with a folded corner, the tray in front. */
+    val Print: ImageVector by lazy {
+        icon("Print") {
+            line(1.6f) { moveTo(7.4f, 8.2f); verticalLineTo(4.6f); arcTo(1.4f, 1.4f, 0f, false, true, 8.8f, 3.2f); horizontalLineTo(14.2f); lineTo(16.6f, 5.6f); verticalLineTo(8.2f) }
+            // The body, open along the bottom where the tray sits in front of it.
+            line(1.6f) {
+                moveTo(7f, 17.2f); horizontalLineTo(6.4f); arcTo(3.2f, 3.2f, 0f, false, true, 3.2f, 14f); verticalLineTo(11.4f)
+                arcTo(3.2f, 3.2f, 0f, false, true, 6.4f, 8.2f); horizontalLineTo(17.6f); arcTo(3.2f, 3.2f, 0f, false, true, 20.8f, 11.4f)
+                verticalLineTo(14f); arcTo(3.2f, 3.2f, 0f, false, true, 17.6f, 17.2f); horizontalLineTo(17f)
+            }
+            line(1.6f) { roundRect(7f, 13.6f, 17f, 20.6f, 1.6f) }
         }
     }
 

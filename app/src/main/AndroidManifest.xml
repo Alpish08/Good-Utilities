@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16 Live Updates: download progress in the status bar chip, lock screen and Now Bar. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -30,6 +32,8 @@
 
     <!-- App lock: list launchable apps. -->
     <queries>
+        <!-- Virtual cards plays Samsung Wallet's card-switch sound from the Wallet app. -->
+        <package android:name="com.samsung.android.spay" />
         <!-- The old and new package names, for the move to 6.0 (Home's "moved" / "restore" cards). -->
         <package android:name="com.tools.app" />
         <package android:name="dev.alpish08.goodutilities" />
@@ -55,6 +59,8 @@
         android:extractNativeLibs="true"
         android:largeHeap="true"
         android:theme="@style/Theme.Tools">
+        <!-- One UI Live notifications (chip and Now Bar) for downloads: lets One UI list the app as supporting them. -->
+        <meta-data android:name="com.samsung.android.support.ongoing_activity" android:value="true" />
 
         <!-- Ask Play services to fetch the background-remover model at install time. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
@@ -71,13 +77,29 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
-            <!-- YouTube / YouTube Music: Share → Music downloader -->
+        </activity>
+
+        <!-- Every share target goes through here first (see ShareHandoff): with the app already running, a share
+             sent with a new-task flag otherwise only brought the app forward and dropped the shared file. -->
+        <activity
+            android:name=".ShareHandoff"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.share"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- YouTube / YouTube Music: Share → Music downloader -->
+        <activity-alias
+            android:name=".MusicShare"
+            android:targetActivity=".ShareHandoff"
+            android:exported="true"
+            android:label="@string/music_downloader">
             <intent-filter android:label="@string/music_downloader">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- The app icon on the Home screen: one entry per Home background colour, only the matching one enabled
              (AppIcon switches them when you pick a background). The icon is OneDark 3D's drawer_alt_01, recoloured. -->
@@ -172,6 +194,98 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
+        <!-- Launchers other than One UI: the same icons as adaptive icons (AppIcon picks these off Samsung). -->
+        <activity-alias
+            android:name=".icon.MidnightAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_midnight_adaptive"
+            android:roundIcon="@mipmap/ic_gu_midnight_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.AmethystAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_amethyst_adaptive"
+            android:roundIcon="@mipmap/ic_gu_amethyst_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.LagoonAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_lagoon_adaptive"
+            android:roundIcon="@mipmap/ic_gu_lagoon_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MossAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_moss_adaptive"
+            android:roundIcon="@mipmap/ic_gu_moss_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.EmberAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_ember_adaptive"
+            android:roundIcon="@mipmap/ic_gu_ember_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.RosewoodAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_rosewood_adaptive"
+            android:roundIcon="@mipmap/ic_gu_rosewood_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.GraphiteAdaptive"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_gu_graphite_adaptive"
+            android:roundIcon="@mipmap/ic_gu_graphite_adaptive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
         <!-- AMOLED: a black Home page, with Midnight's icon. -->
         <activity-alias
             android:name=".icon.Amoled"
@@ -190,7 +304,7 @@
         <!-- Share a link → Video downloader (same activity, routed by component name) -->
         <activity-alias
             android:name=".VideoShare"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/video_downloader">
             <intent-filter android:label="@string/video_downloader">
@@ -258,7 +372,7 @@
         <!-- Share PDFs / photos → Print (same activity, routed by component name) -->
         <activity-alias
             android:name=".PrintShare"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/print">
             <intent-filter android:label="@string/print">
@@ -273,7 +387,7 @@
         <!-- Share PDFs / photos → PDF editor (photos become pages of a new PDF) (same activity, routed by component name) -->
         <activity-alias
             android:name=".PdfEditorShare"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/home_pdf_editor"
             android:icon="@mipmap/ic_launcher">
@@ -289,7 +403,7 @@
         <!-- Share a photo → Corner crop (same activity, routed by component name) -->
         <activity-alias
             android:name=".CornerCropShare"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/home_corner_crop"
             android:icon="@mipmap/ic_launcher">
@@ -303,7 +417,7 @@
         <!-- Share a photo → Add to ID cards (same activity, routed by component name; asks to unlock first) -->
         <activity-alias
             android:name=".IdCardsShare"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/add_to_id_cards"
             android:icon="@mipmap/ic_launcher">
@@ -423,6 +537,10 @@
             android:name=".music.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".video.VideoDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Headless bypass-charging actions for Modes and Routines / automation apps -->
         <activity
@@ -509,7 +627,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
         <activity-alias
             android:name=".JapaneseShare"
-            android:targetActivity=".japanese.JapaneseReaderActivity"
+            android:targetActivity=".ShareHandoff"
             android:exported="true"
             android:label="@string/read_japanese">
             <intent-filter android:label="@string/read_japanese">

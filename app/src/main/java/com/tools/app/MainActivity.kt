@@ -46,6 +46,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     private var stack by mutableStateOf("Home")
     /** Tab the Tabs widget asked for, applied once Home is composed (-1 = none). */
     private var pendingTab by mutableStateOf(-1)
+    /** The "Search tools" shortcut: Home opens its search once it shows. */
+    private var pendingSearch by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -61,6 +63,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val routes = stack.split(',').map(Route::valueOf)
                 val home = remember { com.tools.app.home.HomeState() }
                 LaunchedEffect(pendingTab) { if (pendingTab >= 0) { home.tab = pendingTab; pendingTab = -1 } }
+                LaunchedEffect(pendingSearch) { if (pendingSearch) { home.openSearch = true; pendingSearch = false } }
                 val musicList = rememberLazyListState()
                 // Predictive back: the back swipe scrubs the same page transition, so the page
                 // follows your finger and the previous one peeks in from the left. Let go to finish,
@@ -209,6 +212,15 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         const val ACTION_CARD = "com.tools.app.CARD_BALANCE"
         const val EXTRA_MODE = "mode"
         const val ACTION_PRIVATE_DNS = "com.tools.app.PRIVATE_DNS"
+        const val ACTION_SEARCH_TOOLS = "com.tools.app.SEARCH_TOOLS"
+        const val ACTION_OPEN_TOOL = "com.tools.app.OPEN_TOOL"
+        const val EXTRA_ROUTE = "com.tools.app.ROUTE"
+
+        /** Opens [route] as if picked on Home (app shortcuts, a download's notification). */
+        fun openTool(c: android.content.Context, route: Route) =
+            Intent(c, MainActivity::class.java).setAction(ACTION_OPEN_TOOL).putExtra(EXTRA_ROUTE, route.name)
+
+        fun searchTools(c: android.content.Context) = Intent(c, MainActivity::class.java).setAction(ACTION_SEARCH_TOOLS)
     }
 
     private val screenOff = object : android.content.BroadcastReceiver() {
@@ -245,7 +257,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun handleShare(intent: Intent?) {
         // "Add to ID cards" from the share sheet: read the photo now (the permission is short-lived), then unlock.
-        if (intent?.component?.className?.endsWith(".IdCardsShare") == true) {
+        if (intent != null && ShareHandoff.via(intent, "IdCardsShare")) {
             @Suppress("DEPRECATION")
             val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.data
             val bytes = uri?.let { u -> runCatching { contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull() }
@@ -259,7 +271,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         // "Corner crop" from the share sheet (an alias of this activity): straighten the shared photo.
-        if (intent?.component?.className?.endsWith(".CornerCropShare") == true) {
+        if (intent != null && ShareHandoff.via(intent, "CornerCropShare")) {
             @Suppress("DEPRECATION")
             val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.data
             com.tools.app.crop.pendingCornerCrop.value = uri
@@ -280,6 +292,22 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         if (intent?.action == ACTION_PRIVATE_DNS) { stack = "Home,PrivateDns"; return }
+        // App shortcuts (long-press the icon): Search tools, and the last tool you opened. Also a download's notification.
+        if (intent?.action == ACTION_SEARCH_TOOLS) { stack = "Home"; pendingSearch = true; return }
+        if (intent?.action == ACTION_OPEN_TOOL) {
+            val r = Route.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_ROUTE) } ?: return
+            when (r) {
+                // The same rules as opening them from Home: App lock and Virtual cards ask who you are first.
+                Route.AppLock, Route.IdCards -> {
+                    stack = "Home"
+                    val why = t(if (r == Route.AppLock) R.string.main_open_app_lock else R.string.main_open_virtual_cards)
+                    window.decorView.post { com.tools.app.applock.confirmIdentity(this, why) { stack = "Home,${r.name}" } }
+                }
+                Route.Briefs -> startActivity(Intent(this, com.tools.app.briefs.BriefsActivity::class.java))
+                else -> stack = "Home,${r.name}"
+            }
+            return
+        }
         if (intent?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES") {
             @Suppress("DEPRECATION")
             val tile = intent.getParcelableExtra<android.content.ComponentName>(Intent.EXTRA_COMPONENT_NAME)
@@ -288,7 +316,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         }
         if (intent?.getStringExtra("route") == "PdfEditor") { stack = "Home,PdfEditor"; return }
         // "PDF editor" from the share sheet (an alias of this activity): open the shared PDFs / photos in it.
-        if (intent?.component?.className?.endsWith(".PdfEditorShare") == true) {
+        if (intent != null && ShareHandoff.via(intent, "PdfEditorShare")) {
             @Suppress("DEPRECATION")
             val uris = buildList {
                 intent.data?.let(::add)
@@ -304,7 +332,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         // Print: from the document reader (route extra + data) or the "Print" share target (alias of this activity).
-        val printShare = intent?.component?.className?.endsWith(".PrintShare") == true
+        val printShare = ShareHandoff.via(intent, "PrintShare")
         if (intent?.getStringExtra("route") == "Print" || printShare) {
             @Suppress("DEPRECATION")
             val uris = buildList {
@@ -323,7 +351,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         if (intent?.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         // "Video downloader" in the share sheet is an alias of this activity.
-        if (intent.component?.className?.endsWith(".VideoShare") == true) {
+        if (intent != null && ShareHandoff.via(intent, "VideoShare")) {
             stack = "Home,VideoDownloader"
             com.tools.app.video.VideoDownloader.fetch(text)
             return

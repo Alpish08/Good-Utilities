@@ -267,6 +267,9 @@ class AppLockService : AccessibilityService() {
     // LockActivity removes it once it has focus. Not touchable and auto-removed after 4 s,
     // so it can never trap you.
     private var shield: View? = null
+    private var shieldLp: WindowManager.LayoutParams? = null
+    /** The cover has gone from blurred to the solid card (its blur is off). */
+    private var shieldSolid = false
     private var shieldPkg: String? = null
     /** "Not recognised" line on the cover while it hides Samsung's sheet (null when not prompting). */
     private var promptStatus: android.widget.TextView? = null
@@ -284,6 +287,18 @@ class AppLockService : AccessibilityService() {
         promptHeld = true
         main.removeCallbacks(shieldTimeout)
         val root = shield as? android.widget.FrameLayout ?: return
+        // Blurred while the app opened; solid before the sheet comes up under it.
+        if (!shieldSolid) {
+            shieldSolid = true
+            val lp = shieldLp
+            LockCard.toSolid(root, animate = true) {
+                if (shield !== root) return@toSolid
+                if (lp != null && lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0) {
+                    lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+                    runCatching { getSystemService(WindowManager::class.java).updateViewLayout(root, lp) }
+                } else LockCard.setSemBlur(root, 0)
+            }
+        }
         if (promptStatus == null) promptStatus = LockCard.addPromptHints(root)
     }
 
@@ -305,7 +320,9 @@ class AppLockService : AccessibilityService() {
         main.postDelayed(shieldTimeout, 4000)
         // Already up (e.g. fading in since the tap): let its fade finish; an app on top needs it at once.
         shield?.let { if (!fadeIn) { it.animate().cancel(); it.alpha = 1f }; return }
-        val v = LockCard.build(this, pkg)
+        val blur = LockCard.blurs(this)
+        val flagBlur = LockCard.windowBlur(this) // Android's blur; otherwise Samsung's, set on the card itself
+        val v = LockCard.build(this, pkg, blur)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -316,23 +333,43 @@ class AppLockService : AccessibilityService() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
             windowAnimations = 0
+            if (flagBlur) { flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND; blurBehindRadius = LockCard.blurRadius(this@AppLockService) }
         }
         // From a tap it fades in from nothing over the launcher; otherwise the app is already showing, so start nearly opaque.
         if (fadeIn) v.alpha = if (fromTap) 0f else 0.8f
-        runCatching { getSystemService(WindowManager::class.java).addView(v, lp); shield = v; shieldPkg = pkg }.onFailure { return }
-        if (fadeIn) v.animate().alpha(1f).setDuration(if (fromTap) LockCard.TAP_FADE_IN_MS else LockCard.FADE_IN_MS)
-            .setInterpolator(DecelerateInterpolator()).start()
+        val wm = getSystemService(WindowManager::class.java)
+        val start = if (fadeIn) v.alpha else 1f
+        if (flagBlur) lp.blurBehindRadius = (LockCard.blurRadius(this) * start).toInt()
+        else if (blur && start < 1f) LockCard.setSemBlur(v, (LockCard.blurRadius(this) * start).toInt())
+        runCatching { wm.addView(v, lp); shield = v; shieldPkg = pkg; shieldLp = lp; shieldSolid = !blur }.onFailure { return }
+        if (fadeIn && blur) LockCard.animateBlur(this, start, 1f, if (fromTap) LockCard.TAP_FADE_IN_MS else LockCard.FADE_IN_MS) { r ->
+            if (shield !== v) return@animateBlur
+            if (flagBlur) { lp.blurBehindRadius = r; runCatching { wm.updateViewLayout(v, lp) } } else LockCard.setSemBlur(v, r)
+        }
+        if (fadeIn) {
+            val ms = if (fromTap) LockCard.TAP_FADE_IN_MS else LockCard.FADE_IN_MS
+            if (blur) LockCard.fadeIn(v, start, ms) // tint, icon and name a little behind the blur
+            else v.animate().alpha(1f).setDuration(ms).setInterpolator(DecelerateInterpolator()).start()
+        }
     }
 
     fun hideShield(fade: Boolean = false) {
         main.removeCallbacks(shieldTimeout)
         val v = shield ?: return
+        val lp = shieldLp
+        val blurOn = !shieldSolid
         shield = null
+        shieldLp = null
         shieldPkg = null
         promptStatus = null
         promptHeld = false
         main.removeCallbacks(clearStatus)
         val remove = { runCatching { getSystemService(WindowManager::class.java).removeViewImmediate(v) }; Unit }
+        if (!blurOn) Unit
+        else if (fade && lp != null && lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0) {
+            val wm = getSystemService(WindowManager::class.java)
+            LockCard.animateBlur(this, 1f, 0f, LockCard.FADE_OUT_MS) { r -> lp.blurBehindRadius = r; runCatching { wm.updateViewLayout(v, lp) } }
+        } else if (fade && LockCard.blurs(this)) LockCard.animateBlur(this, 1f, 0f, LockCard.FADE_OUT_MS) { r -> LockCard.setSemBlur(v, r) }
         if (fade) v.animate().alpha(0f).setDuration(LockCard.FADE_OUT_MS).setInterpolator(DecelerateInterpolator())
             .withEndAction { remove() }.start()
         else remove()

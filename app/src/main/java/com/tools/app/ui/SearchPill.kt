@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -165,6 +166,10 @@ fun SearchBar(
     modifier: Modifier = Modifier,
     /** false: the page already sits above the keyboard (imePadding), so the bar doesn't add the keyboard's height. */
     followKeyboard: Boolean = true,
+    /** Buttons at the pill's right end, after ✕ (the document viewers' next / previous result, as in My Files). */
+    trailing: (@Composable () -> Unit)? = null,
+    /** My Files' PDF viewer pill: no magnifier, and a bold "Search" hint. */
+    plain: Boolean = false,
 ) {
     val c = OneUi.colors
     val focus = remember { FocusRequester() }
@@ -226,7 +231,7 @@ fun SearchBar(
                         )
                     } ?: Modifier,
                 )
-                .border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape)
+                .hairline(CircleShape)
                 // With nothing blurred under it (a page that isn't a blur source), see-through grey let the text behind
                 // show through: solid grey then.
                 .drawBehind {
@@ -236,10 +241,15 @@ fun SearchBar(
                 .padding(start = 17.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(OneUiIcons.Search, null, tint = hint, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(6.dp))
+            if (!plain) {
+                Icon(OneUiIcons.Search, null, tint = hint, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(6.dp))
+            } else Spacer(Modifier.width(7.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text(placeholder, style = style.copy(color = hint), maxLines = 1)
+                if (query.isEmpty()) Text(
+                    placeholder, maxLines = 1,
+                    style = style.copy(color = hint, fontWeight = if (plain) androidx.compose.ui.text.font.FontWeight.Bold else style.fontWeight),
+                )
                 BasicTextField(
                     query, onQueryChange,
                     singleLine = true,
@@ -251,7 +261,8 @@ fun SearchBar(
             }
             if (query.isNotEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).clickable { onQueryChange("") }, contentAlignment = Alignment.Center) {
                 Icon(OneUiIcons.Close, t(R.string.about_clear), tint = c.text, modifier = Modifier.size(22.dp))
-            } else Spacer(Modifier.width(16.dp))
+            } else if (trailing == null) Spacer(Modifier.width(16.dp))
+            trailing?.invoke()
         }
     }
 }
@@ -263,7 +274,7 @@ class PillTab(val label: String, val icon: androidx.compose.ui.graphics.vector.I
 const val TabPillOutline = true
 
 /** Labels under the tab icons (Gallery / Phone / Samsung Health style); false = icon-only like Clock. */
-const val TabPillLabels = true
+val TabPillLabels: Boolean get() = !com.tools.app.ui.theme.UiStyle.nineFive // One UI 9.5 style: icon-only
 
 /**
  * One UI 8.5 bottom navigation: a floating 58 dp pill (Gallery measured: 203 px = 58 dp, its capsule 50 dp, 4 dp in). With labels (Gallery, Phone, Samsung Health, measured):
@@ -295,7 +306,8 @@ fun TabPill(
     // Neutral grey like Clock's bar (~#232323 at the edge, #262626 at the centre with the glow below).
     // A little more see-through than before, so the blur shows (Clock's neutral grey on top of it).
     // Dark: Clock's base grey (#292929), see-through enough for the blur to show.
-    val pillBase = if (c.isDark) Color(0xFF292929).copy(alpha = 0.66f) else Color.White.copy(alpha = 0.55f)
+    // The top floating buttons' frost (menuTint): the menus' colour at 74 % (dark) / 80 % (light).
+    val pillBase = searchPillBase(c.isDark)
     val pillGlow = if (c.isDark) Color.White.copy(alpha = 0.015f) else Color.White.copy(alpha = 0.3f)
     val restCentre = if (c.isDark) 0.15f else 0.045f
     val restEdge = if (c.isDark) 0.105f else 0.03f
@@ -326,10 +338,16 @@ fun TabPill(
                 .then(
                     if (!chrome) Modifier else Modifier
                         // A soft drop shadow, and the tools scrolling underneath blurred through the pill.
-                        .shadow(
-                            12.dp, CircleShape,
-                            ambientColor = if (c.isDark) Color(0x99000000) else Color(0x33000000),
-                            spotColor = if (c.isDark) Color(0xCC000000) else Color(0x40000000),
+                        // One UI 9.5 in light mode (Wearable): an even shadow all round, about 7 % darker right at the
+                        // edge and gone within ~7 dp, instead of the elevation shadow that only falls below.
+                        .then(
+                            if (com.tools.app.ui.theme.UiStyle.nineFive && !c.isDark) Modifier.dropShadow(
+                                CircleShape, androidx.compose.ui.graphics.shadow.Shadow(radius = 10.dp, color = Color.Black.copy(alpha = 0.14f)),
+                            ) else Modifier.shadow(
+                                12.dp, CircleShape,
+                                ambientColor = if (c.isDark) Color(0x99000000) else Color(0x33000000),
+                                spotColor = if (c.isDark) Color(0xCC000000) else Color(0x40000000),
+                            )
                         )
                         .clip(CircleShape)
                         .then(
@@ -341,7 +359,7 @@ fun TabPill(
                             } ?: Modifier,
                         )
                         // A very faint hairline, as some One UI apps have (Clock doesn't). Toggled by TabPillOutline.
-                        .then(if (TabPillOutline) Modifier.border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape) else Modifier)
+                        .then(if (TabPillOutline) Modifier.hairline(CircleShape) else Modifier)
                         .drawBehind {
                             drawRect(pillBase)
                             drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(pillGlow, Color.Transparent), center = center, radius = size.width * 0.6f))
@@ -543,7 +561,7 @@ fun SearchMorph(
                         )
                     } ?: Modifier,
                 )
-                .border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape)
+                .hairline(CircleShape)
                 .drawBehind { drawRect(searchPillBase(c.isDark)) }
                 .clickable(interactionSource = null, indication = if (searching) null else androidx.compose.foundation.LocalIndication.current) {
                     if (searching) runCatching { focus.requestFocus() } else onOpen()
@@ -611,7 +629,7 @@ fun SearchPillButton(label: String, onClick: () -> Unit) {
                         )
                     } ?: Modifier,
                 )
-                .border(0.5.dp, if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f), CircleShape)
+                .hairline(CircleShape)
                 .drawBehind { drawRect(base) }
                 .clickable(onClick = onClick)
                 .semantics { contentDescription = label }
@@ -627,4 +645,5 @@ fun SearchPillButton(label: String, onClick: () -> Unit) {
 }
 
 /** The search pills' see-through grey (the tab pill's base), laid over the live blur. */
-fun searchPillBase(dark: Boolean) = if (dark) Color(0xFF292929).copy(alpha = 0.66f) else Color.White.copy(alpha = 0.55f)
+/** The bottom search bar's and tab bar's frost: the same as the top floating buttons ([menuTint] of the menus' colour). */
+fun searchPillBase(dark: Boolean) = if (dark) Color(0xFF262629).copy(alpha = 0.74f) else Color.White.copy(alpha = 0.8f)

@@ -1,5 +1,10 @@
 package com.tools.app.briefs
 
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import com.tools.app.ui.textBox
 
 import com.tools.app.ui.popupOption
@@ -499,7 +504,8 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
         )
 
         // The search field along the bottom, over the keyboard (the header shows how many were found).
-        if (searching) com.tools.app.reader.SearchPill(query, { query = it }, onClose = { searching = false; query = "" }, Modifier.align(Alignment.BottomCenter))
+        if (searching) com.tools.app.reader.SearchPill(query, { query = it }, onClose = { searching = false; query = "" }, Modifier.align(Alignment.BottomCenter),
+            onPrev = { web?.findNext(false) }, onNext = { web?.findNext(true) }, hasResults = found.second > 0)
 
         Column(Modifier.align(Alignment.TopCenter)) {
             val bar: @Composable () -> Unit = {
@@ -513,15 +519,19 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
                     tint = com.tools.app.reader.frostedBar(c.isDark).compositeOver(c.background),
                 ) else ReaderBar(plainTitle(brief.sender), onBack = onBack, alpha = if (a == null) 0.94f else 0f) {
                     if (a != null) com.tools.app.ui.ToolbarIcon(com.tools.app.ui.OneUiIcons.Search, t(R.string.home_search)) { searching = true; bars = true }
-                    OverflowMenu(buildList {
-                        if ((a?.headings?.size ?: 0) >= 3) add(t(R.string.reader_contents) to { contents = true })
-                        add(t(R.string.pdf_text_size) to { sizing = true })
-                        if (c.isDark) add((if (lightPage) t(R.string.briefs_show_in_dark) else t(R.string.briefs_show_in_light)) to {
-                            lightPage = !lightPage; prefs.edit().putBoolean("light", lightPage).apply()
-                        })
-                        add((if (speech.speaking) t(R.string.briefs_stop_reading) else t(R.string.briefs_read_aloud)) to {
-                            if (speech.speaking) speech.stop() else a?.let { speech.speak(listOf(plainTitle(brief.subject)) + it.paragraphs) }
-                        })
+                    OverflowMenu(icons = buildList {
+                        // Notes' icon row along the menu's bottom: the reading controls.
+                        if ((a?.headings?.size ?: 0) >= 3) add(com.tools.app.ui.MenuIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.FormatListBulleted, t(R.string.reader_contents)) { contents = true })
+                        add(com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.TextT, t(R.string.pdf_text_size)) { sizing = true })
+                        if (c.isDark) add(com.tools.app.ui.MenuIcon(
+                            if (lightPage) androidx.compose.material.icons.Icons.Outlined.DarkMode else androidx.compose.material.icons.Icons.Outlined.LightMode,
+                            if (lightPage) t(R.string.briefs_show_in_dark) else t(R.string.briefs_show_in_light),
+                        ) { lightPage = !lightPage; prefs.edit().putBoolean("light", lightPage).apply() })
+                        add(com.tools.app.ui.MenuIcon(
+                            if (speech.speaking) androidx.compose.material.icons.Icons.Outlined.StopCircle else androidx.compose.material.icons.Icons.AutoMirrored.Outlined.VolumeUp,
+                            if (speech.speaking) t(R.string.briefs_stop_reading) else t(R.string.briefs_read_aloud),
+                        ) { if (speech.speaking) speech.stop() else a?.let { speech.speak(listOf(plainTitle(brief.subject)) + it.paragraphs) } })
+                    }, items = buildList {
                         if ((a?.images ?: 0) > 0) add((if (showImages) t(R.string.briefs_hide_images) else t(R.string.briefs_show_images)) to { showImages = !showImages })
                         val senders = prefs.getStringSet("imageSenders", emptySet())!!
                         if (brief.address.isNotEmpty()) {

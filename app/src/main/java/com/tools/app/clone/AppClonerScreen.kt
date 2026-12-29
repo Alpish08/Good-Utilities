@@ -1,5 +1,6 @@
 package com.tools.app.clone
 
+import com.tools.app.ui.cardRim
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -136,7 +137,7 @@ fun AppClonerScreen(onBack: () -> Unit) {
         val scroll = rememberScrollState()
         Column(Modifier.weight(1f).fillMaxWidth().fadingEdges(scroll).verticalScroll(scroll)) {
             // The app being copied.
-            Column(Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(18.dp)) {
+            Column(Modifier.padding(horizontal = CardMargin, vertical = 6.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     src.icon?.let {
                         Image(it.asImageBitmap(), null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
@@ -159,7 +160,7 @@ fun AppClonerScreen(onBack: () -> Unit) {
             // The copy's name and package name.
             Text(t(R.string.clone_the_copy), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.textSecondary,
                 modifier = Modifier.padding(start = 28.dp, top = 14.dp, bottom = 6.dp))
-            Column(Modifier.padding(horizontal = CardMargin).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(18.dp)) {
+            Column(Modifier.padding(horizontal = CardMargin).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape).padding(18.dp)) {
                 FieldLabel(t(R.string.clone_app_name))
                 OneUiField(s.label, { s.label = it; s.built = null }, src.label)
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 16.dp), thickness = 1.dp, color = c.divider)

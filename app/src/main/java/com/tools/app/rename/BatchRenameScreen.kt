@@ -1,5 +1,6 @@
 package com.tools.app.rename
 
+import com.tools.app.ui.cardRim
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -215,6 +216,10 @@ private fun FileRow(row: Renamer.Row, first: Boolean, last: Boolean) {
                 bottomStart = if (last) rad else 0.dp, bottomEnd = if (last) rad else 0.dp,
             ))
             .background(c.card)
+            .cardRim(RoundedCornerShape(
+                topStart = if (first) rad else 0.dp, topEnd = if (first) rad else 0.dp,
+                bottomStart = if (last) rad else 0.dp, bottomEnd = if (last) rad else 0.dp,
+            ), first, last)
             // The row divider every grouped card has (CardDivider's insets), above all rows but the first.
             .then(if (first) Modifier else Modifier.drawBehind {
                 drawLine(c.divider, androidx.compose.ui.geometry.Offset(16.dp.toPx(), 0.5.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())

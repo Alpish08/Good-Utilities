@@ -210,8 +210,9 @@ internal fun TextViewer(
                     t(R.string.reader_increase_text_size) to { settings.changeFontSize(settings.fontSize + 2f) },
                     t(R.string.reader_decrease_text_size) to { settings.changeFontSize(settings.fontSize - 2f) },
                     (if (settings.keepOn) t(R.string.reader_allow_screen_to_turn_off) else t(R.string.reader_keep_screen_on)) to { settings.changeKeepOn(!settings.keepOn) },
-                    t(R.string.video_share) to { shareDocument(ctx, info) },
-                    t(R.string.reader_file_info) to { infoOpen = true },
+                ), icons = listOf(
+                    com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Share, t(R.string.video_share)) { shareDocument(ctx, info) },
+                    com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Info, t(R.string.reader_file_info)) { infoOpen = true },
                 ))
             }
         }
@@ -235,7 +236,8 @@ internal fun TextViewer(
             }
         }
     }
-    if (searching) SearchPill(query, { query = it }, onClose = { searching = false }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+    if (searching) SearchPill(query, { query = it }, onClose = { searching = false }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+        onPrev = { step(-1) }, onNext = { step(1) }, hasResults = hits.isNotEmpty())
     }
     if (infoOpen) InfoDialog(info, null, null) { infoOpen = false }
 }

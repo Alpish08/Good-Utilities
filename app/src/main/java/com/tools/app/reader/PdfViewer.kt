@@ -336,31 +336,35 @@ internal fun PdfViewer(
                                 if (t.isEmpty()) Toast.makeText(ctx, t(R.string.reader_no_text_on_this_page), Toast.LENGTH_SHORT).show() else copyToClipboard(ctx, doc.info.name, t)
                             }
                         })
-                        add(t(R.string.video_share) to { shareDocument(ctx, doc.info) })
-                        add(t(R.string.home_print) to {
+                    }
+                    // Notes' icon row along the menu's bottom: what you do with the file itself.
+                    val icons = listOf(
+                        com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Share, t(R.string.video_share)) { shareDocument(ctx, doc.info) },
+                        com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Print, t(R.string.home_print)) {
                             // Good Utilities' own One UI print tool instead of the system print screen.
                             ctx.startActivity(
                                 Intent(ctx, com.tools.app.MainActivity::class.java).putExtra("route", "Print")
                                     .setData(contentUri(ctx, doc.localUri))
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
                             )
-                        })
-                        add(t(R.string.reader_edit_in_pdf_editor) to {
+                        },
+                        com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Edit, t(R.string.reader_edit_in_pdf_editor)) {
                             com.tools.app.pdf.PdfSession.open(ctx, listOf(doc.localUri), false)
                             runCatching {
                                 ctx.startActivity(Intent(ctx, com.tools.app.MainActivity::class.java).putExtra("route", "PdfEditor").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                             Toast.makeText(ctx, t(R.string.reader_loaded_in_pdf_editor), Toast.LENGTH_SHORT).show()
-                        })
-                        add(t(R.string.reader_file_info) to { dialog = Dlg.Info; scope.launch { if (meta == null) meta = doc.meta() } })
-                    }
-                    OverflowMenu(items)
+                        },
+                        com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.Info, t(R.string.reader_file_info)) { dialog = Dlg.Info; scope.launch { if (meta == null) meta = doc.meta() } },
+                    )
+                    OverflowMenu(items, icons)
                 }
             }
         }
 
         // ---- search field, over the keyboard ----
-        if (search.active) SearchPill(search.query, { search.query = it }, onClose = { search.active = false }, Modifier.align(Alignment.BottomCenter), haze = haze)
+        if (search.active) SearchPill(search.query, { search.query = it }, onClose = { search.active = false }, Modifier.align(Alignment.BottomCenter), haze = haze,
+            onPrev = { step(-1) }, onNext = { step(1) }, hasResults = search.hits.isNotEmpty())
 
         // ---- selection popup ----
         AnimatedVisibility(

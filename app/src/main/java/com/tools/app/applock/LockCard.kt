@@ -31,6 +31,59 @@ object LockCard {
 
     private val tints = HashMap<String, Int>()
 
+    /** How strongly the locked app behind the card is blurred (dp), when the phone allows blurring other windows. */
+    private const val BLUR_DP = 42f
+
+    /**
+     * Samsung's own blur (SemBlurInfo, what One UI's panels use): blurs what's behind the window under a view. Samsung
+     * turns Android's cross-window blur off, so on Galaxy phones this is the only way.
+     */
+    private val semBlur: Boolean by lazy {
+        runCatching {
+            val info = Class.forName("android.view.SemBlurInfo")
+            info.getField("BLUR_MODE_WINDOW")
+            View::class.java.getMethod("semSetBlurInfo", info)
+        }.isSuccess
+    }
+
+    /** Android's own blur behind the window (FLAG_BLUR_BEHIND), where there's no Samsung blur. */
+    fun windowBlur(context: Context): Boolean =
+        !semBlur && android.os.Build.VERSION.SDK_INT >= 31 &&
+            context.getSystemService(android.view.WindowManager::class.java)?.isCrossWindowBlurEnabled == true
+
+    /** Live blur behind the card, one way or the other. */
+    fun blurs(context: Context): Boolean = semBlur || windowBlur(context)
+
+    /** Samsung blur of what's behind the window, under [view], at [radius] px (0 turns it off). */
+    fun setSemBlur(view: View, radius: Int): Boolean = semBlur && runCatching {
+        val info = Class.forName("android.view.SemBlurInfo")
+        val builderClass = Class.forName("android.view.SemBlurInfo\$Builder")
+        val built = if (radius <= 0) null else {
+            val mode = info.getField("BLUR_MODE_WINDOW").getInt(null)
+            val b = builderClass.getConstructor(Int::class.javaPrimitiveType).newInstance(mode)
+            builderClass.getMethod("setRadius", Int::class.javaPrimitiveType).invoke(b, radius)
+            builderClass.getMethod("setBackgroundColor", Int::class.javaPrimitiveType).invoke(b, Color.TRANSPARENT)
+            builderClass.getMethod("build").invoke(b)
+        }
+        View::class.java.getMethod("semSetBlurInfo", info).invoke(view, built)
+    }.onFailure { android.util.Log.w("LockCard", "Samsung blur failed", it) }.isSuccess
+
+    fun blurRadius(context: Context): Int = (BLUR_DP * context.resources.displayMetrics.density).toInt()
+
+    /**
+     * Runs [apply] with the blur radius going from [from] to [to] (fractions of the full blur) over [ms], in step with a
+     * view fading in or out (a view's alpha doesn't touch the window's blur).
+     */
+    fun animateBlur(context: Context, from: Float, to: Float, ms: Long, apply: (Int) -> Unit): android.animation.ValueAnimator {
+        val full = blurRadius(context)
+        return android.animation.ValueAnimator.ofFloat(from, to).apply {
+            duration = ms
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { apply((full * (it.animatedValue as Float)).toInt()) }
+            start()
+        }
+    }
+
     /**
      * Centre of Samsung's sheet button ("Use PIN") above the screen's bottom edge. Its card is
      * anchored to the bottom, so the button stays put whatever the title; measured on One UI 8.5.
@@ -97,6 +150,39 @@ object LockCard {
     }
 
     private const val COLUMN = "lockColumn"
+    private const val SOLID = "lockSolid"
+    /** The cover's tint, icon and name fade in this much slower than its blur. */
+    private const val CONTENT_FADE = 1.8f
+
+    /**
+     * The cover's fade-in: the card (and its blur) over [ms] from [from]; the tint, icon and name over it more
+     * gradually, so the blurred app shows clearly first.
+     */
+    fun fadeIn(card: View, from: Float, ms: Long) {
+        val interp = android.view.animation.DecelerateInterpolator()
+        card.alpha = from
+        card.animate().alpha(1f).setDuration(ms).setInterpolator(interp).start()
+        val slow = (ms * CONTENT_FADE).toLong()
+        // Every layer but the solid one (which waits at 0 for [toSolid]): the tint and the icon/name column.
+        val group = card as? android.view.ViewGroup ?: return
+        for (i in 0 until group.childCount) group.getChildAt(i).takeIf { it.tag != SOLID }?.let { v ->
+            v.alpha = from
+            v.animate().alpha(1f).setDuration(slow).setInterpolator(interp).start()
+        }
+    }
+    const val TO_SOLID_MS = 180L
+
+    /**
+     * The blurred cover turns into the solid card (before Samsung's sheet opens under it, which would show through the
+     * blur). [onSolid] runs once it's opaque, to switch the blur off. False when the card has no blur to fade from.
+     */
+    fun toSolid(card: View, animate: Boolean, onSolid: () -> Unit): Boolean {
+        val solid = card.findViewWithTag<View>(SOLID) ?: return false
+        if (!animate) { solid.animate().cancel(); solid.alpha = 1f; onSolid(); return true }
+        solid.animate().alpha(1f).setDuration(TO_SOLID_MS).setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withEndAction(onSolid).start()
+        return true
+    }
 
     /**
      * How far up the icon moves in landscape while the PIN pad is open: half the height of what goes under it (the
@@ -122,7 +208,7 @@ object LockCard {
         return column.bottom + y
     }
 
-    fun build(context: Context, pkg: String): View {
+    fun build(context: Context, pkg: String, blurred: Boolean = blurs(context)): View {
         val pm = context.packageManager
         val info = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
         val dp = context.resources.displayMetrics.density
@@ -158,12 +244,34 @@ object LockCard {
             topMargin = (6 * dp).toInt()
         })
 
-        val tint = tint(context, pkg)
+        // Black background (App lock settings): no colour from the app's icon, so the fades are all black.
+        val tint = if (PinStore.black(context)) Color.BLACK else tint(context, pkg)
         return FrameLayout(context).apply {
-            background = GradientDrawable(
+            // Samsung's blur draws in place of this view's own background, so the colours go on a layer above it.
+            val shade = if (blurred && semBlur) View(context).also { addView(it, FrameLayout.LayoutParams(-1, -1)) } else this
+            if (blurred && semBlur) setSemBlur(this, blurRadius(context))
+            // Blurred: the solid card waits on top of the see-through colours, hidden until [toSolid].
+            if (blurred) addView(View(context).apply {
+                tag = SOLID
+                alpha = 0f
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(tint, ColorUtils.blendARGB(tint, Color.BLACK, 0.55f), Color.BLACK),
+                ).apply { setDither(true) }
+            }, FrameLayout.LayoutParams(-1, -1))
+            shade.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, // colour at the top, black at the bottom
-                intArrayOf(tint, ColorUtils.blendARGB(tint, Color.BLACK, 0.55f), Color.BLACK),
-            )
+                // Blurred: the same colours, see-through, so the blurred app shows under them (dimmed most at the
+                // bottom, under Samsung's sheet).
+                if (blurred) intArrayOf(
+                    ColorUtils.setAlphaComponent(tint, 95),
+                    ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, Color.BLACK, 0.55f), 115),
+                    Color.argb(145, 0, 0, 0),
+                ) else intArrayOf(tint, ColorUtils.blendARGB(tint, Color.BLACK, 0.55f), Color.BLACK),
+            ).apply {
+                // Dark gradients over a tall screen band into visible steps (~30 shades per half); dithering mixes them.
+                setDither(true)
+            }
             if (landscape(context)) {
                 // Landscape: the icon, name and "Locked" centred on the screen (well clear of "Use PIN" at the bottom).
                 // When the PIN pad opens they move into the half away from the fingerprint sensor ([moveAside]).

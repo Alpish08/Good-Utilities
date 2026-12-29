@@ -1,5 +1,6 @@
 package com.tools.app.japanese
 
+import com.tools.app.ui.cardRim
 import com.tools.app.R
 import com.tools.app.ui.t
 import androidx.compose.material.icons.rounded.GTranslate
@@ -194,7 +195,7 @@ fun ReaderRoot(source: ReaderSource, onClose: () -> Unit) {
             if (bmp != null) ImageCard(bmp, ocr, sel, wholeBlock) { selected = it }
             else Box(
                 Modifier.padding(horizontal = CardMargin, vertical = 10.dp).fillMaxWidth().height(180.dp)
-                    .clip(OneUi.CardShape).background(OneUi.colors.card),
+                    .clip(OneUi.CardShape).background(OneUi.colors.card).cardRim(OneUi.CardShape),
                 contentAlignment = Alignment.Center,
             ) { com.tools.app.ui.OneUiSpinner(Modifier.size(24.dp), strokeWidth = 2.dp) }
         }
@@ -300,6 +301,7 @@ private fun ImageCard(bitmap: Bitmap, ocr: OcrResult?, selected: Int?, wholeBloc
                 .height(with(density) { boxH.toDp() })
                 .clip(OneUi.CardShape)
                 .background(c.card)
+                .cardRim(OneUi.CardShape)
                 .pointerInput(cw, boxH) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -408,7 +410,7 @@ private fun DictionaryHint() {
     val assets by DictJobs.assets.collectAsState()
     LaunchedEffect(Unit) { DictJobs.refreshInfo() }
     val size = assets[JpPrefs.variant]?.size
-    Column(Modifier.padding(horizontal = CardMargin, vertical = 10.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).padding(18.dp)) {
+    Column(Modifier.padding(horizontal = CardMargin, vertical = 10.dp).fillMaxWidth().clip(OneUi.CardShape).background(c.card).cardRim(OneUi.CardShape).padding(18.dp)) {
         Text(t(R.string.jp_meanings_need_the_offline_dictionary), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = c.text)
         Spacer(Modifier.height(10.dp))
         when (val s = st) {

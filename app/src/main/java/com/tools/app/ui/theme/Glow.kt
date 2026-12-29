@@ -30,6 +30,15 @@ object Glow {
     var style by mutableStateOf(GlowStyle.Midnight)
         private set
 
+    /** Style › AMOLED background: no glow in dark mode, a pure black Home page, whatever the palette. */
+    var amoled by mutableStateOf(false)
+        private set
+
+    fun setAmoled(context: Context, on: Boolean) {
+        amoled = on
+        prefs(context).edit().putBoolean("amoled", on).apply()
+    }
+
     fun choose(context: Context, s: GlowStyle) {
         style = s
         prefs(context).edit().putString("homeGlow", s.name).apply()
@@ -46,6 +55,12 @@ object Glow {
         enabled = true
         // Older versions saved styles that are gone now (Mist became Midnight); anything unknown falls back to it.
         style = runCatching { GlowStyle.valueOf(prefs(context).getString("homeGlow", null) ?: "") }.getOrDefault(GlowStyle.Midnight)
+        amoled = prefs(context).getBoolean("amoled", false)
+        // AMOLED was a palette before it became a switch: it's Midnight with the switch on (same icon, see AppIcon).
+        if (style == GlowStyle.Amoled) {
+            style = GlowStyle.Midnight; amoled = true
+            prefs(context).edit().putString("homeGlow", style.name).putBoolean("amoled", true).apply()
+        }
         // Keep the Home screen icon in step with the saved background (e.g. after updating to a version with icons).
         val app = context.applicationContext
         Thread { runCatching { AppIcon.apply(app, style) } }.start()
@@ -54,6 +69,29 @@ object Glow {
     fun set(context: Context, on: Boolean) {
         enabled = on
         prefs(context).edit().putBoolean("glow", on).apply()
+    }
+
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("ui", Context.MODE_PRIVATE)
+}
+
+/**
+ * Home › ⋮ › Color palette › Style: One UI 8.5 (flat cards, hairline outlines, labelled tab bar) or One UI 9.5 (lit
+ * edges on cards and floating things, an icon-only tab bar, an even shadow under it in light mode).
+ */
+object UiStyle {
+    var nineFive by mutableStateOf(false)
+        private set
+    private var loaded = false
+
+    fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        nineFive = prefs(context).getBoolean("style95", false)
+    }
+
+    fun choose(context: Context, on: Boolean) {
+        nineFive = on
+        prefs(context).edit().putBoolean("style95", on).apply()
     }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("ui", Context.MODE_PRIVATE)
@@ -81,7 +119,10 @@ enum class GlowStyle(@androidx.annotation.StringRes val label: Int, vararg val p
     Rosewood(com.tools.app.R.string.glow_rosewood, wash(0xFF4A1D33, 0xFFF5C9D8, 0.45f)),
     /** No colour, just a lighter grey at the top. */
     Graphite(com.tools.app.R.string.glow_graphite, wash(0xFF2C2C30, 0xFFD9D9DE)),
-    /** No glow: a pure black Home page in dark mode, with Midnight's blue and icon. */
+    /**
+     * No glow: a pure black Home page in dark mode, with Midnight's blue and icon. Now the AMOLED background switch
+     * ([Glow.amoled]); kept for its icon alias and to read old settings, not offered in the picker.
+     */
     Amoled(com.tools.app.R.string.glow_amoled, wash(0xFF000000, 0xFFFFFFFF, 0f)),
     ;
 
@@ -117,6 +158,7 @@ fun Modifier.pageBackground(): Modifier = composed {
 
 /** The glow on its own (behind all pages), for the screen behind a page that is fading or shrinking away. */
 fun DrawScope.drawGlow(style: GlowStyle, dark: Boolean, alpha: Float = 1f) {
+    if (dark && Glow.amoled) return // AMOLED background: pure black
     val w = size.width
     val h = size.height
     for (p in style.pools) {
