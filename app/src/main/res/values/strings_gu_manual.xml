@@ -249,6 +249,7 @@
     <string name="home_style_alt">Alternative look</string>
     <string name="video_downloads_channel">Video downloads</string>
     <string name="lock_black_background">Black background</string>
+    <string name="briefs_back_to_top">Back to top</string>
     <string name="lock_black_background_summary">No color fade from the locked app, for AMOLED screens</string>
     <string name="shortcut_search_tools">Search tools</string>
     <string name="home_style_amoled">AMOLED background</string>

@@ -1,10 +1,5 @@
 package com.tools.app.briefs
 
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.StopCircle
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import com.tools.app.ui.textBox
 
 import com.tools.app.ui.popupOption
@@ -389,7 +384,9 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
     var scale by remember { mutableFloatStateOf(prefs.getFloat("scale", 1f)) }
     // "Show in light": the page in One UI's light colours, for newsletters made for a white background. Remembered.
     var lightPage by remember { mutableStateOf(prefs.getBoolean("light", false)) }
-    var showImages by remember(uid) { mutableStateOf(brief.address in prefs.getStringSet("imageSenders", emptySet())!!) }
+    // Images: whatever you chose last time (shown or hidden, on any email) is how the next one opens.
+    var showImages by remember(uid) { mutableStateOf(prefs.getBoolean("showImages", false)) }
+    val setImages = { on: Boolean -> showImages = on; prefs.edit().putBoolean("showImages", on).apply() }
     val article by produceState<Article?>(null, uid, showImages) {
         value = withContext(Dispatchers.Default) {
             BriefHtml.article(Briefs.body(context, uid), showImages, brief.subject)
@@ -455,7 +452,7 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
                                 url.scheme == "gu" && url.host == "next" -> latestNext.value?.let { onOpenLatest.value(it.uid) }
                                 url.scheme == "gu" && url.host == "stop" -> speech.stop()
                                 url.scheme == "gu" && url.host == "tap" -> bars = !bars
-                                url.scheme == "gu" -> showImages = true
+                                url.scheme == "gu" -> setImages(true)
                                 url.scheme == "http" || url.scheme == "https" -> runCatching {
                                     androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, url)
                                 }
@@ -519,28 +516,16 @@ private fun ArticleScreen(uid: Long, onBack: () -> Unit, onOpen: (Long) -> Unit)
                     tint = com.tools.app.reader.frostedBar(c.isDark).compositeOver(c.background),
                 ) else ReaderBar(plainTitle(brief.sender), onBack = onBack, alpha = if (a == null) 0.94f else 0f) {
                     if (a != null) com.tools.app.ui.ToolbarIcon(com.tools.app.ui.OneUiIcons.Search, t(R.string.home_search)) { searching = true; bars = true }
-                    OverflowMenu(icons = buildList {
-                        // Notes' icon row along the menu's bottom: the reading controls.
-                        if ((a?.headings?.size ?: 0) >= 3) add(com.tools.app.ui.MenuIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.FormatListBulleted, t(R.string.reader_contents)) { contents = true })
-                        add(com.tools.app.ui.MenuIcon(com.tools.app.ui.OneUiIcons.TextT, t(R.string.pdf_text_size)) { sizing = true })
-                        if (c.isDark) add(com.tools.app.ui.MenuIcon(
-                            if (lightPage) androidx.compose.material.icons.Icons.Outlined.DarkMode else androidx.compose.material.icons.Icons.Outlined.LightMode,
-                            if (lightPage) t(R.string.briefs_show_in_dark) else t(R.string.briefs_show_in_light),
-                        ) { lightPage = !lightPage; prefs.edit().putBoolean("light", lightPage).apply() })
-                        add(com.tools.app.ui.MenuIcon(
-                            if (speech.speaking) androidx.compose.material.icons.Icons.Outlined.StopCircle else androidx.compose.material.icons.Icons.AutoMirrored.Outlined.VolumeUp,
-                            if (speech.speaking) t(R.string.briefs_stop_reading) else t(R.string.briefs_read_aloud),
-                        ) { if (speech.speaking) speech.stop() else a?.let { speech.speak(listOf(plainTitle(brief.subject)) + it.paragraphs) } })
-                    }, items = buildList {
-                        if ((a?.images ?: 0) > 0) add((if (showImages) t(R.string.briefs_hide_images) else t(R.string.briefs_show_images)) to { showImages = !showImages })
-                        val senders = prefs.getStringSet("imageSenders", emptySet())!!
-                        if (brief.address.isNotEmpty()) {
-                            if (brief.address in senders) add(t(R.string.briefs_stop_always_showing_images) to {
-                                prefs.edit().putStringSet("imageSenders", senders - brief.address).apply(); showImages = false
-                            }) else if ((a?.images ?: 0) > 0) add(t(R.string.briefs_always_show_images) to {
-                                prefs.edit().putStringSet("imageSenders", senders + brief.address).apply(); showImages = true
-                            })
-                        }
+                    OverflowMenu(buildList {
+                        if ((a?.headings?.size ?: 0) >= 3) add(t(R.string.reader_contents) to { contents = true })
+                        add(t(R.string.pdf_text_size) to { sizing = true })
+                        if (c.isDark) add((if (lightPage) t(R.string.briefs_show_in_dark) else t(R.string.briefs_show_in_light)) to {
+                            lightPage = !lightPage; prefs.edit().putBoolean("light", lightPage).apply()
+                        })
+                        add((if (speech.speaking) t(R.string.briefs_stop_reading) else t(R.string.briefs_read_aloud)) to {
+                            if (speech.speaking) speech.stop() else a?.let { speech.speak(listOf(plainTitle(brief.subject)) + it.paragraphs) }
+                        })
+                        if ((a?.images ?: 0) > 0) add((if (showImages) t(R.string.briefs_hide_images) else t(R.string.briefs_show_images)) to { setImages(!showImages) })
                     })
                 }
             }
@@ -623,6 +608,8 @@ body.gu-hide .gu-bar{transform:translateY(-50%);opacity:0}
 .gu-pill.on,body.speaking .gu-tts{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 body.speaking #gu-next{opacity:0;pointer-events:none}
 .gu-pill:active{filter:brightness(1.35)}a:not(.gu-pill):active{opacity:.6}
+.gu-top{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center}
+body.speaking #gu-top{opacity:0;pointer-events:none}
 </style></head><body>
 <div class="gu-bar"></div>
 <h1 class="gu-title">${esc(plainTitle(b.subject))}</h1>
@@ -631,6 +618,16 @@ ${a.html}
 <a class="gu-pill gu-tts" href="gu://stop">${esc(t(R.string.briefs_reading_aloud_stop))}</a>
 ${if (next != null) """<a id="gu-next" class="gu-pill" href="gu://next">${esc(t(R.string.briefs_next, next))}</a>
 <script>(function(){var n=document.getElementById('gu-next');function u(){var d=document.documentElement;n.classList.toggle('on',window.innerHeight+window.scrollY>=d.scrollHeight-60);}window.addEventListener('scroll',u,{passive:true});window.addEventListener('resize',u);u();})();</script>""" else ""}
+<a id="gu-top" class="gu-pill gu-top" href="#" aria-label="${esc(t(R.string.briefs_back_to_top))}"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="${hex(pillText)}" stroke-linecap="round" stroke-linejoin="round"><path d="M13.9 15.9h12.2" stroke-width="1.3" opacity=".4"/><path d="M14.2 23.6 20 18.2l5.8 5.4" stroke-width="1.7"/></svg></a>
+<script>(function(){
+/* Back to top (My Files' PDF viewer): shows once you scroll up a fair way down the page, hides as you scroll down again,
+   near the top, and at the end (where "Next" takes the bottom). */
+var b=document.getElementById('gu-top'),last=window.scrollY;
+function u(){var y=window.scrollY,d=document.documentElement,end=window.innerHeight+y>=d.scrollHeight-60;
+ if(y<300||end||y>last+2)b.classList.remove('on');else if(y<last-2)b.classList.add('on');last=y;}
+window.addEventListener('scroll',u,{passive:true});
+b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();b.classList.remove('on');window.scrollTo({top:0,behavior:'smooth'});});
+})();</script>
 <script>document.addEventListener('click',function(e){if(e.target.closest('a')||String(window.getSelection()))return;location.href='gu://tap';});</script>
 </body></html>"""
 }
