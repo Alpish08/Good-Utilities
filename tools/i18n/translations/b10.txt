@@ -1,0 +1,12 @@
+# About: the update check under the version
+updater_checking | Recherche de mises à jour… | Güncellemeler denetleniyor…
+updater_up_to_date | La dernière version est déjà installée. | En son sürüm zaten yüklü.
+updater_available | Une version plus récente est disponible | Daha yeni bir sürüm var
+updater_update | Mettre à jour | Güncelle
+updater_whats_new | Nouveautés | Yenilikler
+updater_whats_new_title | Nouveautés de %1$s | %1$s yenilikleri
+updater_downloading | Téléchargement de %1$s… | %1$s indiriliyor…
+updater_cancel | Annuler | İptal
+updater_failed | Impossible de vérifier les mises à jour. | Güncellemeler denetlenemedi.
+updater_retry | Réessayer | Yeniden dene
+updater_close | Fermer | Kapat
