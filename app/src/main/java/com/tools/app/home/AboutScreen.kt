@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,7 +29,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,12 +52,20 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.tools.app.R
 import com.tools.app.ui.ListRow
+import com.tools.app.ui.OneUiDialog
+import com.tools.app.ui.OneUiSpinner
+import com.tools.app.ui.ThinProgress
 import com.tools.app.ui.fadingEdges
 import com.tools.app.ui.OneUiIcons
 import com.tools.app.ui.ToolPage
 import com.tools.app.ui.cardList
 import com.tools.app.ui.sectionLabel
 import com.tools.app.ui.theme.OneUi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 private data class Credit(val name: String, val role: String, val url: String, val image: Int? = null, val imageBg: Color = Color.Transparent)
 
@@ -102,6 +116,44 @@ fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit) {
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     val icon = remember { context.packageManager.getApplicationIcon(context.packageName).toBitmap(256, 256).asImageBitmap() }
     val open = opener()
+    // Update check: runs when About opens (or on "Try again"), never in the background, and only for the package
+    // this app publishes under — the -Pbridge build must not offer to install a different package's APK.
+    val supported = remember { AppUpdater.isSupported(context) }
+    var update by remember { mutableStateOf<UpdateState>(if (supported) UpdateState.Checking else UpdateState.Hidden) }
+    var attempts by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    val startDownload: (AppRelease) -> Unit = { release ->
+        downloadJob?.cancel()
+        downloadJob = scope.launch {
+            update = UpdateState.Downloading(release, 0L, release.apkBytes)
+            try {
+                val apk = AppUpdater.download(context, release) { done, total ->
+                    update = UpdateState.Downloading(release, done, total)
+                }
+                AppUpdater.install(context, apk)
+                // Back to the pill: if installing needed permission, tapping Update again reuses the downloaded APK.
+                update = UpdateState.Available(release)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isActive) update = UpdateState.Failed(release)
+            }
+        }
+    }
+    LaunchedEffect(attempts) {
+        if (!supported) return@LaunchedEffect
+        update = UpdateState.Checking
+        AppUpdater.cleanCache(context)
+        update = try {
+            AppUpdater.check(AppUpdater.installedVersion(context))?.let { UpdateState.Available(it) } ?: UpdateState.UpToDate
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            UpdateState.Failed(null)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { downloadJob?.cancel() } }
     ToolPage("", onBack, actions = { // A touch smaller than other toolbar icons, like Samsung Music's ⓘ.
         com.tools.app.ui.ToolbarIcon(OneUiIcons.Info, t(R.string.about_details), iconSize = 21.dp, onClick = onDetails) }, expandable = false) {
         val identity: @Composable (Dp) -> Unit = { iconSize ->
@@ -114,6 +166,15 @@ fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit) {
                 Text(
                     t(R.string.about_version, version), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.textSecondary,
                     modifier = Modifier.padding(top = 10.dp),
+                )
+                AboutUpdate(
+                    state = update,
+                    onRetry = { attempts++ },
+                    onDownload = startDownload,
+                    onCancel = {
+                        downloadJob?.cancel()
+                        (update as? UpdateState.Downloading)?.let { update = UpdateState.Available(it.release) }
+                    },
                 )
             }
         }
@@ -152,23 +213,121 @@ fun AboutScreen(onBack: () -> Unit, onDetails: () -> Unit) {
     }
 }
 
-/** One of About's grey pills: bold label, and the press shrinks it like One UI's buttons. */
+/** One of About's pills: bold label, and the press shrinks it like One UI's buttons. [accent] is the update pill. */
 @Composable
-private fun AboutPill(text: String, onClick: () -> Unit) {
+private fun AboutPill(text: String, modifier: Modifier = Modifier.fillMaxWidth(), accent: Boolean = false, onClick: () -> Unit) {
     val c = OneUi.colors
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val scale by com.tools.app.ui.pressScale(source, true, to = 0.961f)
     Box(
-        Modifier.fillMaxWidth().height(52.dp)
+        modifier.height(52.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape).background(c.tonal)
+            .clip(CircleShape).background(if (accent) c.accent else c.tonal)
             .clickable(source, androidx.compose.foundation.LocalIndication.current, onClick = onClick)
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 15.6.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1)
+        Text(text, fontSize = 15.6.sp, fontWeight = FontWeight.Bold, color = if (accent) c.onAccent else c.text, maxLines = 1)
     }
 }
+
+/**
+ * The update row under the version: the four-dot spinner while checking, "The latest version is already installed."
+ * when there is nothing to do, an accent pill and the version badge when there is, an inline bar with Cancel while
+ * it downloads, and a quiet "Try again" when the network is out.
+ */
+@Composable
+private fun AboutUpdate(state: UpdateState, onRetry: () -> Unit, onDownload: (AppRelease) -> Unit, onCancel: () -> Unit) {
+    if (state is UpdateState.Hidden) return
+    val c = OneUi.colors
+    var notes by remember { mutableStateOf<AppRelease?>(null) }
+    Column(
+        Modifier.padding(top = 16.dp).widthIn(max = 300.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when (state) {
+            UpdateState.Hidden -> {}
+            UpdateState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
+                OneUiSpinner(Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t(R.string.updater_checking), fontSize = 13.5.sp, color = c.textSecondary, maxLines = 1)
+            }
+            UpdateState.UpToDate -> Text(
+                t(R.string.updater_up_to_date), fontSize = 13.5.sp, color = c.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            is UpdateState.Available -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        t(R.string.updater_available), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+                        color = c.text, maxLines = 1,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    VersionBadge(state.release.version)
+                }
+                Spacer(Modifier.height(12.dp))
+                AboutPill(t(R.string.updater_update), Modifier.width(200.dp), accent = true) { onDownload(state.release) }
+                if (state.release.notes.isNotBlank()) {
+                    Text(
+                        t(R.string.updater_whats_new), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                        modifier = Modifier.padding(top = 6.dp).clip(CircleShape)
+                            .clickable { notes = state.release }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            is UpdateState.Downloading -> {
+                ThinProgress(if (state.total > 0) state.done.toFloat() / state.total else 0f, Modifier.width(200.dp))
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (state.total > 0) t(R.string.home_downloading_of, formatMb(state.done), formatMb(state.total))
+                        else t(R.string.updater_downloading, formatMb(state.done)),
+                        fontSize = 12.5.sp, color = c.textSecondary, maxLines = 1,
+                    )
+                    Text(
+                        t(R.string.updater_cancel), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                        modifier = Modifier.clip(CircleShape).clickable(onClick = onCancel)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            is UpdateState.Failed -> {
+                Text(
+                    t(R.string.updater_failed), fontSize = 13.5.sp, color = c.textSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Text(
+                    t(R.string.updater_retry), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
+                    modifier = Modifier.padding(top = 2.dp).clip(CircleShape)
+                        .clickable { if (state.release != null) onDownload(state.release) else onRetry() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+    notes?.let { release ->
+        OneUiDialog(
+            title = t(R.string.updater_whats_new_title, release.version),
+            onDismiss = { notes = null },
+            buttons = listOf(t(R.string.updater_close) to { notes = null }),
+        ) {
+            Text(release.notes, fontSize = 14.sp, lineHeight = 20.sp, color = c.textSecondary)
+        }
+    }
+}
+
+/** The release number as a small tinted pill beside "A newer version is available." */
+@Composable
+private fun VersionBadge(version: String) {
+    val c = OneUi.colors
+    Box(Modifier.clip(CircleShape).background(c.accentContainer).padding(horizontal = 10.dp, vertical = 3.dp)) {
+        Text(version, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = c.accent, maxLines = 1)
+    }
+}
+
+/** "820 KB" / "12.4 MB", as the rest of the app writes file sizes. */
+private fun formatMb(bytes: Long): String =
+    if (bytes < 1_000_000) "${(bytes / 1000).coerceAtLeast(1)} KB"
+    else String.format(Locale.US, if (bytes < 10_000_000) "%.1f MB" else "%.0f MB", bytes / 1e6)
 
 /** About › ⓘ: the developers, the crash log and the open-source credits. */
 @Composable
