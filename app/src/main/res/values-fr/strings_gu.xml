@@ -1395,6 +1395,17 @@
     <string name="video_q_720_summary">HD, environ un tiers de la taille</string>
     <string name="video_q_480_summary">Fichiers les plus légers. Plus bas si la vidéo ne le propose pas</string>
     <string name="video_n_of_m_selected">%1$d vidéos sélectionnées sur %2$d</string>
+    <string name="updater_checking">Recherche de mises à jour…</string>
+    <string name="updater_up_to_date">La dernière version est déjà installée.</string>
+    <string name="updater_available">Une version plus récente est disponible</string>
+    <string name="updater_update">Mettre à jour</string>
+    <string name="updater_whats_new">Nouveautés</string>
+    <string name="updater_whats_new_title">Nouveautés de %1$s</string>
+    <string name="updater_downloading">Téléchargement de %1$s…</string>
+    <string name="updater_cancel">Annuler</string>
+    <string name="updater_failed">Impossible de vérifier les mises à jour.</string>
+    <string name="updater_retry">Réessayer</string>
+    <string name="updater_close">Fermer</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Activé · %d appli verrouillée</item>
         <item quantity="other">Activé · %d applis verrouillées</item>

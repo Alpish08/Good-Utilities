@@ -1395,6 +1395,17 @@
     <string name="video_q_720_summary">HD, yaklaşık üçte bir boyut</string>
     <string name="video_q_480_summary">En küçük dosyalar. Video sunmuyorsa daha düşük</string>
     <string name="video_n_of_m_selected">%2$d videodan %1$d tanesi seçildi</string>
+    <string name="updater_checking">Güncellemeler denetleniyor…</string>
+    <string name="updater_up_to_date">En son sürüm zaten yüklü.</string>
+    <string name="updater_available">Daha yeni bir sürüm var</string>
+    <string name="updater_update">Güncelle</string>
+    <string name="updater_whats_new">Yenilikler</string>
+    <string name="updater_whats_new_title">%1$s yenilikleri</string>
+    <string name="updater_downloading">%1$s indiriliyor…</string>
+    <string name="updater_cancel">İptal</string>
+    <string name="updater_failed">Güncellemeler denetlenemedi.</string>
+    <string name="updater_retry">Yeniden dene</string>
+    <string name="updater_close">Kapat</string>
     <plurals name="home_apps_locked">
         <item quantity="one">Açık · %d uygulama kilitli</item>
         <item quantity="other">Açık · %d uygulama kilitli</item>

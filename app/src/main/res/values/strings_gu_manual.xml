@@ -483,4 +483,16 @@
     <string name="pdf_tip_save_title">Your original stays as it is</string>
     <string name="pdf_tip_save_text">Save a copy writes a new PDF to %s. Share sends the edited PDF without saving it.</string>
     <string name="print_pages_between">Use pages 1 to %d, with Start no later than End.</string>
+    <!-- About: the update check under the version (AppUpdater.kt) -->
+    <string name="updater_checking">Checking for updates…</string>
+    <string name="updater_up_to_date">The latest version is already installed.</string>
+    <string name="updater_available">A newer version is available</string>
+    <string name="updater_update">Update</string>
+    <string name="updater_whats_new">What\'s new</string>
+    <string name="updater_whats_new_title">What\'s new in %1$s</string>
+    <string name="updater_downloading">Downloading %1$s…</string>
+    <string name="updater_cancel">Cancel</string>
+    <string name="updater_failed">Couldn\'t check for updates.</string>
+    <string name="updater_retry">Try again</string>
+    <string name="updater_close">Close</string>
 </resources>
