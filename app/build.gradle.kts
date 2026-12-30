@@ -44,7 +44,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: the APK is ~158 MB, and ~71 MB of that is unobfuscated DEX (material-icons-extended alone is
+            // most of it). Shrinking the code and the resources it no longer reaches is the only lever that size
+            // has; the rules in proguard-rules.pro keep the classes the app looks up by name at runtime.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
